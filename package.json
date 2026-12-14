@@ -1,0 +1,14 @@
+{
+  "name": "jig-essentials",
+  "version": "0.1.0",
+  "description": "Essential audio plugins in the Jig format",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "bash bin/build-all.sh",
+    "test": "cargo test --workspace && node --test tests/",
+    "validate": "bash bin/validate-all.sh"
+  }
+}

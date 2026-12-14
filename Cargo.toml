@@ -1,0 +1,24 @@
+# Cargo.toml
+#
+# One workspace for the shared DSP crate and every Rust plugin, so they share a
+# lockfile and a target directory. Each plugin's build.sh copies its module out
+# of target/ into its own directory.
+[workspace]
+resolver = "2"
+members = ["crates/jig-dsp", "plugins/jigutil"]
+
+[workspace.package]
+edition = "2021"
+license = "MIT"
+version = "0.1.0"
+
+[workspace.dependencies]
+libm = { version = "0.2", default-features = false }
+jig-dsp = { path = "crates/jig-dsp" }
+
+[profile.release]
+opt-level = 3
+lto = true
+panic = "abort"
+codegen-units = 1
+strip = true

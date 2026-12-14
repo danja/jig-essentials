@@ -1,0 +1,100 @@
+// crates/jig-dsp/src/smooth.rs
+
+/// One-pole parameter smoother.
+///
+/// Snaps to the target once within `EPSILON`, so a settled smoother holds the
+/// target exactly. That is what lets a plugin be bit-transparent at rest and
+/// lets callers skip work with `is_settled`.
+#[derive(Clone, Copy)]
+pub struct Smoother {
+    current: f32,
+    target: f32,
+    coeff: f32,
+}
+
+const EPSILON: f32 = 1.0e-6;
+
+impl Smoother {
+    pub const fn new(value: f32) -> Self {
+        Self { current: value, target: value, coeff: 0.0 }
+    }
+
+    /// Time to cover about 63% of a step, in milliseconds.
+    pub fn set_time(&mut self, sample_rate: f32, ms: f32) {
+        let samples = (ms * 0.001 * sample_rate).max(1.0);
+        self.coeff = libm::expf(-1.0 / samples);
+    }
+
+    pub fn set_target(&mut self, target: f32) {
+        self.target = target;
+    }
+
+    /// Jump straight to a value, with no ramp.
+    pub fn reset(&mut self, value: f32) {
+        self.current = value;
+        self.target = value;
+    }
+
+    #[inline]
+    pub fn is_settled(&self) -> bool {
+        self.current == self.target
+    }
+
+    #[inline]
+    pub fn value(&self) -> f32 {
+        self.current
+    }
+
+    #[inline]
+    pub fn target(&self) -> f32 {
+        self.target
+    }
+
+    #[inline]
+    pub fn next(&mut self) -> f32 {
+        if self.current != self.target {
+            let next = self.current + (self.target - self.current) * (1.0 - self.coeff);
+            // In f32 a slow ramp stalls short of its target once each step
+            // rounds to nothing (about 1e-5 away for a 10 ms ramp near 1.0), so
+            // a step that makes no progress also snaps.
+            self.current = if next == self.current || libm::fabsf(self.target - next) < EPSILON {
+                self.target
+            } else {
+                next
+            };
+        }
+        self.current
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn settles_exactly() {
+        let mut s = Smoother::new(0.0);
+        s.set_time(48000.0, 10.0);
+        s.set_target(1.0);
+        let first = s.next();
+        assert!(first > 0.0 && first < 0.01, "ramps rather than jumps");
+        for _ in 0..48000 {
+            s.next();
+        }
+        assert!(s.is_settled());
+        assert_eq!(s.value(), 1.0);
+    }
+
+    #[test]
+    fn monotonic_toward_target() {
+        let mut s = Smoother::new(1.0);
+        s.set_time(44100.0, 5.0);
+        s.set_target(-1.0);
+        let mut last = 1.0;
+        for _ in 0..4410 {
+            let v = s.next();
+            assert!(v <= last);
+            last = v;
+        }
+    }
+}

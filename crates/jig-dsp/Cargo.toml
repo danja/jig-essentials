@@ -1,0 +1,9 @@
+[package]
+name = "jig-dsp"
+description = "Shared real-time DSP building blocks for jig-essentials plugins"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+libm.workspace = true

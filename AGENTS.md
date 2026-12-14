@@ -114,7 +114,7 @@ A plugin is not done until its profile validates and it renders sound in a headl
 ## Related repositories
 
 - `~/github/jigdaw`: the format, the specification, the reference host, the validation tools,
-  and 38 worked plugins to copy from.
+  and 39 worked plugins to copy from.
 - `~/github/transmission`: the `trn:` vocabulary and the discovered/curated split.
 - `~/github/plugin-universe`: a large catalogue of plugins under CC0, with a public SPARQL
   endpoint. JigDAW extends its profile format rather than competing with it.
