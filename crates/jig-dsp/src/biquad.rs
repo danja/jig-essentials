@@ -36,6 +36,45 @@ impl Biquad {
         self.z2 = 0.0;
     }
 
+    /// Bilinear-transform designs from the RBJ cookbook. Coefficients change
+    /// without resetting the state, so a slow sweep does not click.
+    pub fn set_lowpass(&mut self, sample_rate: f64, hz: f64, q: f64) {
+        let (cos, alpha) = Self::prewarp(sample_rate, hz, q);
+        let a0 = 1.0 + alpha;
+        let b = (1.0 - cos) / 2.0 / a0;
+        self.set(b, 2.0 * b, b, -2.0 * cos / a0, (1.0 - alpha) / a0);
+    }
+
+    pub fn set_highpass(&mut self, sample_rate: f64, hz: f64, q: f64) {
+        let (cos, alpha) = Self::prewarp(sample_rate, hz, q);
+        let a0 = 1.0 + alpha;
+        let b = (1.0 + cos) / 2.0 / a0;
+        self.set(b, -2.0 * b, b, -2.0 * cos / a0, (1.0 - alpha) / a0);
+    }
+
+    pub fn set_allpass(&mut self, sample_rate: f64, hz: f64, q: f64) {
+        let (cos, alpha) = Self::prewarp(sample_rate, hz, q);
+        let a0 = 1.0 + alpha;
+        let (a1, a2) = (-2.0 * cos / a0, (1.0 - alpha) / a0);
+        self.set(a2, a1, 1.0, a1, a2);
+    }
+
+    fn prewarp(sample_rate: f64, hz: f64, q: f64) -> (f64, f64) {
+        // Kept below Nyquist so a high setting at a low rate stays stable.
+        let hz = hz.clamp(1.0, 0.49 * sample_rate);
+        let w = 2.0 * core::f64::consts::PI * hz / sample_rate;
+        (libm::cos(w), libm::sin(w) / (2.0 * q))
+    }
+
+    /// Magnitude response at `hz`, for tests and for drawing curves.
+    pub fn magnitude(&self, sample_rate: f64, hz: f64) -> f64 {
+        let w = 2.0 * core::f64::consts::PI * hz / sample_rate;
+        let (c1, s1, c2, s2) = (libm::cos(w), libm::sin(w), libm::cos(2.0 * w), libm::sin(2.0 * w));
+        let (nr, ni) = (self.b0 + self.b1 * c1 + self.b2 * c2, -(self.b1 * s1 + self.b2 * s2));
+        let (dr, di) = (1.0 + self.a1 * c1 + self.a2 * c2, -(self.a1 * s1 + self.a2 * s2));
+        libm::sqrt((nr * nr + ni * ni) / (dr * dr + di * di))
+    }
+
     #[inline]
     pub fn process(&mut self, x: f64) -> f64 {
         let y = self.b0 * x + self.z1;
@@ -48,6 +87,22 @@ impl Biquad {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn designs_have_their_textbook_responses() {
+        let (rate, f, q) = (48000.0, 1000.0, core::f64::consts::FRAC_1_SQRT_2);
+        let mut b = Biquad::identity();
+        b.set_lowpass(rate, f, q);
+        assert!((b.magnitude(rate, 10.0) - 1.0).abs() < 1.0e-4);
+        assert!((b.magnitude(rate, f) - q).abs() < 1.0e-9, "Butterworth is -3 dB at f0");
+        b.set_highpass(rate, f, q);
+        assert!((b.magnitude(rate, 20000.0) - 1.0).abs() < 1.0e-2);
+        assert!((b.magnitude(rate, f) - q).abs() < 1.0e-9);
+        b.set_allpass(rate, f, q);
+        for hz in [20.0, 1000.0, 15000.0] {
+            assert!((b.magnitude(rate, hz) - 1.0).abs() < 1.0e-9);
+        }
+    }
 
     #[test]
     fn identity_passes_through() {

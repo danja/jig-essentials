@@ -1,0 +1,255 @@
+<!doctype html>
+<!--
+  plugins/jigcomp/ui/index.html
+
+  JigComp's meters and transfer curves. A host loads this into a sandboxed
+  frame on another origin and talks to it only by postMessage (JigDAW
+  contract section 9, messaging.md section 2). One file with its script
+  inline, so the profile's jig:integrity digest covers everything that runs.
+
+  Display only: every control is a port, and the host's generated panel
+  draws those, a section per band (contract section 9.2: an editor is never
+  the only way to a port). This page follows the parameters it is sent to
+  draw each band's curve, and the processor's snapshot, about ten a second,
+  for the meters. READINGS names the snapshot's slots in the order
+  src/lib.rs (mod reading) writes them; tests/jigcomp.test.js holds the two
+  lists, and this page's band parameters, to the module's.
+
+  Every figure is text first. Each curve has a text equivalent in its label;
+  the bars are decoration and hidden from assistive technology. There is no
+  live region: ten updates a second would drown a screen reader.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JigComp</title>
+<style>
+  :root { color-scheme: dark; --fg:#e6e8eb; --dim:#a3acb6; --accent:#3d8bfd; --cut:#f0b429; --lift:#4cc38a; --panel:#1a1e24; --well:#0e1116; --grid:#2b323c; }
+  html { height:auto; }
+  body { margin:0; padding:12px; background:var(--panel); color:var(--fg); font:16px/1.4 system-ui, sans-serif; }
+  h1 { font-size:14px; margin:0 0 10px; color:var(--dim); font-weight:600; letter-spacing:.04em; }
+  h2 { font-size:15px; margin:0 0 4px; font-weight:600; }
+  .bands { display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:12px; }
+  .band { background:var(--well); border-radius:8px; padding:10px; min-width:0; }
+  .range { color:var(--dim); font-size:14px; margin:0 0 6px; }
+  svg { display:block; width:100%; max-width:200px; height:auto; margin:0 auto; }
+  .axis { stroke:var(--grid); stroke-width:1; }
+  .unity { stroke:var(--grid); stroke-dasharray:3 3; }
+  .curve { fill:none; stroke:var(--accent); stroke-width:2; }
+  .dot { fill:var(--fg); }
+  .meter { height:10px; border-radius:5px; background:#232931; position:relative; overflow:hidden; margin:8px 0 4px; }
+  .meter i { position:absolute; top:0; bottom:0; }
+  .meter i.cut { right:50%; background:var(--cut); }
+  .meter i.lift { left:50%; background:var(--lift); }
+  dl { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:2px 10px; margin:0; font-size:14px; }
+  dt { color:var(--dim); }
+  dd { margin:0; min-width:0; overflow-wrap:anywhere; font-family:ui-monospace, monospace; }
+  .overall { margin-top:12px; }
+  .waiting { color:var(--dim); }
+</style>
+</head>
+<body>
+<main id="root">
+<h1>JigComp</h1>
+<p id="waiting" class="waiting">Waiting for the host.</p>
+<section id="meter" hidden>
+  <div id="bands" class="bands"></div>
+  <dl class="overall">
+    <dt>Input peak</dt><dd id="input">—</dd>
+    <dt>Output peak</dt><dd id="output">—</dd>
+    <dt>Keyed by</dt><dd id="key">—</dd>
+  </dl>
+</section>
+</main>
+<script>
+  'use strict'
+  // Slot order of the snapshot's readings, as src/lib.rs writes them: three
+  // per band, then the overall ones.
+  const READINGS = ['b1_least_gain', 'b1_most_gain', 'b1_level', 'b2_least_gain', 'b2_most_gain', 'b2_level',
+    'b3_least_gain', 'b3_most_gain', 'b3_level', 'b4_least_gain', 'b4_most_gain', 'b4_level',
+    'input_peak', 'output_peak', 'sidechain']
+  const AT = Object.fromEntries(READINGS.map((name, i) => [name, i]))
+  // The band parameters this page draws from, by their ports.js keys.
+  const BAND_KEYS = ['threshold', 'ratio', 'knee', 'makeup', 'lower_mode', 'lower_threshold', 'lower_ratio']
+  const BAND_COUNT = 4
+  // Mirrors jig-dsp dynamics.rs: the caps on the lower stage.
+  const MAX_BOOST_DB = 24
+  const MAX_CUT_DB = -80
+  const LOWEST_DB = -80
+  const METER_RANGE_DB = 24
+
+  let host = null
+  const params = {
+    bands: 1, crossover_low: 200, crossover_mid: 1000, crossover_high: 5000
+  }
+  for (let b = 1; b <= BAND_COUNT; b++) {
+    Object.assign(params, { [`b${b}_threshold`]: -18, [`b${b}_ratio`]: 4, [`b${b}_knee`]: 6, [`b${b}_makeup`]: 0,
+      [`b${b}_lower_mode`]: 0, [`b${b}_lower_threshold`]: -50, [`b${b}_lower_ratio`]: 2 })
+  }
+  const levels = [-120, -120, -120, -120]
+  const $ = id => document.getElementById(id)
+
+  function send (message) {
+    if (host) parent.postMessage(message, host)
+  }
+
+  const minus = text => String(text).replace('-', '−')
+  const fixed = (x, unit) => Number.isFinite(x) ? minus(`${x.toFixed(1)} ${unit}`) : '—'
+  const hz = f => f >= 1000 ? `${(f / 1000).toFixed(f >= 10000 ? 0 : 1)} kHz` : `${Math.round(f)} Hz`
+
+  /** The band's static curve, as jig-dsp GainComputer::gain computes it. */
+  function gainAt (b, level) {
+    const p = key => params[`b${b}_${key}`]
+    const x = Math.max(level, -120)
+    const slope = 1 / Math.max(p('ratio'), 1) - 1
+    const over = x - p('threshold')
+    const half = p('knee') / 2
+    let gain = 0
+    if (p('knee') > 0 && over > -half && over < half) gain = slope * (over + half) ** 2 / (2 * p('knee'))
+    else if (over >= half) gain = slope * over
+    const under = p('lower_threshold') - x
+    if (under > 0) {
+      const r = Math.max(p('lower_ratio'), 1)
+      const mode = Math.round(p('lower_mode'))
+      if (mode === 1) gain += Math.max(-under * (r - 1), MAX_CUT_DB)
+      if (mode === 2) gain += Math.min(under * (1 - 1 / r), MAX_BOOST_DB)
+    }
+    return gain + p('makeup')
+  }
+
+  function edges () {
+    const n = Math.round(params.bands)
+    const cuts = [params.crossover_low, params.crossover_mid, params.crossover_high].slice(0, n - 1)
+    return [20, ...cuts, 20000]
+  }
+
+  function describe (b) {
+    const p = key => params[`b${b}_${key}`]
+    const parts = [p('ratio') <= 1.001
+      ? 'no compression'
+      : `above ${fixed(p('threshold'), 'dB')}, ${p('ratio').toFixed(1)} to 1${p('knee') > 0 ? `, ${p('knee').toFixed(0)} dB knee` : ''}`]
+    const mode = Math.round(p('lower_mode'))
+    if (mode > 0) parts.push(`below ${fixed(p('lower_threshold'), 'dB')}, ${mode === 1 ? 'expands' : 'lifts'} ${p('lower_ratio').toFixed(1)} to 1`)
+    if (Math.abs(p('makeup')) > 0.05) parts.push(`makeup ${fixed(p('makeup'), 'dB')}`)
+    return parts.join('; ')
+  }
+
+  // Curve coordinates: input level across, output level up, both -80 to 0 dB.
+  const SIZE = 120
+  const toX = level => (level - LOWEST_DB) / -LOWEST_DB * SIZE
+  const toY = level => SIZE - Math.max(0, Math.min(SIZE, (level - LOWEST_DB) / -LOWEST_DB * SIZE))
+
+  function build () {
+    const container = $('bands')
+    container.textContent = ''
+    const n = Math.round(params.bands)
+    const bounds = edges()
+    for (let b = 1; b <= n; b++) {
+      const card = document.createElement('article')
+      card.className = 'band'
+      card.innerHTML = `
+        <h2>Band ${b}</h2>
+        <p class="range">${hz(bounds[b - 1])} to ${hz(bounds[b])}</p>
+        <svg viewBox="0 0 ${SIZE} ${SIZE}" role="img" id="curve-${b}">
+          <title id="curve-${b}-title"></title>
+          <line class="axis" x1="0" y1="${SIZE}" x2="${SIZE}" y2="${SIZE}"/>
+          <line class="axis" x1="0" y1="0" x2="0" y2="${SIZE}"/>
+          <line class="unity" x1="0" y1="${SIZE}" x2="${SIZE}" y2="0"/>
+          <path class="curve" id="path-${b}"/>
+          <circle class="dot" id="dot-${b}" r="3" cx="-10" cy="-10"/>
+        </svg>
+        <div class="meter" aria-hidden="true"><i class="cut" id="cut-${b}"></i><i class="lift" id="lift-${b}"></i></div>
+        <dl>
+          <dt>Gain</dt><dd id="gain-${b}">—</dd>
+          <dt>Level</dt><dd id="level-${b}">—</dd>
+        </dl>`
+      container.append(card)
+      drawCurve(b)
+    }
+  }
+
+  function drawCurve (b) {
+    const path = $(`path-${b}`)
+    if (!path) return
+    let d = ''
+    for (let i = 0; i <= SIZE; i += 2) {
+      const level = LOWEST_DB + i / SIZE * -LOWEST_DB
+      d += `${i === 0 ? 'M' : 'L'}${toX(level).toFixed(1)},${toY(level + gainAt(b, level)).toFixed(1)}`
+    }
+    path.setAttribute('d', d)
+    $(`curve-${b}-title`).textContent = `Band ${b} curve: ${describe(b)}`
+  }
+
+  function showReadings (readings) {
+    if (!(readings instanceof Float32Array) || readings.length < READINGS.length) return
+    const r = name => readings[AT[name]]
+    const n = Math.round(params.bands)
+    for (let b = 1; b <= n; b++) {
+      const least = r(`b${b}_least_gain`)
+      const most = r(`b${b}_most_gain`)
+      // The larger movement of the interval, cut or lift, is what is shown.
+      const gain = Math.abs(least) >= Math.abs(most) ? least : most
+      $(`gain-${b}`).textContent = Math.abs(gain) < 0.05 ? 'none' : fixed(gain, 'dB')
+      const share = x => `${(Math.min(1, Math.abs(x) / METER_RANGE_DB) * 50).toFixed(1)}%`
+      $(`cut-${b}`).style.width = least < 0 ? share(least) : '0%'
+      $(`lift-${b}`).style.width = most > 0 ? share(most) : '0%'
+      levels[b - 1] = r(`b${b}_level`)
+      $(`level-${b}`).textContent = levels[b - 1] <= -119 ? 'silent' : fixed(levels[b - 1], 'dB')
+      const dot = $(`dot-${b}`)
+      const level = levels[b - 1]
+      if (level > LOWEST_DB) {
+        dot.setAttribute('cx', toX(Math.min(level, 0)).toFixed(1))
+        dot.setAttribute('cy', toY(level + gainAt(b, level)).toFixed(1))
+      } else {
+        dot.setAttribute('cx', '-10')
+      }
+    }
+    const peak = x => x > 0 ? fixed(20 * Math.log10(x), 'dBFS') : 'silent'
+    $('input').textContent = peak(r('input_peak'))
+    $('output').textContent = peak(r('output_peak'))
+    $('key').textContent = r('sidechain') > 0.5 ? 'the sidechain input' : 'the main input'
+  }
+
+  function showParameter (symbol, value) {
+    if (!(symbol in params) || !Number.isFinite(value)) return
+    params[symbol] = value
+    if (symbol === 'bands' || symbol.startsWith('crossover_')) build()
+    else {
+      const match = /^b(\d)_/.exec(symbol)
+      if (match) drawCurve(Number(match[1]))
+    }
+  }
+
+  // Ask for the height the content takes, whenever that changes.
+  const wanted = () => Math.ceil(document.documentElement.getBoundingClientRect().height)
+  new ResizeObserver(() => send({ type: 'resize', width: document.body.scrollWidth, height: wanted() }))
+    .observe($('root'))
+
+  window.addEventListener('message', event => {
+    if (event.source !== parent) return
+    if (host === null) {
+      if (event.data?.type !== 'init') return
+      host = event.origin
+      const initial = event.data.parameters ?? {}
+      for (const symbol of Object.keys(params)) {
+        if (Number.isFinite(Number(initial[symbol]))) params[symbol] = Number(initial[symbol])
+      }
+      build()
+      $('waiting').hidden = true
+      $('meter').hidden = false
+      send({ type: 'resize', width: document.body.scrollWidth, height: wanted() })
+      return
+    }
+    if (event.origin !== host) return
+    const message = event.data
+    if (message?.type === 'parameter') showParameter(message.symbol, message.value)
+    else if (message?.type === 'plugin') showReadings(message.payload?.readings)
+  })
+
+  // The host's origin is not known yet, so ready goes to any. It carries
+  // nothing, and every later message goes to the origin init came from.
+  parent.postMessage({ type: 'ready' }, '*')
+</script>
+</body>
+</html>

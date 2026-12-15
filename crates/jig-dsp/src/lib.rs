@@ -10,9 +10,11 @@
 
 pub mod biquad;
 pub mod cell;
+pub mod crossover;
 pub mod dc;
 pub mod delay;
 pub mod dither;
+pub mod dynamics;
 pub mod gain;
 pub mod kweight;
 pub mod lookahead;
@@ -24,9 +26,11 @@ pub mod truepeak;
 
 pub use biquad::Biquad;
 pub use cell::StateCell;
+pub use crossover::Crossover;
 pub use dc::DcBlocker;
 pub use delay::CrossfadeDelay;
 pub use dither::Dither;
+pub use dynamics::{GainComputer, GainSmoother, Lower};
 pub use gain::{db_to_gain, gain_to_db};
 pub use kweight::KWeighting;
 pub use lookahead::LookaheadGain;

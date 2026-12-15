@@ -1,0 +1,649 @@
+{
+  "iri": "https://strandz.it/jig-essentials/plugins/jigcomp/",
+  "label": "JigComp",
+  "comment": "A compressor of one to four bands, split by crossovers that sum flat. Each band compresses above its threshold and, below a second one, can expand or lift quiet passages. Keyed by its own input or a sidechain, in Left/Right or Mid/Side.",
+  "vendor": "danja",
+  "developer": "http://danny.ayers.name",
+  "version": "0.1.0",
+  "registeredName": "jigcomp",
+  "roles": [
+    "trn:AudioEffect"
+  ],
+  "accepts": [
+    "trn:Audio"
+  ],
+  "produces": [
+    "trn:Audio"
+  ],
+  "format": "trn:Jig",
+  "licenceId": "MIT",
+  "requires": [],
+  "prefers": [],
+  "shape": {
+    "stateless": true,
+    "audioInputs": 2,
+    "sidechainInput": 1,
+    "inputChannels": 2,
+    "audioOutputs": 1,
+    "outputChannels": 2,
+    "renderQuantum": 128,
+    "latencyFrames": 0
+  },
+  "resources": {
+    "module": "jigcomp.wasm",
+    "processor": "jigcomp-processor.js",
+    "ui": "ui/index.html"
+  },
+  "abi": "jig:Abi1",
+  "ports": [
+    {
+      "symbol": "bands",
+      "name": "Bands",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 4,
+      "displayPriority": 100,
+      "scalePoints": [
+        {
+          "label": "1 (single band)",
+          "value": 1
+        },
+        {
+          "label": "2",
+          "value": 2
+        },
+        {
+          "label": "3",
+          "value": 3
+        },
+        {
+          "label": "4",
+          "value": 4
+        }
+      ],
+      "comment": "How many bands to split into. One is an ordinary full-range compressor.",
+      "paramIndex": 0
+    },
+    {
+      "symbol": "crossover_low",
+      "name": "Crossover low",
+      "default": 200,
+      "minimum": 20,
+      "maximum": 2000,
+      "unit": "hz",
+      "logarithmic": true,
+      "displayPriority": 60,
+      "comment": "Between band 1 and band 2.",
+      "paramIndex": 1
+    },
+    {
+      "symbol": "crossover_mid",
+      "name": "Crossover mid",
+      "default": 1000,
+      "minimum": 200,
+      "maximum": 8000,
+      "unit": "hz",
+      "logarithmic": true,
+      "displayPriority": 59,
+      "comment": "Between band 2 and band 3. Kept above the low crossover.",
+      "paramIndex": 2
+    },
+    {
+      "symbol": "crossover_high",
+      "name": "Crossover high",
+      "default": 5000,
+      "minimum": 1000,
+      "maximum": 18000,
+      "unit": "hz",
+      "logarithmic": true,
+      "displayPriority": 58,
+      "comment": "Between band 3 and band 4. Kept above the mid crossover.",
+      "paramIndex": 3
+    },
+    {
+      "symbol": "link",
+      "name": "Stereo link",
+      "default": 100,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 50,
+      "comment": "At 100% both channels (or Mid and Side) take the same gain; at 0% each is compressed alone.",
+      "paramIndex": 4
+    },
+    {
+      "symbol": "stereo_mode",
+      "name": "Stereo mode",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 45,
+      "scalePoints": [
+        {
+          "label": "Left/Right",
+          "value": 0
+        },
+        {
+          "label": "Mid/Side",
+          "value": 1
+        }
+      ],
+      "comment": "Mid/Side compresses the centre and the sides separately.",
+      "paramIndex": 5
+    },
+    {
+      "symbol": "mix",
+      "name": "Mix",
+      "default": 100,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 40,
+      "comment": "Blend with the uncompressed signal, for parallel compression.",
+      "paramIndex": 6
+    },
+    {
+      "symbol": "output",
+      "name": "Output",
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "displayPriority": 90,
+      "comment": "Gain after everything else.",
+      "paramIndex": 7
+    },
+    {
+      "name": "Band 1 threshold",
+      "default": -18,
+      "minimum": -60,
+      "maximum": 0,
+      "unit": "db",
+      "comment": "Level above which the band is compressed.",
+      "symbol": "b1_threshold",
+      "group": "Band 1",
+      "displayPriority": 30,
+      "paramIndex": 8
+    },
+    {
+      "name": "Band 1 ratio",
+      "default": 4,
+      "minimum": 1,
+      "maximum": 20,
+      "logarithmic": true,
+      "comment": "How much a level over the threshold is reduced: 4 means 4 dB over becomes 1 dB over. 1 turns compression off.",
+      "symbol": "b1_ratio",
+      "group": "Band 1",
+      "displayPriority": 29,
+      "paramIndex": 9
+    },
+    {
+      "name": "Band 1 knee",
+      "default": 6,
+      "minimum": 0,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "Width of the gradual bend around the threshold. 0 is a hard knee.",
+      "symbol": "b1_knee",
+      "group": "Band 1",
+      "displayPriority": 28,
+      "paramIndex": 10
+    },
+    {
+      "name": "Band 1 attack",
+      "default": 10,
+      "minimum": 0.1,
+      "maximum": 200,
+      "unit": "ms",
+      "logarithmic": true,
+      "comment": "How fast the gain falls when the level rises.",
+      "symbol": "b1_attack",
+      "group": "Band 1",
+      "displayPriority": 27,
+      "paramIndex": 11
+    },
+    {
+      "name": "Band 1 release",
+      "default": 150,
+      "minimum": 5,
+      "maximum": 2000,
+      "unit": "ms",
+      "logarithmic": true,
+      "comment": "How fast the gain recovers when the level falls.",
+      "symbol": "b1_release",
+      "group": "Band 1",
+      "displayPriority": 26,
+      "paramIndex": 12
+    },
+    {
+      "name": "Band 1 makeup",
+      "default": 0,
+      "minimum": -12,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "Gain added to the band after compression.",
+      "symbol": "b1_makeup",
+      "group": "Band 1",
+      "displayPriority": 25,
+      "paramIndex": 13
+    },
+    {
+      "name": "Band 1 below",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 2,
+      "scalePoints": [
+        {
+          "label": "Off",
+          "value": 0
+        },
+        {
+          "label": "Expand",
+          "value": 1
+        },
+        {
+          "label": "Upward compress",
+          "value": 2
+        }
+      ],
+      "comment": "What happens below the lower threshold: expanding makes quiet parts quieter, upward compression lifts them.",
+      "symbol": "b1_lower_mode",
+      "group": "Band 1",
+      "displayPriority": 24,
+      "paramIndex": 14
+    },
+    {
+      "name": "Band 1 lower threshold",
+      "default": -50,
+      "minimum": -80,
+      "maximum": 0,
+      "unit": "db",
+      "comment": "Level below which the lower stage acts.",
+      "symbol": "b1_lower_threshold",
+      "group": "Band 1",
+      "displayPriority": 23,
+      "paramIndex": 15
+    },
+    {
+      "name": "Band 1 lower ratio",
+      "default": 2,
+      "minimum": 1,
+      "maximum": 8,
+      "logarithmic": true,
+      "comment": "Strength of the lower stage. Lifts are capped at 24 dB and cuts at 80 dB.",
+      "symbol": "b1_lower_ratio",
+      "group": "Band 1",
+      "displayPriority": 22,
+      "paramIndex": 16
+    },
+    {
+      "name": "Band 2 threshold",
+      "default": -18,
+      "minimum": -60,
+      "maximum": 0,
+      "unit": "db",
+      "comment": "Level above which the band is compressed.",
+      "symbol": "b2_threshold",
+      "group": "Band 2",
+      "displayPriority": 25,
+      "paramIndex": 17
+    },
+    {
+      "name": "Band 2 ratio",
+      "default": 4,
+      "minimum": 1,
+      "maximum": 20,
+      "logarithmic": true,
+      "comment": "How much a level over the threshold is reduced: 4 means 4 dB over becomes 1 dB over. 1 turns compression off.",
+      "symbol": "b2_ratio",
+      "group": "Band 2",
+      "displayPriority": 24,
+      "paramIndex": 18
+    },
+    {
+      "name": "Band 2 knee",
+      "default": 6,
+      "minimum": 0,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "Width of the gradual bend around the threshold. 0 is a hard knee.",
+      "symbol": "b2_knee",
+      "group": "Band 2",
+      "displayPriority": 23,
+      "paramIndex": 19
+    },
+    {
+      "name": "Band 2 attack",
+      "default": 10,
+      "minimum": 0.1,
+      "maximum": 200,
+      "unit": "ms",
+      "logarithmic": true,
+      "comment": "How fast the gain falls when the level rises.",
+      "symbol": "b2_attack",
+      "group": "Band 2",
+      "displayPriority": 22,
+      "paramIndex": 20
+    },
+    {
+      "name": "Band 2 release",
+      "default": 150,
+      "minimum": 5,
+      "maximum": 2000,
+      "unit": "ms",
+      "logarithmic": true,
+      "comment": "How fast the gain recovers when the level falls.",
+      "symbol": "b2_release",
+      "group": "Band 2",
+      "displayPriority": 21,
+      "paramIndex": 21
+    },
+    {
+      "name": "Band 2 makeup",
+      "default": 0,
+      "minimum": -12,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "Gain added to the band after compression.",
+      "symbol": "b2_makeup",
+      "group": "Band 2",
+      "displayPriority": 20,
+      "paramIndex": 22
+    },
+    {
+      "name": "Band 2 below",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 2,
+      "scalePoints": [
+        {
+          "label": "Off",
+          "value": 0
+        },
+        {
+          "label": "Expand",
+          "value": 1
+        },
+        {
+          "label": "Upward compress",
+          "value": 2
+        }
+      ],
+      "comment": "What happens below the lower threshold: expanding makes quiet parts quieter, upward compression lifts them.",
+      "symbol": "b2_lower_mode",
+      "group": "Band 2",
+      "displayPriority": 19,
+      "paramIndex": 23
+    },
+    {
+      "name": "Band 2 lower threshold",
+      "default": -50,
+      "minimum": -80,
+      "maximum": 0,
+      "unit": "db",
+      "comment": "Level below which the lower stage acts.",
+      "symbol": "b2_lower_threshold",
+      "group": "Band 2",
+      "displayPriority": 18,
+      "paramIndex": 24
+    },
+    {
+      "name": "Band 2 lower ratio",
+      "default": 2,
+      "minimum": 1,
+      "maximum": 8,
+      "logarithmic": true,
+      "comment": "Strength of the lower stage. Lifts are capped at 24 dB and cuts at 80 dB.",
+      "symbol": "b2_lower_ratio",
+      "group": "Band 2",
+      "displayPriority": 17,
+      "paramIndex": 25
+    },
+    {
+      "name": "Band 3 threshold",
+      "default": -18,
+      "minimum": -60,
+      "maximum": 0,
+      "unit": "db",
+      "comment": "Level above which the band is compressed.",
+      "symbol": "b3_threshold",
+      "group": "Band 3",
+      "displayPriority": 20,
+      "paramIndex": 26
+    },
+    {
+      "name": "Band 3 ratio",
+      "default": 4,
+      "minimum": 1,
+      "maximum": 20,
+      "logarithmic": true,
+      "comment": "How much a level over the threshold is reduced: 4 means 4 dB over becomes 1 dB over. 1 turns compression off.",
+      "symbol": "b3_ratio",
+      "group": "Band 3",
+      "displayPriority": 19,
+      "paramIndex": 27
+    },
+    {
+      "name": "Band 3 knee",
+      "default": 6,
+      "minimum": 0,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "Width of the gradual bend around the threshold. 0 is a hard knee.",
+      "symbol": "b3_knee",
+      "group": "Band 3",
+      "displayPriority": 18,
+      "paramIndex": 28
+    },
+    {
+      "name": "Band 3 attack",
+      "default": 10,
+      "minimum": 0.1,
+      "maximum": 200,
+      "unit": "ms",
+      "logarithmic": true,
+      "comment": "How fast the gain falls when the level rises.",
+      "symbol": "b3_attack",
+      "group": "Band 3",
+      "displayPriority": 17,
+      "paramIndex": 29
+    },
+    {
+      "name": "Band 3 release",
+      "default": 150,
+      "minimum": 5,
+      "maximum": 2000,
+      "unit": "ms",
+      "logarithmic": true,
+      "comment": "How fast the gain recovers when the level falls.",
+      "symbol": "b3_release",
+      "group": "Band 3",
+      "displayPriority": 16,
+      "paramIndex": 30
+    },
+    {
+      "name": "Band 3 makeup",
+      "default": 0,
+      "minimum": -12,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "Gain added to the band after compression.",
+      "symbol": "b3_makeup",
+      "group": "Band 3",
+      "displayPriority": 15,
+      "paramIndex": 31
+    },
+    {
+      "name": "Band 3 below",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 2,
+      "scalePoints": [
+        {
+          "label": "Off",
+          "value": 0
+        },
+        {
+          "label": "Expand",
+          "value": 1
+        },
+        {
+          "label": "Upward compress",
+          "value": 2
+        }
+      ],
+      "comment": "What happens below the lower threshold: expanding makes quiet parts quieter, upward compression lifts them.",
+      "symbol": "b3_lower_mode",
+      "group": "Band 3",
+      "displayPriority": 14,
+      "paramIndex": 32
+    },
+    {
+      "name": "Band 3 lower threshold",
+      "default": -50,
+      "minimum": -80,
+      "maximum": 0,
+      "unit": "db",
+      "comment": "Level below which the lower stage acts.",
+      "symbol": "b3_lower_threshold",
+      "group": "Band 3",
+      "displayPriority": 13,
+      "paramIndex": 33
+    },
+    {
+      "name": "Band 3 lower ratio",
+      "default": 2,
+      "minimum": 1,
+      "maximum": 8,
+      "logarithmic": true,
+      "comment": "Strength of the lower stage. Lifts are capped at 24 dB and cuts at 80 dB.",
+      "symbol": "b3_lower_ratio",
+      "group": "Band 3",
+      "displayPriority": 12,
+      "paramIndex": 34
+    },
+    {
+      "name": "Band 4 threshold",
+      "default": -18,
+      "minimum": -60,
+      "maximum": 0,
+      "unit": "db",
+      "comment": "Level above which the band is compressed.",
+      "symbol": "b4_threshold",
+      "group": "Band 4",
+      "displayPriority": 15,
+      "paramIndex": 35
+    },
+    {
+      "name": "Band 4 ratio",
+      "default": 4,
+      "minimum": 1,
+      "maximum": 20,
+      "logarithmic": true,
+      "comment": "How much a level over the threshold is reduced: 4 means 4 dB over becomes 1 dB over. 1 turns compression off.",
+      "symbol": "b4_ratio",
+      "group": "Band 4",
+      "displayPriority": 14,
+      "paramIndex": 36
+    },
+    {
+      "name": "Band 4 knee",
+      "default": 6,
+      "minimum": 0,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "Width of the gradual bend around the threshold. 0 is a hard knee.",
+      "symbol": "b4_knee",
+      "group": "Band 4",
+      "displayPriority": 13,
+      "paramIndex": 37
+    },
+    {
+      "name": "Band 4 attack",
+      "default": 10,
+      "minimum": 0.1,
+      "maximum": 200,
+      "unit": "ms",
+      "logarithmic": true,
+      "comment": "How fast the gain falls when the level rises.",
+      "symbol": "b4_attack",
+      "group": "Band 4",
+      "displayPriority": 12,
+      "paramIndex": 38
+    },
+    {
+      "name": "Band 4 release",
+      "default": 150,
+      "minimum": 5,
+      "maximum": 2000,
+      "unit": "ms",
+      "logarithmic": true,
+      "comment": "How fast the gain recovers when the level falls.",
+      "symbol": "b4_release",
+      "group": "Band 4",
+      "displayPriority": 11,
+      "paramIndex": 39
+    },
+    {
+      "name": "Band 4 makeup",
+      "default": 0,
+      "minimum": -12,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "Gain added to the band after compression.",
+      "symbol": "b4_makeup",
+      "group": "Band 4",
+      "displayPriority": 10,
+      "paramIndex": 40
+    },
+    {
+      "name": "Band 4 below",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 2,
+      "scalePoints": [
+        {
+          "label": "Off",
+          "value": 0
+        },
+        {
+          "label": "Expand",
+          "value": 1
+        },
+        {
+          "label": "Upward compress",
+          "value": 2
+        }
+      ],
+      "comment": "What happens below the lower threshold: expanding makes quiet parts quieter, upward compression lifts them.",
+      "symbol": "b4_lower_mode",
+      "group": "Band 4",
+      "displayPriority": 9,
+      "paramIndex": 41
+    },
+    {
+      "name": "Band 4 lower threshold",
+      "default": -50,
+      "minimum": -80,
+      "maximum": 0,
+      "unit": "db",
+      "comment": "Level below which the lower stage acts.",
+      "symbol": "b4_lower_threshold",
+      "group": "Band 4",
+      "displayPriority": 8,
+      "paramIndex": 42
+    },
+    {
+      "name": "Band 4 lower ratio",
+      "default": 2,
+      "minimum": 1,
+      "maximum": 8,
+      "logarithmic": true,
+      "comment": "Strength of the lower stage. Lifts are capped at 24 dB and cuts at 80 dB.",
+      "symbol": "b4_lower_ratio",
+      "group": "Band 4",
+      "displayPriority": 7,
+      "paramIndex": 43
+    }
+  ]
+}
