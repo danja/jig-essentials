@@ -110,9 +110,17 @@ Taken as defaults on 2026-12-14; revisit any of them by editing this section.
 | Plugin | State |
 |---|---|
 | JigUtil | Built. Profile validates, renders in `check-plugin`, 17 Rust and 4 Node tests. |
+| JigMeter | Built, without the goniometer. Sample and true peak, RMS, momentary, short-term and integrated loudness, loudness range, correlation, four targets, in a `jig:ui` editor. Integrated loudness meets EBU Tech 3341 cases 1 to 4 to 0.1 LU; range meets Tech 3342 cases 1 and 2 to 1 LU. The goniometer needs sample data streamed to the editor, which no snapshot carries yet. |
+| JigLimit | Built. Lookahead true-peak limiter (1 to 10 ms), soft or hard ADAA clipper at 1x, 2x or 4x, stereo link, TPDF dither with optional noise shaping for 16 and 24-bit, and a meters-only `jig:ui` (gain reduction, input, output true peak, momentary and short-term loudness). Holds noise driven 24 dB into a -6 dBTP ceiling to within 0.05 dB. Latency is padded to the clipper's worst case, so only Lookahead changes it: 140 frames at 48 kHz by default. Not yet: release shaping beyond a single time constant (no auto-release), and a gain-reduction history display. |
 
-The shared crate `crates/jig-dsp/` exists with smoothing, gain conversion, DC blocking and a
-crossfading delay line. Every other building block listed above is still to write.
+The shared crate `crates/jig-dsp/` has smoothing, gain conversion, DC blocking, a crossfading
+delay line, an f64 biquad, K-weighting (matching BS.1770-4's 48 kHz coefficients), a
+fixed-memory loudness meter, a 4x true-peak detector, 2x and 4x half-band oversampling, an
+ADAA clipper, a lookahead gain path, dither, and `StateCell` for a module's state. Still to
+write: the SVF, envelope followers, 8x oversampling, second-order ADAA and fold, FFT and
+overlap-add, and the voice allocator.
+
+`npm run validate` also runs JigDAW's `bin/check-realtime.js` on each processor.
 
 ## References
 

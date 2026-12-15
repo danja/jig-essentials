@@ -8,32 +8,12 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { loadProcessor, noise } from './support.js'
 
 const dir = resolve(import.meta.dirname, '../plugins/jigutil')
 const wasmPath = resolve(dir, 'jigutil.wasm')
 const built = existsSync(wasmPath)
 const profile = JSON.parse(await readFile(resolve(dir, 'profile.json'), 'utf8'))
-
-/** Load the processor source with a stub worklet scope and capture its descriptors. */
-async function processorDescriptors () {
-  const source = await readFile(resolve(dir, 'jigutil-processor.js'), 'utf8')
-  let registered = null
-  const scope = {
-    AudioWorkletProcessor: class { constructor () { this.port = { postMessage () {} } } },
-    registerProcessor: (name, cls) => { registered = { name, cls } },
-    sampleRate: 48000
-  }
-  new Function(...Object.keys(scope), source)(...Object.values(scope))
-  return registered
-}
-
-function noise (seed) {
-  let state = seed
-  return () => {
-    state = (state * 1103515245 + 12345) & 0x7fffffff
-    return (state / 0x3fffffff) - 1
-  }
-}
 
 async function load () {
   const { instance } = await WebAssembly.instantiate(await readFile(wasmPath), {})
@@ -45,7 +25,7 @@ async function load () {
 }
 
 test('processor registers the profile name and the same parameters in the same order', async () => {
-  const { name, cls } = await processorDescriptors()
+  const { name, cls } = await loadProcessor(resolve(dir, 'jigutil-processor.js'))
   assert.equal(name, profile.registeredName)
   const descriptors = cls.parameterDescriptors
   const ports = [...profile.ports].sort((a, b) => a.paramIndex - b.paramIndex)

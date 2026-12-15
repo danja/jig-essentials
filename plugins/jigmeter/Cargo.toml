@@ -1,0 +1,13 @@
+[package]
+name = "jigmeter"
+description = "JigMeter: true peak, loudness (EBU R128), loudness range, RMS and correlation"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+jig-dsp.workspace = true
+libm.workspace = true

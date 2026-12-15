@@ -8,12 +8,30 @@
 
 #![cfg_attr(not(test), no_std)]
 
+pub mod biquad;
+pub mod cell;
 pub mod dc;
 pub mod delay;
+pub mod dither;
 pub mod gain;
+pub mod kweight;
+pub mod lookahead;
+pub mod loudness;
+pub mod oversample;
+pub mod shaper;
 pub mod smooth;
+pub mod truepeak;
 
+pub use biquad::Biquad;
+pub use cell::StateCell;
 pub use dc::DcBlocker;
 pub use delay::CrossfadeDelay;
+pub use dither::Dither;
 pub use gain::{db_to_gain, gain_to_db};
+pub use kweight::KWeighting;
+pub use lookahead::LookaheadGain;
+pub use loudness::{lufs, Loudness};
+pub use oversample::Oversampler;
+pub use shaper::{Clipper, Shape};
 pub use smooth::Smoother;
+pub use truepeak::TruePeak;

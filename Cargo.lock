@@ -10,6 +10,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "jiglimit"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
+name = "jigmeter"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
 name = "jigutil"
 version = "0.1.0"
 dependencies = [

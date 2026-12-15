@@ -1,0 +1,13 @@
+[package]
+name = "jiglimit"
+description = "JigLimit: lookahead true-peak limiter with oversampled clipper and dither"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+jig-dsp.workspace = true
+libm.workspace = true

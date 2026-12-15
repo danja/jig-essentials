@@ -1,0 +1,183 @@
+<!doctype html>
+<!--
+  plugins/jiglimit/ui/index.html
+
+  JigLimit's meters. A host loads this into a sandboxed frame on another
+  origin and talks to it only by postMessage (JigDAW contract section 9,
+  messaging.md section 2). One file with its script inline, so the profile's
+  jig:integrity digest covers everything that runs here.
+
+  Meters only: every control is a port, and the host's generated panel draws
+  those (contract section 9.2: an editor is never the only way to a port).
+
+  Readings arrive as the processor's snapshot, about ten a second: a
+  Float32Array whose slots are named in READINGS below, in the order
+  src/lib.rs (mod reading) writes them; tests/jiglimit.test.js holds the two
+  lists to each other. The held maxima are kept here, not in the module, so
+  Clear needs no port.
+
+  Every figure is text first. The bars are decoration and hidden from
+  assistive technology. There is no live region: ten updates a second would
+  drown a screen reader, so the figures are there to be read when wanted.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JigLimit</title>
+<style>
+  :root { color-scheme: dark; --fg:#e6e8eb; --dim:#a3acb6; --accent:#3d8bfd; --reduce:#f0b429; --over:#ff6b6b; --panel:#1a1e24; --well:#0e1116; }
+  html { height:auto; }
+  body { margin:0; padding:12px; background:var(--panel); color:var(--fg); font:16px/1.4 system-ui, sans-serif; }
+  h1 { font-size:14px; margin:0 0 10px; color:var(--dim); font-weight:600; letter-spacing:.04em; }
+  h2 { font-size:14px; margin:14px 0 6px; color:var(--dim); font-weight:600; }
+  .bar { display:grid; grid-template-columns:3.5rem minmax(0,1fr) 7rem; gap:8px; align-items:center; min-height:28px; }
+  .track { height:12px; border-radius:6px; background:var(--well); overflow:hidden; position:relative; }
+  .track i { display:block; height:100%; width:0; background:var(--accent); }
+  .track.reduction i { background:var(--reduce); margin-left:auto; }
+  .track i.over { background:var(--over); }
+  dl { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:4px 16px; margin:0; }
+  dt { color:var(--dim); }
+  dd { margin:0; min-width:0; overflow-wrap:anywhere; font-family:ui-monospace, monospace; }
+  output { font-family:ui-monospace, monospace; }
+  .note { font-family:system-ui, sans-serif; color:var(--dim); }
+  button { font:16px system-ui, sans-serif; min-height:44px; padding:0 14px; margin-top:14px; color:var(--fg);
+    background:#242a33; border:1px solid #3a424e; border-radius:6px; }
+  button:focus-visible { outline:2px solid #7fb3ff; outline-offset:2px; }
+  .waiting { color:var(--dim); }
+  @media (max-width: 380px) { .bar { grid-template-columns:3rem minmax(0,1fr); } .bar output { grid-column:1 / -1; } }
+</style>
+</head>
+<body>
+<main id="root">
+<h1>JigLimit</h1>
+<p id="waiting" class="waiting">Waiting for the host.</p>
+<section id="meter" hidden>
+  <h2>Gain reduction</h2>
+  <div class="bar"><span>Left</span><div class="track reduction" aria-hidden="true"><i id="bar-gr-left"></i></div><output id="gr-left">—</output></div>
+  <div class="bar"><span>Right</span><div class="track reduction" aria-hidden="true"><i id="bar-gr-right"></i></div><output id="gr-right">—</output></div>
+
+  <h2>Levels</h2>
+  <div class="bar"><span>In</span><div class="track" aria-hidden="true"><i id="bar-in"></i></div><output id="in">—</output></div>
+  <div class="bar"><span>Out</span><div class="track" aria-hidden="true"><i id="bar-out"></i></div><output id="out">—</output></div>
+
+  <h2>Held since cleared</h2>
+  <dl>
+    <dt>Most reduction</dt><dd id="gr-max">—</dd>
+    <dt>Highest input</dt><dd id="in-max">—</dd>
+    <dt>Highest output</dt><dd><span id="out-max">—</span> <span id="out-note" class="note"></span></dd>
+    <dt>Momentary</dt><dd id="momentary">—</dd>
+    <dt>Short-term</dt><dd id="short-term">—</dd>
+  </dl>
+  <button id="clear" type="button">Clear held values</button>
+</section>
+</main>
+<script>
+  'use strict'
+  // Slot order of the snapshot's readings, as src/lib.rs writes them.
+  const READINGS = ['gain_left', 'gain_right', 'input_peak', 'output_true_peak', 'momentary', 'short_term']
+  const AT = Object.fromEntries(READINGS.map((name, i) => [name, i]))
+  const LEVEL_FLOOR_DB = -60
+  const LEVEL_TOP_DB = 3
+  const REDUCTION_RANGE_DB = 24
+
+  let host = null
+  let ceilingDb = -1
+  const held = { reduction: 0, input: -Infinity, output: -Infinity }
+  const $ = id => document.getElementById(id)
+
+  function send (message) {
+    if (host) parent.postMessage(message, host)
+  }
+
+  const minus = text => text.replace('-', '−')
+  const db = amplitude => (amplitude > 0 ? 20 * Math.log10(amplitude) : -Infinity)
+  const fixed = (x, unit) => Number.isFinite(x) ? minus(`${x.toFixed(1)} ${unit}`) : '—'
+  const clamp01 = x => Math.max(0, Math.min(1, x))
+
+  function level (barId, outputId, levelDb, unit, overDb) {
+    const width = Number.isFinite(levelDb) ? clamp01((levelDb - LEVEL_FLOOR_DB) / (LEVEL_TOP_DB - LEVEL_FLOOR_DB)) : 0
+    const bar = $(barId)
+    bar.style.width = `${(width * 100).toFixed(1)}%`
+    bar.className = levelDb > overDb ? 'over' : ''
+    $(outputId).textContent = Number.isFinite(levelDb) ? fixed(levelDb, unit) : 'silent'
+  }
+
+  function reduction (barId, outputId, gain) {
+    const reductionDb = gain > 0 ? -db(gain) : REDUCTION_RANGE_DB
+    $(barId).style.width = `${(clamp01(reductionDb / REDUCTION_RANGE_DB) * 100).toFixed(1)}%`
+    $(outputId).textContent = reductionDb < 0.05 ? 'none' : fixed(-reductionDb, 'dB')
+    return reductionDb
+  }
+
+  function showReadings (readings) {
+    if (!(readings instanceof Float32Array) || readings.length < READINGS.length) return
+    const r = name => readings[AT[name]]
+    const left = reduction('bar-gr-left', 'gr-left', r('gain_left'))
+    const right = reduction('bar-gr-right', 'gr-right', r('gain_right'))
+    const input = db(r('input_peak'))
+    const output = db(r('output_true_peak'))
+    // Input is red past full scale; output past the ceiling it should hold.
+    level('bar-in', 'in', input, 'dBFS', 0)
+    level('bar-out', 'out', output, 'dBTP', ceilingDb + 0.05)
+
+    held.reduction = Math.max(held.reduction, left, right)
+    held.input = Math.max(held.input, input)
+    held.output = Math.max(held.output, output)
+    showHeld()
+    $('momentary').textContent = fixed(r('momentary'), 'LUFS')
+    $('short-term').textContent = fixed(r('short_term'), 'LUFS')
+  }
+
+  function showHeld () {
+    $('gr-max').textContent = held.reduction < 0.05 ? 'none' : fixed(-held.reduction, 'dB')
+    $('in-max').textContent = fixed(held.input, 'dBFS')
+    $('out-max').textContent = fixed(held.output, 'dBTP')
+    $('out-note').textContent = held.output > ceilingDb + 0.05 ? `above the ${minus(ceilingDb.toFixed(1))} dBTP ceiling` : ''
+  }
+
+  function showParameter (symbol, value) {
+    if (symbol === 'ceiling' && Number.isFinite(value)) {
+      ceilingDb = value
+      showHeld()
+    }
+  }
+
+  function build (parameters) {
+    $('clear').addEventListener('click', () => {
+      held.reduction = 0
+      held.input = -Infinity
+      held.output = -Infinity
+      showHeld()
+    })
+    showParameter('ceiling', Number(parameters.ceiling ?? ceilingDb))
+    $('waiting').hidden = true
+    $('meter').hidden = false
+  }
+
+  // Ask for the height the content takes, whenever that changes.
+  const wanted = () => Math.ceil(document.documentElement.getBoundingClientRect().height)
+  new ResizeObserver(() => send({ type: 'resize', width: document.body.scrollWidth, height: wanted() }))
+    .observe($('root'))
+
+  window.addEventListener('message', event => {
+    if (event.source !== parent) return
+    if (host === null) {
+      if (event.data?.type !== 'init') return
+      host = event.origin
+      build(event.data.parameters ?? {})
+      send({ type: 'resize', width: document.body.scrollWidth, height: wanted() })
+      return
+    }
+    if (event.origin !== host) return
+    const message = event.data
+    if (message?.type === 'parameter') showParameter(message.symbol, message.value)
+    else if (message?.type === 'plugin') showReadings(message.payload?.readings)
+  })
+
+  // The host's origin is not known yet, so ready goes to any. It carries
+  // nothing, and every later message goes to the origin init came from.
+  parent.postMessage({ type: 'ready' }, '*')
+</script>
+</body>
+</html>

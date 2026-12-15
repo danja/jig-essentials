@@ -16,7 +16,7 @@
 #![cfg_attr(target_arch = "wasm32", no_std)]
 
 use core::cell::UnsafeCell;
-use jig_dsp::{db_to_gain, CrossfadeDelay, DcBlocker, Smoother};
+use jig_dsp::{db_to_gain, CrossfadeDelay, DcBlocker, Smoother, StateCell};
 
 #[cfg(target_arch = "wasm32")]
 #[panic_handler]
@@ -245,21 +245,20 @@ impl State {
 }
 
 // The delay lines are 128 KB of zeros and live in a static of their own, so
-// they stay in .bss. Inside State, whose other fields are not zero, they would
-// be written out into the module's data section byte by byte.
+// they stay in .bss: CrossfadeDelay::new is const and all zeros. State is
+// built at init into a StateCell, which is zero memory whatever State holds.
 struct Lines(UnsafeCell<[CrossfadeDelay<DELAY_CAPACITY>; CHANNELS]>);
-struct Shared(UnsafeCell<Option<State>>);
 // The module is single-threaded: the worklet calls in from one thread only.
 unsafe impl Sync for Lines {}
-unsafe impl Sync for Shared {}
 static LINES: Lines = Lines(UnsafeCell::new([CrossfadeDelay::new(), CrossfadeDelay::new()]));
-static STATE: Shared = Shared(UnsafeCell::new(None));
+static STATE: StateCell<State> = StateCell::new();
 
-#[allow(clippy::mut_from_ref)]
 fn state() -> &'static mut State {
     // Built on first use, which is jig_init, before the processor reports
     // ready; nothing on the audio path takes this branch.
-    unsafe { (*STATE.0.get()).get_or_insert_with(|| State::new(&mut *LINES.0.get())) }
+    // Safety: each exported function takes this once, on the module's only
+    // thread.
+    unsafe { STATE.get(|| State::new(&mut *LINES.0.get())) }
 }
 
 #[no_mangle]
