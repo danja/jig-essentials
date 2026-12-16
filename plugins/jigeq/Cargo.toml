@@ -1,0 +1,16 @@
+[package]
+name = "jigeq"
+description = "JigEQ: eight-band parametric equaliser with dynamic bands and a linear-phase mode"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+jig-dsp.workspace = true
+libm.workspace = true
+
+[dev-dependencies]
+jig-dsp = { workspace = true, features = ["testing"] }

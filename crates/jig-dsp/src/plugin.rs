@@ -1,0 +1,292 @@
+// crates/jig-dsp/src/plugin.rs
+
+/// The most frames one `process` call is given.
+pub const BLOCK: usize = 128;
+/// MIDI messages one `process` call can send.
+pub const MIDI_OUT: usize = 128;
+pub const MAX_READINGS: usize = 128;
+
+/// Host transport at the first frame of a block.
+#[derive(Clone, Copy, Default, Debug)]
+pub struct Transport {
+    pub playing: bool,
+    pub beat: f64,
+    pub beats_per_frame: f64,
+    pub beats_per_bar: f64,
+}
+
+/// MIDI sent during a block: frame offsets within it, and packed bytes as
+/// messaging.md section 1.4 lays them out (size, status, data1, data2).
+pub struct MidiOut {
+    pub count: u32,
+    pub rows: [[u32; 2]; MIDI_OUT],
+}
+
+impl MidiOut {
+    /// Send a three-byte message. A full queue drops it.
+    pub fn send(&mut self, frame: usize, status: u8, data1: u8, data2: u8) {
+        let at = self.count as usize;
+        if at < MIDI_OUT {
+            let packed = (3 << 24) | ((status as u32) << 16) | ((data1 as u32 & 127) << 8) | (data2 as u32 & 127);
+            self.rows[at] = [frame as u32, packed];
+            self.count += 1;
+        }
+    }
+}
+
+/// What a block reads and writes. Input channels 0 and 1 are the main input,
+/// 2 and 3 the sidechain key.
+pub struct Io {
+    pub input: [[f32; BLOCK]; 4],
+    pub output: [[f32; BLOCK]; 2],
+    pub midi: MidiOut,
+}
+
+/// A plugin's state and what the host does to it; `export_plugin!` makes the
+/// module's exports from it.
+///
+/// # Safety
+/// State begins as zeroed memory, so that a module holds megabytes of delay
+/// line without a constant image of it or a stack copy. Every field must
+/// therefore be valid as all-zero bytes: numbers, bools, arrays, and enums
+/// whose first variant is zero; no references or function pointers.
+pub unsafe trait Plugin: 'static {
+    /// Make zeroed memory ready to run at `rate`, at every port's default.
+    fn init(&mut self, rate: f32);
+    fn set_param(&mut self, index: u32, value: f32);
+    fn process(&mut self, io: &mut Io, frames: usize);
+    /// Frames of delay from input to output, at the current settings.
+    fn latency(&self) -> u32 {
+        0
+    }
+    fn set_key_connected(&mut self, _connected: bool) {}
+    /// Called before each block when the plugin asks for the transport.
+    fn set_transport(&mut self, _transport: &Transport) {}
+    /// A MIDI message for the first frame of the next block.
+    fn midi(&mut self, _status: u8, _data1: u8, _data2: u8) {}
+    /// Fill the editor's readings, about ten times a second.
+    fn read(&mut self, _readings: &mut [f32]) {}
+    /// Where the host writes a user's file, for `bytes` bytes; None refuses it.
+    fn asset_buffer(&mut self, _bytes: usize) -> Option<*mut u8> {
+        None
+    }
+    /// The file is written. False means it could not be used.
+    fn asset_loaded(&mut self, _bytes: usize) -> bool {
+        false
+    }
+}
+
+pub struct Instance<P> {
+    pub io: Io,
+    pub readings: [f32; MAX_READINGS],
+    pub plugin: P,
+}
+
+/// A static of zero memory holding the one instance of a module.
+pub struct InstanceCell<P>(core::cell::UnsafeCell<core::mem::MaybeUninit<Instance<P>>>);
+
+// A worklet calls into its module from one thread only.
+unsafe impl<P> Sync for InstanceCell<P> {}
+
+impl<P: Plugin> InstanceCell<P> {
+    #[allow(clippy::new_without_default)]
+    pub const fn new() -> Self {
+        Self(core::cell::UnsafeCell::new(core::mem::MaybeUninit::zeroed()))
+    }
+
+    /// # Safety
+    /// No other reference from this cell may be live.
+    #[allow(clippy::mut_from_ref)]
+    pub unsafe fn get(&self) -> &mut Instance<P> {
+        (*self.0.get()).assume_init_mut()
+    }
+}
+
+/// An initialised plugin on the heap, for tests.
+#[cfg(any(test, feature = "testing"))]
+pub mod testing {
+    extern crate std;
+    use super::*;
+    use std::{boxed::Box, vec::Vec};
+
+    pub const RATE: f32 = 48000.0;
+
+    pub fn instance<P: Plugin>() -> Box<Instance<P>> {
+        // Safety: Plugin promises that zeroed memory is valid.
+        let mut i: Box<Instance<P>> = unsafe {
+            let layout = std::alloc::Layout::new::<Instance<P>>();
+            Box::from_raw(std::alloc::alloc_zeroed(layout) as *mut Instance<P>)
+        };
+        i.plugin.init(RATE);
+        i
+    }
+
+    impl<P: Plugin> Instance<P> {
+        pub fn set(&mut self, index: u32, value: f32) {
+            self.plugin.set_param(index, value);
+        }
+
+        /// Render `frames` of a four-channel signal; both output channels.
+        pub fn run(&mut self, frames: usize, f: impl Fn(usize) -> [f32; 4]) -> [Vec<f32>; 2] {
+            let mut out = [Vec::with_capacity(frames), Vec::with_capacity(frames)];
+            let mut n = 0;
+            while n < frames {
+                let block = BLOCK.min(frames - n);
+                for k in 0..block {
+                    let v = f(n + k);
+                    for c in 0..4 {
+                        self.io.input[c][k] = v[c];
+                    }
+                }
+                self.io.midi.count = 0;
+                self.plugin.process(&mut self.io, block);
+                for c in 0..2 {
+                    out[c].extend_from_slice(&self.io.output[c][..block]);
+                }
+                n += block;
+            }
+            out
+        }
+
+        pub fn read(&mut self) -> &[f32] {
+            self.plugin.read(&mut self.readings);
+            &self.readings
+        }
+    }
+
+    pub fn sine(amp: f32, hz: f32) -> impl Fn(usize) -> f32 {
+        move |n| amp * ((2.0 * std::f64::consts::PI * hz as f64 * n as f64 / RATE as f64).sin() as f32)
+    }
+
+    /// Repeatable white noise in [-1, 1].
+    pub fn noise(seed: u32) -> impl Fn(usize) -> f32 {
+        move |n| {
+            let mut x = (n as u32 + 1).wrapping_mul(2654435761) ^ seed.wrapping_mul(0x9e37_79b9);
+            x ^= x >> 16;
+            x = x.wrapping_mul(0x85eb_ca6b);
+            x ^= x >> 13;
+            x = x.wrapping_mul(0xc2b2_ae35);
+            x ^= x >> 16;
+            (x as f64 / 2147483648.0 - 1.0) as f32
+        }
+    }
+
+    /// Amplitude of `hz` in `y` from sample `from` on, by correlation.
+    pub fn amplitude(y: &[f32], from: usize, hz: f32) -> f32 {
+        let (mut s, mut c) = (0.0f64, 0.0f64);
+        for (n, &v) in y.iter().enumerate().skip(from) {
+            let w = 2.0 * std::f64::consts::PI * hz as f64 * n as f64 / RATE as f64;
+            s += v as f64 * w.sin();
+            c += v as f64 * w.cos();
+        }
+        (2.0 * (s * s + c * c).sqrt() / (y.len() - from) as f64) as f32
+    }
+
+    pub fn db(x: f32) -> f32 {
+        20.0 * x.log10()
+    }
+
+    pub fn rms(y: &[f32]) -> f32 {
+        (y.iter().map(|v| (v * v) as f64).sum::<f64>() / y.len() as f64).sqrt() as f32
+    }
+
+    pub fn peak(y: &[f32]) -> f32 {
+        y.iter().fold(0.0, |m, v| m.max(v.abs()))
+    }
+}
+
+/// The jig:Abi1 exports of a module whose state is `$plugin`, with the extra
+/// calls bin/processor-template.js uses. Every export takes the one instance
+/// once, on the module's only thread, which is what makes `get` sound.
+#[macro_export]
+macro_rules! export_plugin {
+    ($plugin:ty) => {
+        #[cfg(target_arch = "wasm32")]
+        #[panic_handler]
+        fn panic(_: &core::panic::PanicInfo) -> ! {
+            core::arch::wasm32::unreachable()
+        }
+
+        #[cfg(target_arch = "wasm32")]
+        mod abi {
+            use super::*;
+            use $crate::plugin::{InstanceCell, Plugin, Transport, BLOCK};
+
+            static INSTANCE: InstanceCell<$plugin> = InstanceCell::new();
+
+            fn it() -> &'static mut $crate::plugin::Instance<$plugin> {
+                unsafe { INSTANCE.get() }
+            }
+
+            #[no_mangle]
+            extern "C" fn jig_init(rate: f32) {
+                it().plugin.init(if rate > 0.0 { rate } else { 48000.0 });
+            }
+            #[no_mangle]
+            extern "C" fn jig_max_frames() -> u32 {
+                BLOCK as u32
+            }
+            #[no_mangle]
+            extern "C" fn jig_input_ptr(channel: u32) -> *mut f32 {
+                it().io.input[(channel as usize).min(3)].as_mut_ptr()
+            }
+            #[no_mangle]
+            extern "C" fn jig_output_ptr(channel: u32) -> *mut f32 {
+                it().io.output[(channel as usize).min(1)].as_mut_ptr()
+            }
+            #[no_mangle]
+            extern "C" fn jig_set_param(index: u32, value: f32) {
+                if value.is_finite() {
+                    it().plugin.set_param(index, value);
+                }
+            }
+            #[no_mangle]
+            extern "C" fn jig_process(frames: u32) {
+                let i = it();
+                i.io.midi.count = 0;
+                i.plugin.process(&mut i.io, (frames as usize).min(BLOCK));
+            }
+            #[no_mangle]
+            extern "C" fn jig_latency() -> u32 {
+                it().plugin.latency()
+            }
+            #[no_mangle]
+            extern "C" fn jig_set_sidechain_active(active: u32) {
+                it().plugin.set_key_connected(active != 0);
+            }
+            #[no_mangle]
+            extern "C" fn jig_transport(playing: u32, beat: f64, beats_per_frame: f64, beats_per_bar: f64) {
+                it().plugin.set_transport(&Transport { playing: playing != 0, beat, beats_per_frame, beats_per_bar });
+            }
+            #[no_mangle]
+            extern "C" fn jig_midi(status: u32, data1: u32, data2: u32) {
+                it().plugin.midi(status as u8, data1 as u8 & 127, data2 as u8 & 127);
+            }
+            #[no_mangle]
+            extern "C" fn jig_midi_out_count() -> u32 {
+                it().io.midi.count
+            }
+            #[no_mangle]
+            extern "C" fn jig_midi_out_ptr() -> *const u32 {
+                it().io.midi.rows.as_ptr() as *const u32
+            }
+            #[no_mangle]
+            extern "C" fn jig_take_readings() {
+                let i = it();
+                i.plugin.read(&mut i.readings);
+            }
+            #[no_mangle]
+            extern "C" fn jig_readings_ptr() -> *const f32 {
+                it().readings.as_ptr()
+            }
+            #[no_mangle]
+            extern "C" fn jig_asset_ptr(bytes: u32) -> *mut u8 {
+                it().plugin.asset_buffer(bytes as usize).unwrap_or(core::ptr::null_mut())
+            }
+            #[no_mangle]
+            extern "C" fn jig_asset_loaded(bytes: u32) -> u32 {
+                it().plugin.asset_loaded(bytes as usize) as u32
+            }
+        }
+    };
+}

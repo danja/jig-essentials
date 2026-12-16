@@ -7,3 +7,7 @@ license.workspace = true
 
 [dependencies]
 libm.workspace = true
+
+[features]
+# Helpers for plugins' own tests (plugin::testing); needs std.
+testing = []

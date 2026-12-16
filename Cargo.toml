@@ -5,7 +5,7 @@
 # of target/ into its own directory.
 [workspace]
 resolver = "2"
-members = ["crates/jig-dsp", "plugins/jigutil", "plugins/jigmeter", "plugins/jiglimit", "plugins/jigcomp"]
+members = ["crates/jig-dsp", "plugins/*"]
 
 [workspace.package]
 edition = "2021"

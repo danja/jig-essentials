@@ -18,6 +18,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "jigeq"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
 name = "jiglimit"
 version = "0.1.0"
 dependencies = [

@@ -1,0 +1,1484 @@
+{
+  "iri": "https://strandz.it/jig-essentials/plugins/jigeq/",
+  "label": "JigEQ",
+  "comment": "Eight-band parametric equaliser for tracks and buses. Its curves keep their shape to the top of the range, any band can act on one side or on Mid or Side alone, bells and shelves can respond to level, and a linear-phase mode changes tone without changing timing.",
+  "vendor": "danja",
+  "developer": "http://danny.ayers.name",
+  "version": "0.1.0",
+  "registeredName": "jigeq",
+  "roles": [
+    "trn:AudioEffect"
+  ],
+  "accepts": [
+    "trn:Audio"
+  ],
+  "produces": [
+    "trn:Audio"
+  ],
+  "cautions": [
+    "Linear phase adds 2176 frames of latency. Set it before playing rather than during.",
+    "In linear phase the dynamic ranges have no effect, and low cuts below about 40 Hz are gentler than drawn."
+  ],
+  "format": "trn:Jig",
+  "licenceId": "MIT",
+  "requires": [],
+  "prefers": [],
+  "shape": {
+    "audioInputs": 2,
+    "sidechainInput": 1,
+    "inputChannels": 2,
+    "audioOutputs": 1,
+    "outputChannels": 2,
+    "renderQuantum": 128,
+    "latencyFrames": 0,
+    "stateless": true
+  },
+  "resources": {
+    "module": "jigeq.wasm",
+    "processor": "jigeq-processor.js",
+    "ui": "ui/index.html"
+  },
+  "abi": "jig:Abi1",
+  "ports": [
+    {
+      "symbol": "phase",
+      "name": "Phase",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "scalePoints": [
+        {
+          "label": "Zero latency",
+          "value": 0
+        },
+        {
+          "label": "Linear",
+          "value": 1
+        }
+      ],
+      "comment": "Zero latency suits most work. Linear keeps parallel tracks in step, at the cost of latency.",
+      "paramIndex": 0,
+      "displayPriority": 100
+    },
+    {
+      "symbol": "stereo_mode",
+      "name": "Stereo mode",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "scalePoints": [
+        {
+          "label": "Left/Right",
+          "value": 0
+        },
+        {
+          "label": "Mid/Side",
+          "value": 1
+        }
+      ],
+      "comment": "What a band's Channel setting chooses between.",
+      "paramIndex": 1,
+      "displayPriority": 99
+    },
+    {
+      "symbol": "output",
+      "name": "Output",
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "paramIndex": 2,
+      "displayPriority": 98
+    },
+    {
+      "symbol": "attack",
+      "name": "Dynamic attack",
+      "default": 10,
+      "minimum": 0.5,
+      "maximum": 200,
+      "unit": "ms",
+      "logarithmic": true,
+      "paramIndex": 3,
+      "displayPriority": 97
+    },
+    {
+      "symbol": "release",
+      "name": "Dynamic release",
+      "default": 150,
+      "minimum": 10,
+      "maximum": 2000,
+      "unit": "ms",
+      "logarithmic": true,
+      "paramIndex": 4,
+      "displayPriority": 96
+    },
+    {
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "toggled": true,
+      "symbol": "b1_on",
+      "name": "Band 1 on",
+      "group": "Band 1",
+      "paramIndex": 5,
+      "displayPriority": 95
+    },
+    {
+      "default": 3,
+      "minimum": 0,
+      "maximum": 6,
+      "scalePoints": [
+        {
+          "label": "Bell",
+          "value": 0
+        },
+        {
+          "label": "Low shelf",
+          "value": 1
+        },
+        {
+          "label": "High shelf",
+          "value": 2
+        },
+        {
+          "label": "Low cut",
+          "value": 3
+        },
+        {
+          "label": "High cut",
+          "value": 4
+        },
+        {
+          "label": "Notch",
+          "value": 5
+        },
+        {
+          "label": "Band pass",
+          "value": 6
+        }
+      ],
+      "symbol": "b1_type",
+      "name": "Band 1 type",
+      "group": "Band 1",
+      "paramIndex": 6,
+      "displayPriority": 94
+    },
+    {
+      "default": 30,
+      "minimum": 20,
+      "maximum": 20000,
+      "unit": "hz",
+      "logarithmic": true,
+      "symbol": "b1_freq",
+      "name": "Band 1 frequency",
+      "group": "Band 1",
+      "paramIndex": 7,
+      "displayPriority": 93
+    },
+    {
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "For the bell and the shelves.",
+      "symbol": "b1_gain",
+      "name": "Band 1 gain",
+      "group": "Band 1",
+      "paramIndex": 8,
+      "displayPriority": 92
+    },
+    {
+      "default": 0.71,
+      "minimum": 0.1,
+      "maximum": 30,
+      "logarithmic": true,
+      "comment": "Higher is narrower. On a cut, above 0.71 adds a peak at the corner.",
+      "symbol": "b1_q",
+      "name": "Band 1 q",
+      "group": "Band 1",
+      "paramIndex": 9,
+      "displayPriority": 91
+    },
+    {
+      "default": 1,
+      "minimum": 0,
+      "maximum": 5,
+      "scalePoints": [
+        {
+          "label": "6 dB/oct",
+          "value": 0
+        },
+        {
+          "label": "12 dB/oct",
+          "value": 1
+        },
+        {
+          "label": "18 dB/oct",
+          "value": 2
+        },
+        {
+          "label": "24 dB/oct",
+          "value": 3
+        },
+        {
+          "label": "36 dB/oct",
+          "value": 4
+        },
+        {
+          "label": "48 dB/oct",
+          "value": 5
+        }
+      ],
+      "symbol": "b1_slope",
+      "name": "Band 1 cut slope",
+      "group": "Band 1",
+      "paramIndex": 10,
+      "displayPriority": 90
+    },
+    {
+      "default": 0,
+      "minimum": 0,
+      "maximum": 2,
+      "scalePoints": [
+        {
+          "label": "Both",
+          "value": 0
+        },
+        {
+          "label": "Left or Mid",
+          "value": 1
+        },
+        {
+          "label": "Right or Side",
+          "value": 2
+        }
+      ],
+      "symbol": "b1_channel",
+      "name": "Band 1 channel",
+      "group": "Band 1",
+      "paramIndex": 11,
+      "displayPriority": 89
+    },
+    {
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "How far the gain may move when this band is loud: below zero turns it down, above zero up. 0 is off. For the bell and the shelves.",
+      "symbol": "b1_dynamic",
+      "name": "Band 1 dynamic range",
+      "group": "Band 1",
+      "paramIndex": 12,
+      "displayPriority": 88
+    },
+    {
+      "default": -30,
+      "minimum": -70,
+      "maximum": 0,
+      "unit": "db",
+      "comment": "Level in the band above which the gain moves, 1 dB for every 2 dB over.",
+      "symbol": "b1_threshold",
+      "name": "Band 1 dynamic threshold",
+      "group": "Band 1",
+      "paramIndex": 13,
+      "displayPriority": 87
+    },
+    {
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "toggled": true,
+      "symbol": "b2_on",
+      "name": "Band 2 on",
+      "group": "Band 2",
+      "paramIndex": 14,
+      "displayPriority": 86
+    },
+    {
+      "default": 1,
+      "minimum": 0,
+      "maximum": 6,
+      "scalePoints": [
+        {
+          "label": "Bell",
+          "value": 0
+        },
+        {
+          "label": "Low shelf",
+          "value": 1
+        },
+        {
+          "label": "High shelf",
+          "value": 2
+        },
+        {
+          "label": "Low cut",
+          "value": 3
+        },
+        {
+          "label": "High cut",
+          "value": 4
+        },
+        {
+          "label": "Notch",
+          "value": 5
+        },
+        {
+          "label": "Band pass",
+          "value": 6
+        }
+      ],
+      "symbol": "b2_type",
+      "name": "Band 2 type",
+      "group": "Band 2",
+      "paramIndex": 15,
+      "displayPriority": 85
+    },
+    {
+      "default": 100,
+      "minimum": 20,
+      "maximum": 20000,
+      "unit": "hz",
+      "logarithmic": true,
+      "symbol": "b2_freq",
+      "name": "Band 2 frequency",
+      "group": "Band 2",
+      "paramIndex": 16,
+      "displayPriority": 84
+    },
+    {
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "For the bell and the shelves.",
+      "symbol": "b2_gain",
+      "name": "Band 2 gain",
+      "group": "Band 2",
+      "paramIndex": 17,
+      "displayPriority": 83
+    },
+    {
+      "default": 0.71,
+      "minimum": 0.1,
+      "maximum": 30,
+      "logarithmic": true,
+      "comment": "Higher is narrower. On a cut, above 0.71 adds a peak at the corner.",
+      "symbol": "b2_q",
+      "name": "Band 2 q",
+      "group": "Band 2",
+      "paramIndex": 18,
+      "displayPriority": 82
+    },
+    {
+      "default": 1,
+      "minimum": 0,
+      "maximum": 5,
+      "scalePoints": [
+        {
+          "label": "6 dB/oct",
+          "value": 0
+        },
+        {
+          "label": "12 dB/oct",
+          "value": 1
+        },
+        {
+          "label": "18 dB/oct",
+          "value": 2
+        },
+        {
+          "label": "24 dB/oct",
+          "value": 3
+        },
+        {
+          "label": "36 dB/oct",
+          "value": 4
+        },
+        {
+          "label": "48 dB/oct",
+          "value": 5
+        }
+      ],
+      "symbol": "b2_slope",
+      "name": "Band 2 cut slope",
+      "group": "Band 2",
+      "paramIndex": 19,
+      "displayPriority": 81
+    },
+    {
+      "default": 0,
+      "minimum": 0,
+      "maximum": 2,
+      "scalePoints": [
+        {
+          "label": "Both",
+          "value": 0
+        },
+        {
+          "label": "Left or Mid",
+          "value": 1
+        },
+        {
+          "label": "Right or Side",
+          "value": 2
+        }
+      ],
+      "symbol": "b2_channel",
+      "name": "Band 2 channel",
+      "group": "Band 2",
+      "paramIndex": 20,
+      "displayPriority": 80
+    },
+    {
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "How far the gain may move when this band is loud: below zero turns it down, above zero up. 0 is off. For the bell and the shelves.",
+      "symbol": "b2_dynamic",
+      "name": "Band 2 dynamic range",
+      "group": "Band 2",
+      "paramIndex": 21,
+      "displayPriority": 79
+    },
+    {
+      "default": -30,
+      "minimum": -70,
+      "maximum": 0,
+      "unit": "db",
+      "comment": "Level in the band above which the gain moves, 1 dB for every 2 dB over.",
+      "symbol": "b2_threshold",
+      "name": "Band 2 dynamic threshold",
+      "group": "Band 2",
+      "paramIndex": 22,
+      "displayPriority": 78
+    },
+    {
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "toggled": true,
+      "symbol": "b3_on",
+      "name": "Band 3 on",
+      "group": "Band 3",
+      "paramIndex": 23,
+      "displayPriority": 77
+    },
+    {
+      "default": 0,
+      "minimum": 0,
+      "maximum": 6,
+      "scalePoints": [
+        {
+          "label": "Bell",
+          "value": 0
+        },
+        {
+          "label": "Low shelf",
+          "value": 1
+        },
+        {
+          "label": "High shelf",
+          "value": 2
+        },
+        {
+          "label": "Low cut",
+          "value": 3
+        },
+        {
+          "label": "High cut",
+          "value": 4
+        },
+        {
+          "label": "Notch",
+          "value": 5
+        },
+        {
+          "label": "Band pass",
+          "value": 6
+        }
+      ],
+      "symbol": "b3_type",
+      "name": "Band 3 type",
+      "group": "Band 3",
+      "paramIndex": 24,
+      "displayPriority": 76
+    },
+    {
+      "default": 250,
+      "minimum": 20,
+      "maximum": 20000,
+      "unit": "hz",
+      "logarithmic": true,
+      "symbol": "b3_freq",
+      "name": "Band 3 frequency",
+      "group": "Band 3",
+      "paramIndex": 25,
+      "displayPriority": 75
+    },
+    {
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "For the bell and the shelves.",
+      "symbol": "b3_gain",
+      "name": "Band 3 gain",
+      "group": "Band 3",
+      "paramIndex": 26,
+      "displayPriority": 74
+    },
+    {
+      "default": 0.71,
+      "minimum": 0.1,
+      "maximum": 30,
+      "logarithmic": true,
+      "comment": "Higher is narrower. On a cut, above 0.71 adds a peak at the corner.",
+      "symbol": "b3_q",
+      "name": "Band 3 q",
+      "group": "Band 3",
+      "paramIndex": 27,
+      "displayPriority": 73
+    },
+    {
+      "default": 1,
+      "minimum": 0,
+      "maximum": 5,
+      "scalePoints": [
+        {
+          "label": "6 dB/oct",
+          "value": 0
+        },
+        {
+          "label": "12 dB/oct",
+          "value": 1
+        },
+        {
+          "label": "18 dB/oct",
+          "value": 2
+        },
+        {
+          "label": "24 dB/oct",
+          "value": 3
+        },
+        {
+          "label": "36 dB/oct",
+          "value": 4
+        },
+        {
+          "label": "48 dB/oct",
+          "value": 5
+        }
+      ],
+      "symbol": "b3_slope",
+      "name": "Band 3 cut slope",
+      "group": "Band 3",
+      "paramIndex": 28,
+      "displayPriority": 72
+    },
+    {
+      "default": 0,
+      "minimum": 0,
+      "maximum": 2,
+      "scalePoints": [
+        {
+          "label": "Both",
+          "value": 0
+        },
+        {
+          "label": "Left or Mid",
+          "value": 1
+        },
+        {
+          "label": "Right or Side",
+          "value": 2
+        }
+      ],
+      "symbol": "b3_channel",
+      "name": "Band 3 channel",
+      "group": "Band 3",
+      "paramIndex": 29,
+      "displayPriority": 71
+    },
+    {
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "How far the gain may move when this band is loud: below zero turns it down, above zero up. 0 is off. For the bell and the shelves.",
+      "symbol": "b3_dynamic",
+      "name": "Band 3 dynamic range",
+      "group": "Band 3",
+      "paramIndex": 30,
+      "displayPriority": 70
+    },
+    {
+      "default": -30,
+      "minimum": -70,
+      "maximum": 0,
+      "unit": "db",
+      "comment": "Level in the band above which the gain moves, 1 dB for every 2 dB over.",
+      "symbol": "b3_threshold",
+      "name": "Band 3 dynamic threshold",
+      "group": "Band 3",
+      "paramIndex": 31,
+      "displayPriority": 69
+    },
+    {
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "toggled": true,
+      "symbol": "b4_on",
+      "name": "Band 4 on",
+      "group": "Band 4",
+      "paramIndex": 32,
+      "displayPriority": 68
+    },
+    {
+      "default": 0,
+      "minimum": 0,
+      "maximum": 6,
+      "scalePoints": [
+        {
+          "label": "Bell",
+          "value": 0
+        },
+        {
+          "label": "Low shelf",
+          "value": 1
+        },
+        {
+          "label": "High shelf",
+          "value": 2
+        },
+        {
+          "label": "Low cut",
+          "value": 3
+        },
+        {
+          "label": "High cut",
+          "value": 4
+        },
+        {
+          "label": "Notch",
+          "value": 5
+        },
+        {
+          "label": "Band pass",
+          "value": 6
+        }
+      ],
+      "symbol": "b4_type",
+      "name": "Band 4 type",
+      "group": "Band 4",
+      "paramIndex": 33,
+      "displayPriority": 67
+    },
+    {
+      "default": 700,
+      "minimum": 20,
+      "maximum": 20000,
+      "unit": "hz",
+      "logarithmic": true,
+      "symbol": "b4_freq",
+      "name": "Band 4 frequency",
+      "group": "Band 4",
+      "paramIndex": 34,
+      "displayPriority": 66
+    },
+    {
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "For the bell and the shelves.",
+      "symbol": "b4_gain",
+      "name": "Band 4 gain",
+      "group": "Band 4",
+      "paramIndex": 35,
+      "displayPriority": 65
+    },
+    {
+      "default": 0.71,
+      "minimum": 0.1,
+      "maximum": 30,
+      "logarithmic": true,
+      "comment": "Higher is narrower. On a cut, above 0.71 adds a peak at the corner.",
+      "symbol": "b4_q",
+      "name": "Band 4 q",
+      "group": "Band 4",
+      "paramIndex": 36,
+      "displayPriority": 64
+    },
+    {
+      "default": 1,
+      "minimum": 0,
+      "maximum": 5,
+      "scalePoints": [
+        {
+          "label": "6 dB/oct",
+          "value": 0
+        },
+        {
+          "label": "12 dB/oct",
+          "value": 1
+        },
+        {
+          "label": "18 dB/oct",
+          "value": 2
+        },
+        {
+          "label": "24 dB/oct",
+          "value": 3
+        },
+        {
+          "label": "36 dB/oct",
+          "value": 4
+        },
+        {
+          "label": "48 dB/oct",
+          "value": 5
+        }
+      ],
+      "symbol": "b4_slope",
+      "name": "Band 4 cut slope",
+      "group": "Band 4",
+      "paramIndex": 37,
+      "displayPriority": 63
+    },
+    {
+      "default": 0,
+      "minimum": 0,
+      "maximum": 2,
+      "scalePoints": [
+        {
+          "label": "Both",
+          "value": 0
+        },
+        {
+          "label": "Left or Mid",
+          "value": 1
+        },
+        {
+          "label": "Right or Side",
+          "value": 2
+        }
+      ],
+      "symbol": "b4_channel",
+      "name": "Band 4 channel",
+      "group": "Band 4",
+      "paramIndex": 38,
+      "displayPriority": 62
+    },
+    {
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "How far the gain may move when this band is loud: below zero turns it down, above zero up. 0 is off. For the bell and the shelves.",
+      "symbol": "b4_dynamic",
+      "name": "Band 4 dynamic range",
+      "group": "Band 4",
+      "paramIndex": 39,
+      "displayPriority": 61
+    },
+    {
+      "default": -30,
+      "minimum": -70,
+      "maximum": 0,
+      "unit": "db",
+      "comment": "Level in the band above which the gain moves, 1 dB for every 2 dB over.",
+      "symbol": "b4_threshold",
+      "name": "Band 4 dynamic threshold",
+      "group": "Band 4",
+      "paramIndex": 40,
+      "displayPriority": 60
+    },
+    {
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "toggled": true,
+      "symbol": "b5_on",
+      "name": "Band 5 on",
+      "group": "Band 5",
+      "paramIndex": 41,
+      "displayPriority": 59
+    },
+    {
+      "default": 0,
+      "minimum": 0,
+      "maximum": 6,
+      "scalePoints": [
+        {
+          "label": "Bell",
+          "value": 0
+        },
+        {
+          "label": "Low shelf",
+          "value": 1
+        },
+        {
+          "label": "High shelf",
+          "value": 2
+        },
+        {
+          "label": "Low cut",
+          "value": 3
+        },
+        {
+          "label": "High cut",
+          "value": 4
+        },
+        {
+          "label": "Notch",
+          "value": 5
+        },
+        {
+          "label": "Band pass",
+          "value": 6
+        }
+      ],
+      "symbol": "b5_type",
+      "name": "Band 5 type",
+      "group": "Band 5",
+      "paramIndex": 42,
+      "displayPriority": 58
+    },
+    {
+      "default": 2000,
+      "minimum": 20,
+      "maximum": 20000,
+      "unit": "hz",
+      "logarithmic": true,
+      "symbol": "b5_freq",
+      "name": "Band 5 frequency",
+      "group": "Band 5",
+      "paramIndex": 43,
+      "displayPriority": 57
+    },
+    {
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "For the bell and the shelves.",
+      "symbol": "b5_gain",
+      "name": "Band 5 gain",
+      "group": "Band 5",
+      "paramIndex": 44,
+      "displayPriority": 56
+    },
+    {
+      "default": 0.71,
+      "minimum": 0.1,
+      "maximum": 30,
+      "logarithmic": true,
+      "comment": "Higher is narrower. On a cut, above 0.71 adds a peak at the corner.",
+      "symbol": "b5_q",
+      "name": "Band 5 q",
+      "group": "Band 5",
+      "paramIndex": 45,
+      "displayPriority": 55
+    },
+    {
+      "default": 1,
+      "minimum": 0,
+      "maximum": 5,
+      "scalePoints": [
+        {
+          "label": "6 dB/oct",
+          "value": 0
+        },
+        {
+          "label": "12 dB/oct",
+          "value": 1
+        },
+        {
+          "label": "18 dB/oct",
+          "value": 2
+        },
+        {
+          "label": "24 dB/oct",
+          "value": 3
+        },
+        {
+          "label": "36 dB/oct",
+          "value": 4
+        },
+        {
+          "label": "48 dB/oct",
+          "value": 5
+        }
+      ],
+      "symbol": "b5_slope",
+      "name": "Band 5 cut slope",
+      "group": "Band 5",
+      "paramIndex": 46,
+      "displayPriority": 54
+    },
+    {
+      "default": 0,
+      "minimum": 0,
+      "maximum": 2,
+      "scalePoints": [
+        {
+          "label": "Both",
+          "value": 0
+        },
+        {
+          "label": "Left or Mid",
+          "value": 1
+        },
+        {
+          "label": "Right or Side",
+          "value": 2
+        }
+      ],
+      "symbol": "b5_channel",
+      "name": "Band 5 channel",
+      "group": "Band 5",
+      "paramIndex": 47,
+      "displayPriority": 53
+    },
+    {
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "How far the gain may move when this band is loud: below zero turns it down, above zero up. 0 is off. For the bell and the shelves.",
+      "symbol": "b5_dynamic",
+      "name": "Band 5 dynamic range",
+      "group": "Band 5",
+      "paramIndex": 48,
+      "displayPriority": 52
+    },
+    {
+      "default": -30,
+      "minimum": -70,
+      "maximum": 0,
+      "unit": "db",
+      "comment": "Level in the band above which the gain moves, 1 dB for every 2 dB over.",
+      "symbol": "b5_threshold",
+      "name": "Band 5 dynamic threshold",
+      "group": "Band 5",
+      "paramIndex": 49,
+      "displayPriority": 51
+    },
+    {
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "toggled": true,
+      "symbol": "b6_on",
+      "name": "Band 6 on",
+      "group": "Band 6",
+      "paramIndex": 50,
+      "displayPriority": 50
+    },
+    {
+      "default": 0,
+      "minimum": 0,
+      "maximum": 6,
+      "scalePoints": [
+        {
+          "label": "Bell",
+          "value": 0
+        },
+        {
+          "label": "Low shelf",
+          "value": 1
+        },
+        {
+          "label": "High shelf",
+          "value": 2
+        },
+        {
+          "label": "Low cut",
+          "value": 3
+        },
+        {
+          "label": "High cut",
+          "value": 4
+        },
+        {
+          "label": "Notch",
+          "value": 5
+        },
+        {
+          "label": "Band pass",
+          "value": 6
+        }
+      ],
+      "symbol": "b6_type",
+      "name": "Band 6 type",
+      "group": "Band 6",
+      "paramIndex": 51,
+      "displayPriority": 49
+    },
+    {
+      "default": 5000,
+      "minimum": 20,
+      "maximum": 20000,
+      "unit": "hz",
+      "logarithmic": true,
+      "symbol": "b6_freq",
+      "name": "Band 6 frequency",
+      "group": "Band 6",
+      "paramIndex": 52,
+      "displayPriority": 48
+    },
+    {
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "For the bell and the shelves.",
+      "symbol": "b6_gain",
+      "name": "Band 6 gain",
+      "group": "Band 6",
+      "paramIndex": 53,
+      "displayPriority": 47
+    },
+    {
+      "default": 0.71,
+      "minimum": 0.1,
+      "maximum": 30,
+      "logarithmic": true,
+      "comment": "Higher is narrower. On a cut, above 0.71 adds a peak at the corner.",
+      "symbol": "b6_q",
+      "name": "Band 6 q",
+      "group": "Band 6",
+      "paramIndex": 54,
+      "displayPriority": 46
+    },
+    {
+      "default": 1,
+      "minimum": 0,
+      "maximum": 5,
+      "scalePoints": [
+        {
+          "label": "6 dB/oct",
+          "value": 0
+        },
+        {
+          "label": "12 dB/oct",
+          "value": 1
+        },
+        {
+          "label": "18 dB/oct",
+          "value": 2
+        },
+        {
+          "label": "24 dB/oct",
+          "value": 3
+        },
+        {
+          "label": "36 dB/oct",
+          "value": 4
+        },
+        {
+          "label": "48 dB/oct",
+          "value": 5
+        }
+      ],
+      "symbol": "b6_slope",
+      "name": "Band 6 cut slope",
+      "group": "Band 6",
+      "paramIndex": 55,
+      "displayPriority": 45
+    },
+    {
+      "default": 0,
+      "minimum": 0,
+      "maximum": 2,
+      "scalePoints": [
+        {
+          "label": "Both",
+          "value": 0
+        },
+        {
+          "label": "Left or Mid",
+          "value": 1
+        },
+        {
+          "label": "Right or Side",
+          "value": 2
+        }
+      ],
+      "symbol": "b6_channel",
+      "name": "Band 6 channel",
+      "group": "Band 6",
+      "paramIndex": 56,
+      "displayPriority": 44
+    },
+    {
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "How far the gain may move when this band is loud: below zero turns it down, above zero up. 0 is off. For the bell and the shelves.",
+      "symbol": "b6_dynamic",
+      "name": "Band 6 dynamic range",
+      "group": "Band 6",
+      "paramIndex": 57,
+      "displayPriority": 43
+    },
+    {
+      "default": -30,
+      "minimum": -70,
+      "maximum": 0,
+      "unit": "db",
+      "comment": "Level in the band above which the gain moves, 1 dB for every 2 dB over.",
+      "symbol": "b6_threshold",
+      "name": "Band 6 dynamic threshold",
+      "group": "Band 6",
+      "paramIndex": 58,
+      "displayPriority": 42
+    },
+    {
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "toggled": true,
+      "symbol": "b7_on",
+      "name": "Band 7 on",
+      "group": "Band 7",
+      "paramIndex": 59,
+      "displayPriority": 41
+    },
+    {
+      "default": 2,
+      "minimum": 0,
+      "maximum": 6,
+      "scalePoints": [
+        {
+          "label": "Bell",
+          "value": 0
+        },
+        {
+          "label": "Low shelf",
+          "value": 1
+        },
+        {
+          "label": "High shelf",
+          "value": 2
+        },
+        {
+          "label": "Low cut",
+          "value": 3
+        },
+        {
+          "label": "High cut",
+          "value": 4
+        },
+        {
+          "label": "Notch",
+          "value": 5
+        },
+        {
+          "label": "Band pass",
+          "value": 6
+        }
+      ],
+      "symbol": "b7_type",
+      "name": "Band 7 type",
+      "group": "Band 7",
+      "paramIndex": 60,
+      "displayPriority": 40
+    },
+    {
+      "default": 10000,
+      "minimum": 20,
+      "maximum": 20000,
+      "unit": "hz",
+      "logarithmic": true,
+      "symbol": "b7_freq",
+      "name": "Band 7 frequency",
+      "group": "Band 7",
+      "paramIndex": 61,
+      "displayPriority": 39
+    },
+    {
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "For the bell and the shelves.",
+      "symbol": "b7_gain",
+      "name": "Band 7 gain",
+      "group": "Band 7",
+      "paramIndex": 62,
+      "displayPriority": 38
+    },
+    {
+      "default": 0.71,
+      "minimum": 0.1,
+      "maximum": 30,
+      "logarithmic": true,
+      "comment": "Higher is narrower. On a cut, above 0.71 adds a peak at the corner.",
+      "symbol": "b7_q",
+      "name": "Band 7 q",
+      "group": "Band 7",
+      "paramIndex": 63,
+      "displayPriority": 37
+    },
+    {
+      "default": 1,
+      "minimum": 0,
+      "maximum": 5,
+      "scalePoints": [
+        {
+          "label": "6 dB/oct",
+          "value": 0
+        },
+        {
+          "label": "12 dB/oct",
+          "value": 1
+        },
+        {
+          "label": "18 dB/oct",
+          "value": 2
+        },
+        {
+          "label": "24 dB/oct",
+          "value": 3
+        },
+        {
+          "label": "36 dB/oct",
+          "value": 4
+        },
+        {
+          "label": "48 dB/oct",
+          "value": 5
+        }
+      ],
+      "symbol": "b7_slope",
+      "name": "Band 7 cut slope",
+      "group": "Band 7",
+      "paramIndex": 64,
+      "displayPriority": 36
+    },
+    {
+      "default": 0,
+      "minimum": 0,
+      "maximum": 2,
+      "scalePoints": [
+        {
+          "label": "Both",
+          "value": 0
+        },
+        {
+          "label": "Left or Mid",
+          "value": 1
+        },
+        {
+          "label": "Right or Side",
+          "value": 2
+        }
+      ],
+      "symbol": "b7_channel",
+      "name": "Band 7 channel",
+      "group": "Band 7",
+      "paramIndex": 65,
+      "displayPriority": 35
+    },
+    {
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "How far the gain may move when this band is loud: below zero turns it down, above zero up. 0 is off. For the bell and the shelves.",
+      "symbol": "b7_dynamic",
+      "name": "Band 7 dynamic range",
+      "group": "Band 7",
+      "paramIndex": 66,
+      "displayPriority": 34
+    },
+    {
+      "default": -30,
+      "minimum": -70,
+      "maximum": 0,
+      "unit": "db",
+      "comment": "Level in the band above which the gain moves, 1 dB for every 2 dB over.",
+      "symbol": "b7_threshold",
+      "name": "Band 7 dynamic threshold",
+      "group": "Band 7",
+      "paramIndex": 67,
+      "displayPriority": 33
+    },
+    {
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "toggled": true,
+      "symbol": "b8_on",
+      "name": "Band 8 on",
+      "group": "Band 8",
+      "paramIndex": 68,
+      "displayPriority": 32
+    },
+    {
+      "default": 4,
+      "minimum": 0,
+      "maximum": 6,
+      "scalePoints": [
+        {
+          "label": "Bell",
+          "value": 0
+        },
+        {
+          "label": "Low shelf",
+          "value": 1
+        },
+        {
+          "label": "High shelf",
+          "value": 2
+        },
+        {
+          "label": "Low cut",
+          "value": 3
+        },
+        {
+          "label": "High cut",
+          "value": 4
+        },
+        {
+          "label": "Notch",
+          "value": 5
+        },
+        {
+          "label": "Band pass",
+          "value": 6
+        }
+      ],
+      "symbol": "b8_type",
+      "name": "Band 8 type",
+      "group": "Band 8",
+      "paramIndex": 69,
+      "displayPriority": 31
+    },
+    {
+      "default": 18000,
+      "minimum": 20,
+      "maximum": 20000,
+      "unit": "hz",
+      "logarithmic": true,
+      "symbol": "b8_freq",
+      "name": "Band 8 frequency",
+      "group": "Band 8",
+      "paramIndex": 70,
+      "displayPriority": 30
+    },
+    {
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "For the bell and the shelves.",
+      "symbol": "b8_gain",
+      "name": "Band 8 gain",
+      "group": "Band 8",
+      "paramIndex": 71,
+      "displayPriority": 29
+    },
+    {
+      "default": 0.71,
+      "minimum": 0.1,
+      "maximum": 30,
+      "logarithmic": true,
+      "comment": "Higher is narrower. On a cut, above 0.71 adds a peak at the corner.",
+      "symbol": "b8_q",
+      "name": "Band 8 q",
+      "group": "Band 8",
+      "paramIndex": 72,
+      "displayPriority": 28
+    },
+    {
+      "default": 1,
+      "minimum": 0,
+      "maximum": 5,
+      "scalePoints": [
+        {
+          "label": "6 dB/oct",
+          "value": 0
+        },
+        {
+          "label": "12 dB/oct",
+          "value": 1
+        },
+        {
+          "label": "18 dB/oct",
+          "value": 2
+        },
+        {
+          "label": "24 dB/oct",
+          "value": 3
+        },
+        {
+          "label": "36 dB/oct",
+          "value": 4
+        },
+        {
+          "label": "48 dB/oct",
+          "value": 5
+        }
+      ],
+      "symbol": "b8_slope",
+      "name": "Band 8 cut slope",
+      "group": "Band 8",
+      "paramIndex": 73,
+      "displayPriority": 27
+    },
+    {
+      "default": 0,
+      "minimum": 0,
+      "maximum": 2,
+      "scalePoints": [
+        {
+          "label": "Both",
+          "value": 0
+        },
+        {
+          "label": "Left or Mid",
+          "value": 1
+        },
+        {
+          "label": "Right or Side",
+          "value": 2
+        }
+      ],
+      "symbol": "b8_channel",
+      "name": "Band 8 channel",
+      "group": "Band 8",
+      "paramIndex": 74,
+      "displayPriority": 26
+    },
+    {
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "How far the gain may move when this band is loud: below zero turns it down, above zero up. 0 is off. For the bell and the shelves.",
+      "symbol": "b8_dynamic",
+      "name": "Band 8 dynamic range",
+      "group": "Band 8",
+      "paramIndex": 75,
+      "displayPriority": 25
+    },
+    {
+      "default": -30,
+      "minimum": -70,
+      "maximum": 0,
+      "unit": "db",
+      "comment": "Level in the band above which the gain moves, 1 dB for every 2 dB over.",
+      "symbol": "b8_threshold",
+      "name": "Band 8 dynamic threshold",
+      "group": "Band 8",
+      "paramIndex": 76,
+      "displayPriority": 24
+    }
+  ]
+}

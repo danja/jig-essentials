@@ -7,21 +7,28 @@
 // thread. Tests run on the host target with std.
 
 #![cfg_attr(not(test), no_std)]
+// Filters and transforms index several arrays by one counter throughout.
+#![allow(clippy::needless_range_loop)]
 
 pub mod biquad;
 pub mod cell;
+pub mod convolve;
 pub mod crossover;
 pub mod dc;
 pub mod delay;
 pub mod dither;
 pub mod dynamics;
+pub mod eq;
+pub mod fft;
 pub mod gain;
 pub mod kweight;
 pub mod lookahead;
 pub mod loudness;
 pub mod oversample;
 pub mod shaper;
+pub mod plugin;
 pub mod smooth;
+pub mod spectrum;
 pub mod truepeak;
 
 pub use biquad::Biquad;
@@ -37,5 +44,6 @@ pub use lookahead::LookaheadGain;
 pub use loudness::{lufs, Loudness};
 pub use oversample::Oversampler;
 pub use shaper::{Clipper, Shape};
+pub use plugin::{Io, Plugin, Transport, BLOCK};
 pub use smooth::Smoother;
 pub use truepeak::TruePeak;
