@@ -1,0 +1,210 @@
+{
+  "iri": "https://strandz.it/jig-essentials/plugins/jigduck/",
+  "label": "JigDuck",
+  "comment": "Dips the volume of a track in time with the music: the pumping bass or pad of dance music, without the side effects of a compressor. The shape of each dip is set directly, so it is the same on every beat. It can be started by the host's beat, by a sidechain such as a kick, or by MIDI notes.",
+  "vendor": "danja",
+  "developer": "http://danny.ayers.name",
+  "version": "0.1.0",
+  "registeredName": "jigduck",
+  "roles": [
+    "trn:AudioEffect"
+  ],
+  "accepts": [
+    "trn:Audio",
+    "trn:Midi"
+  ],
+  "produces": [
+    "trn:Audio"
+  ],
+  "format": "trn:Jig",
+  "licenceId": "MIT",
+  "requires": [
+    "jig:MidiEvents"
+  ],
+  "prefers": [
+    "trn:HostTransport"
+  ],
+  "shape": {
+    "audioInputs": 2,
+    "sidechainInput": 1,
+    "inputChannels": 2,
+    "audioOutputs": 1,
+    "outputChannels": 2,
+    "renderQuantum": 128,
+    "latencyFrames": 0,
+    "stateless": true
+  },
+  "resources": {
+    "module": "jigduck.wasm",
+    "processor": "jigduck-processor.js",
+    "ui": "ui/index.html"
+  },
+  "abi": "jig:Abi1",
+  "ports": [
+    {
+      "symbol": "trigger_source",
+      "name": "Trigger",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 2,
+      "displayPriority": 100,
+      "scalePoints": [
+        {
+          "label": "Beat",
+          "value": 0
+        },
+        {
+          "label": "Sidechain",
+          "value": 1
+        },
+        {
+          "label": "MIDI",
+          "value": 2
+        }
+      ],
+      "comment": "What starts each dip. Beat needs nothing connected, and dips only while the host plays.",
+      "paramIndex": 0
+    },
+    {
+      "symbol": "division",
+      "name": "Division",
+      "default": 2,
+      "minimum": 0,
+      "maximum": 4,
+      "displayPriority": 90,
+      "scalePoints": [
+        {
+          "label": "1/1",
+          "value": 0
+        },
+        {
+          "label": "1/2",
+          "value": 1
+        },
+        {
+          "label": "1/4",
+          "value": 2
+        },
+        {
+          "label": "1/8",
+          "value": 3
+        },
+        {
+          "label": "1/16",
+          "value": 4
+        }
+      ],
+      "comment": "Beat trigger: how often. 1/4 is every beat.",
+      "paramIndex": 1
+    },
+    {
+      "symbol": "sensitivity",
+      "name": "Sensitivity",
+      "default": -24,
+      "minimum": -60,
+      "maximum": 0,
+      "unit": "db",
+      "displayPriority": 85,
+      "comment": "Sidechain trigger: the key level that starts a dip.",
+      "paramIndex": 2
+    },
+    {
+      "symbol": "shape",
+      "name": "Shape",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 4,
+      "displayPriority": 95,
+      "scalePoints": [
+        {
+          "label": "Pump",
+          "value": 0
+        },
+        {
+          "label": "Sharp",
+          "value": 1
+        },
+        {
+          "label": "Smooth",
+          "value": 2
+        },
+        {
+          "label": "Gate",
+          "value": 3
+        },
+        {
+          "label": "Ramp",
+          "value": 4
+        }
+      ],
+      "comment": "The curve of the dip and its recovery.",
+      "paramIndex": 3
+    },
+    {
+      "symbol": "depth",
+      "name": "Depth",
+      "default": 12,
+      "minimum": 0,
+      "maximum": 60,
+      "unit": "db",
+      "displayPriority": 94,
+      "comment": "How far the volume dips.",
+      "paramIndex": 4
+    },
+    {
+      "symbol": "length",
+      "name": "Length",
+      "default": 50,
+      "minimum": 5,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 92,
+      "comment": "How long the dip lasts, as a percentage of a beat. Sidechain and MIDI triggers use the host tempo for this, or 120 BPM without one.",
+      "paramIndex": 5
+    },
+    {
+      "symbol": "curve",
+      "name": "Curve",
+      "default": 0,
+      "minimum": -100,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 80,
+      "comment": "Bends the recovery: above zero it is faster at first, below zero it comes back later.",
+      "paramIndex": 6
+    },
+    {
+      "symbol": "offset",
+      "name": "Offset",
+      "default": 0,
+      "minimum": -50,
+      "maximum": 50,
+      "unit": "ms",
+      "displayPriority": 70,
+      "comment": "Moves the dip earlier (below zero, Beat trigger only) or later than its trigger.",
+      "paramIndex": 7
+    },
+    {
+      "symbol": "mix",
+      "name": "Mix",
+      "default": 100,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "comment": "Blend with the unducked signal.",
+      "displayPriority": 50,
+      "paramIndex": 8
+    },
+    {
+      "symbol": "output",
+      "name": "Output",
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "Gain after everything else.",
+      "displayPriority": 40,
+      "paramIndex": 9
+    }
+  ]
+}

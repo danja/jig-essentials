@@ -1,7 +1,6 @@
 # JigMod: Chorus, Flanger, Phaser
 
-> **Status: design (2026-12-20).** Nothing is built yet. Everything above "Building notes"
-> becomes the manual when it is. "Building notes" is for whoever builds it.
+> **Status: built (2026-12-20).** Everything above "Building notes" is the manual.
 
 ## What it is for
 
@@ -22,9 +21,9 @@ lock to the song's tempo.
 | Control | Symbol | Range | Default | What it does |
 |---|---|---|---|---|
 | Mode | `mode` | Chorus, Flanger, Phaser, Tremolo, Auto-pan | Chorus | |
-| Sync | `sync` | Free, Beat | Free | Shared Sync stage |
+| Sync | `sync` | Free, Beat | Free | |
 | Rate | `rate_hz` | 0.02 to 20 Hz, logarithmic | 0.8 Hz | Free mode |
-| Rate | `rate_beats` | 8 bars to 1/32 | 1/4 | Beat mode |
+| Length | `rate_beats` | 8 bars to 1/32 (nine choices) | 1/4 | Beat mode: one cycle's length |
 | Depth | `depth` | 0 to 100% | 50% | |
 | Shape | `shape` | Sine, Triangle, Square, Ramp up, Ramp down, Random | Sine | Of the LFO |
 | Spread | `spread` | 0 to 180° | 90° | LFO phase difference between left and right |
@@ -32,7 +31,7 @@ lock to the song's tempo.
 | Voices | `voices` | 1 to 4 | 2 | Chorus only |
 | Feedback | `feedback` | −95 to +95% | 0% | Flanger and phaser |
 | Stages | `stages` | 2, 4, 6, 8, 12 | 4 | Phaser only |
-| Mix | `mix` | 0 to 100% | 50% | Shared Mix stage. Tremolo and auto-pan apply at 100% |
+| Mix | `mix` | 0 to 100% | 50% | Shared Mix stage, with its own default. Chorus, flanger and phaser; tremolo and auto-pan always act in full |
 | Output | `output` | −24 to +24 dB | 0 dB | Shared Output stage |
 
 ## Inputs, outputs and latency
@@ -52,7 +51,7 @@ in L/R → the chosen path → mix → output → out L/R
 
 ## Editor
 
-None at first: the generated panel. Later, the LFO's shape with a playhead.
+Meters only: the LFO's value now. Not yet: its shape with a playhead.
 
 ---
 
@@ -62,10 +61,10 @@ None at first: the generated panel. Later, the LFO's shape with a playhead.
 
 | Need | Where | Status |
 |---|---|---|
-| LFO, free or locked to the transport | `lfo` | to write |
-| Fractional delay, modulated | `delay` | to write |
-| First-order allpass cascade, modulatable | `allpass` | to write |
-| Sync stage, transport clock | `stage`, `clock` | to write |
+| LFO, free or locked to the transport | `lfo` | exists (built with JigFilter) |
+| Fractional delay, modulated | `delay::FractionalDelay` | exists |
+| First-order allpass cascade, modulatable | in the plugin | twelve states a side; a shared block waits for a second user |
+| Sync | in the plugin | as in JigFilter and JigDelay |
 | Mix, Output | `stage` | exist |
 
 ### Tests and specifications
@@ -73,10 +72,12 @@ None at first: the generated panel. Later, the LFO's shape with a playhead.
 - Mix 0 is bit-transparent. So is Depth 0 in Tremolo and Auto-pan.
 - In Beat mode at 120 BPM, a 1/4 LFO peaks at the same stream position on every beat, across
   block boundaries and after a transport jump.
-- Flanger: the comb notches sit at the frequencies the delay predicts, within 2%.
-- Phaser: N stages give N/2 notches.
-- Feedback at ±95% stays bounded for 60 s of noise.
-- Tremolo at Depth 100% reaches silence at the trough.
+- Flanger: with no sweep, the notches are at 500, 1500 and 2500 Hz for a 1 ms delay (20 dB
+  down at least), and the level between them is the original at a 50% mix.
+- Phaser: 2, 4, 6 and 12 stages give 1, 2, 3 and 6 notches.
+- Feedback at ±95% stays bounded for 10 s of noise, in the flanger and the phaser.
+- Tremolo at Depth 100% reaches silence at the trough, and auto-pan empties each side in turn.
+- A synced LFO is the same in blocks of 128 and 64 and after a jump of the transport.
 
 ### Reference
 
@@ -90,3 +91,8 @@ None at first: the generated panel. Later, the LFO's shape with a playhead.
 Best guesses, to revisit. Each was an open question.
 
 - All controls stay, in every mode. As a collection-wide convention (`docs/common-ui.md` section 3), a port that only one mode uses says so at the start of its comment ("Flanger and phaser: ..."). If the format gains port visibility, the comments become conditions.
+- A chorus's voices are spaced evenly round the cycle, and Spread moves the right side on from
+  the left by that angle. With two voices, 180° just swaps them between the sides, so it does
+  not widen; the default is 90°.
+- The phaser's corner sweeps three octaves each way about 600 Hz at full depth. Auto-pan is a
+  balance law (the quieter side is turned down, never the louder up), so the centre is untouched.

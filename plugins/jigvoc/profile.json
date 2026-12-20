@@ -1,0 +1,341 @@
+{
+  "iri": "https://strandz.it/jig-essentials/plugins/jigvoc/",
+  "label": "JigVoc",
+  "comment": "The processing almost every vocal needs, in the order it usually needs it, in one plugin: a rumble filter, plosive guard, gate, de-esser, leveller, voice EQ and saturation. Every stage has its own switch, and is exactly transparent when off. The de-esser has a listen mode, so it is useful alone too.",
+  "vendor": "danja",
+  "developer": "http://danny.ayers.name",
+  "version": "0.1.0",
+  "registeredName": "jigvoc",
+  "roles": [
+    "trn:AudioEffect"
+  ],
+  "accepts": [
+    "trn:Audio"
+  ],
+  "produces": [
+    "trn:Audio"
+  ],
+  "format": "trn:Jig",
+  "licenceId": "MIT",
+  "requires": [],
+  "prefers": [],
+  "shape": {
+    "audioInputs": 1,
+    "inputChannels": 2,
+    "audioOutputs": 1,
+    "outputChannels": 2,
+    "renderQuantum": 128,
+    "latencyFrames": 0,
+    "stateless": true
+  },
+  "resources": {
+    "module": "jigvoc.wasm",
+    "processor": "jigvoc-processor.js",
+    "ui": "ui/index.html"
+  },
+  "abi": "jig:Abi1",
+  "ports": [
+    {
+      "symbol": "rumble_on",
+      "name": "Rumble",
+      "default": 1,
+      "minimum": 0,
+      "maximum": 1,
+      "scalePoints": [
+        {
+          "label": "Off",
+          "value": 0
+        },
+        {
+          "label": "On",
+          "value": 1
+        }
+      ],
+      "displayPriority": 100,
+      "comment": "Takes the stage out completely when off.",
+      "paramIndex": 0
+    },
+    {
+      "symbol": "rumble_freq",
+      "name": "Rumble frequency",
+      "default": 80,
+      "minimum": 20,
+      "maximum": 300,
+      "unit": "hz",
+      "logarithmic": true,
+      "displayPriority": 99,
+      "paramIndex": 1
+    },
+    {
+      "symbol": "plosive_on",
+      "name": "Plosive guard",
+      "default": 1,
+      "minimum": 0,
+      "maximum": 1,
+      "scalePoints": [
+        {
+          "label": "Off",
+          "value": 0
+        },
+        {
+          "label": "On",
+          "value": 1
+        }
+      ],
+      "displayPriority": 95,
+      "comment": "Takes the stage out completely when off.",
+      "paramIndex": 2
+    },
+    {
+      "symbol": "plosive_threshold",
+      "name": "Plosive threshold",
+      "default": -20,
+      "minimum": -40,
+      "maximum": 0,
+      "unit": "db",
+      "displayPriority": 94,
+      "comment": "Below 150 Hz, how loud a \"p\" or \"b\" must be before the guard acts. Lower is more sensitive.",
+      "paramIndex": 3
+    },
+    {
+      "symbol": "gate_on",
+      "name": "Gate",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "scalePoints": [
+        {
+          "label": "Off",
+          "value": 0
+        },
+        {
+          "label": "On",
+          "value": 1
+        }
+      ],
+      "displayPriority": 90,
+      "comment": "Takes the stage out completely when off.",
+      "paramIndex": 4
+    },
+    {
+      "symbol": "gate_threshold",
+      "name": "Gate threshold",
+      "default": -50,
+      "minimum": -80,
+      "maximum": -20,
+      "unit": "db",
+      "displayPriority": 89,
+      "paramIndex": 5
+    },
+    {
+      "symbol": "gate_range",
+      "name": "Gate range",
+      "default": 12,
+      "minimum": 0,
+      "maximum": 40,
+      "unit": "db",
+      "displayPriority": 88,
+      "comment": "How far the gate turns the sound down when closed.",
+      "paramIndex": 6
+    },
+    {
+      "symbol": "ess_on",
+      "name": "De-esser",
+      "default": 1,
+      "minimum": 0,
+      "maximum": 1,
+      "scalePoints": [
+        {
+          "label": "Off",
+          "value": 0
+        },
+        {
+          "label": "On",
+          "value": 1
+        }
+      ],
+      "displayPriority": 85,
+      "comment": "Takes the stage out completely when off.",
+      "paramIndex": 7
+    },
+    {
+      "symbol": "ess_freq",
+      "name": "Ess frequency",
+      "default": 6500,
+      "minimum": 2000,
+      "maximum": 12000,
+      "unit": "hz",
+      "logarithmic": true,
+      "displayPriority": 84,
+      "paramIndex": 8
+    },
+    {
+      "symbol": "ess_threshold",
+      "name": "Ess threshold",
+      "default": -30,
+      "minimum": -60,
+      "maximum": 0,
+      "unit": "db",
+      "displayPriority": 83,
+      "comment": "Lower it until the \"s\" sounds are tamed. Turn on Listen to hear what it catches.",
+      "paramIndex": 9
+    },
+    {
+      "symbol": "ess_range",
+      "name": "Ess range",
+      "default": 10,
+      "minimum": 0,
+      "maximum": 24,
+      "unit": "db",
+      "displayPriority": 82,
+      "comment": "The most it will turn an \"s\" down.",
+      "paramIndex": 10
+    },
+    {
+      "symbol": "ess_mode",
+      "name": "Ess mode",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 81,
+      "scalePoints": [
+        {
+          "label": "Band",
+          "value": 0
+        },
+        {
+          "label": "Wide",
+          "value": 1
+        }
+      ],
+      "comment": "Band cuts only around the frequency; Wide lowers the whole signal.",
+      "paramIndex": 11
+    },
+    {
+      "symbol": "ess_listen",
+      "name": "Ess listen",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 80,
+      "scalePoints": [
+        {
+          "label": "Off",
+          "value": 0
+        },
+        {
+          "label": "On",
+          "value": 1
+        }
+      ],
+      "comment": "Plays what the de-esser is listening to, not the output.",
+      "paramIndex": 12
+    },
+    {
+      "symbol": "level_on",
+      "name": "Leveller",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "scalePoints": [
+        {
+          "label": "Off",
+          "value": 0
+        },
+        {
+          "label": "On",
+          "value": 1
+        }
+      ],
+      "displayPriority": 75,
+      "comment": "Takes the stage out completely when off.",
+      "paramIndex": 13
+    },
+    {
+      "symbol": "level_threshold",
+      "name": "Leveller threshold",
+      "default": -20,
+      "minimum": -40,
+      "maximum": 0,
+      "unit": "db",
+      "displayPriority": 74,
+      "paramIndex": 14
+    },
+    {
+      "symbol": "level_ratio",
+      "name": "Leveller ratio",
+      "default": 3,
+      "minimum": 1.5,
+      "maximum": 10,
+      "logarithmic": true,
+      "displayPriority": 73,
+      "paramIndex": 15
+    },
+    {
+      "symbol": "mud",
+      "name": "Mud",
+      "default": 0,
+      "minimum": -12,
+      "maximum": 12,
+      "unit": "db",
+      "displayPriority": 70,
+      "comment": "A bell at 300 Hz.",
+      "paramIndex": 16
+    },
+    {
+      "symbol": "warmth",
+      "name": "Warmth",
+      "default": 0,
+      "minimum": -12,
+      "maximum": 12,
+      "unit": "db",
+      "displayPriority": 69,
+      "comment": "A low shelf at 200 Hz.",
+      "paramIndex": 17
+    },
+    {
+      "symbol": "presence",
+      "name": "Presence",
+      "default": 0,
+      "minimum": -12,
+      "maximum": 12,
+      "unit": "db",
+      "displayPriority": 68,
+      "comment": "A bell at 3.2 kHz.",
+      "paramIndex": 18
+    },
+    {
+      "symbol": "air",
+      "name": "Air",
+      "default": 0,
+      "minimum": -12,
+      "maximum": 12,
+      "unit": "db",
+      "displayPriority": 67,
+      "comment": "A high shelf at 10 kHz.",
+      "paramIndex": 19
+    },
+    {
+      "symbol": "drive",
+      "name": "Drive",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 60,
+      "comment": "Saturation: gentle at the low end, thick at the top.",
+      "paramIndex": 20
+    },
+    {
+      "symbol": "output",
+      "name": "Output",
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "Gain after everything else.",
+      "displayPriority": 20,
+      "paramIndex": 21
+    }
+  ]
+}

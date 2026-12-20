@@ -331,6 +331,10 @@ These have all happened here before.
 - **Writing over a file you have not looked at.** List the folder with `ls -a` first. Edit
   configuration files rather than rewrite them.
 - **Editing a generated file.** The next build silently undoes it.
+- **Maths functions bring tables.** `libm`'s `exp2`, `log2`, `logf`, `expf` and others each
+  link a lookup table into the module's data section, which is how JigTilt went from 754 to
+  4850 bytes. Use `exp`, `log` and `pow` (other plugins already link them), and check the
+  data size after adding a function. `tests/modules.test.js` fails past 4 KB.
 - **A static whose initial value is not zero** puts its whole buffer into the module, so
   the module grows by the buffer's size.
 - **Drawing the UI optimistically.** The host may clamp or refuse a value. Draw what it

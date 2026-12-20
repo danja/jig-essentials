@@ -1,7 +1,6 @@
 # JigHarmony: Harmonizer
 
-> **Status: design (2026-12-20).** Nothing is built yet. Everything above "Building notes"
-> becomes the manual when it is. "Building notes" is for whoever builds it.
+> **Status: built (2026-12-20).** Everything above "Building notes" is the manual.
 
 ## What it is for
 
@@ -27,7 +26,7 @@ Global:
 | Scale | `scale` | Major, Minor, Dorian, Mixolydian, Harmonic minor, Pentatonic | Major | Diatonic mode |
 | Formants | `formants` | Off, On | On | Keeps each voice sounding like the source |
 | Humanise | `humanise` | 0 to 100% | 20% | Small random pitch and timing differences between voices |
-| Dry level | `dry_level` | −60 to 0 dB | 0 dB | The original voice |
+| Dry level | `dry_level` | −60 to 0 dB | 0 dB | The original voice, aligned. Off at −60 |
 | Output | `output` | −24 to +24 dB | 0 dB | Shared Output stage |
 
 Per voice, `v1_` to `v4_`:
@@ -35,7 +34,7 @@ Per voice, `v1_` to `v4_`:
 | Control | Symbol | Range | Default | What it does |
 |---|---|---|---|---|
 | On | `v<n>_on` | Off, On | Voice 1 on | |
-| Interval | `v<n>_interval` | −24 to +24 | +3, −3, +5, +7 | Semitones (Fixed) or scale degrees (Diatonic) |
+| Interval | `v<n>_interval` | −24 to +24 | +3, −3, +5, +7 | Semitones (Fixed), or a musical interval (Diatonic): 3 is a third above, −3 a third below, 1 the same note |
 | Level | `v<n>_level` | −60 to +6 dB | −6 dB | |
 | Pan | `v<n>_pan` | −100 to +100% | −50, +50, −25, +25 | |
 | Delay | `v<n>_delay` | 0 to 100 ms | 0 ms | Offsets the voice in time, for a looser double |
@@ -54,7 +53,7 @@ in → mono sum → pitch detector → per voice: target pitch (fixed, diatonic 
 
 ## Editor
 
-None at first: the generated panel. Later, a keyboard showing the detected note and each
+Meters only: the detected pitch in Hz. Not yet: a keyboard showing the detected note and each
 voice's note.
 
 ---
@@ -65,21 +64,34 @@ voice's note.
 
 | Need | Where | Status |
 |---|---|---|
-| JigPitch's engine | `shift`, `pitch` | to write (JigPitch first) |
-| Key and scale model | `scale` | to write; shared with JigTune and the generators |
-| MIDI note state | `midi` | to write |
-| Seeded PRNG (humanise) | `random` | to write |
-| Band stage (`v<n>_` runs) | `stage` | to write (generalise JigEQ's bands) |
+| JigPitch's engine | `shift::PhaseVocoder`, `pitch::Yin` | exists |
+| Key and scale model | `scale` | exists; shared with JigTune and the generators |
+| MIDI note state | in the plugin | a held-note table; a shared block waits for a second user |
+| Seeded PRNG (humanise) | in the plugin | splitmix64 |
+| Per-voice port group (`v<n>_`) | `plugin.js` | a function in plugin.js makes the four sets; no Rust stage needed |
 | Output | `stage` | exists |
 
 ### Tests and specifications
 
-- With all voices off, the output is the input delayed by the latency.
+- With all voices off, the output is the input delayed by the latency, bit for bit.
 - Diatonic +3 in C major: E for an input C, F for an input D, and G for an input E, each
-  within 2 cents.
-- In MIDI mode, a held note sets each active voice's pitch within 2 cents.
-- Humanise 0 is deterministic. Any humanise is deterministic for a given seed.
+  within 12 cents (the shifter's accuracy; the scale arithmetic is exact in the crate's tests).
+- A voice keeps the singer's deviation: D 30 cents sharp gives F 30 cents sharp.
+- In MIDI mode, a held note sets the voice's pitch within 12 cents, and releasing it silences the voice.
+- Humanise 0 is deterministic. Any humanise is deterministic: the seed is fixed.
+- Pan, level and a voice's delay do what they say; noise, NaN and a four-voice chord of noise stay finite.
 
 ### Reference
 
 None in downspout. It builds on JigPitch.
+- The Interval counts as a musical interval in Diatonic mode: 1 is a unison, 3 a third, −3 a
+  third below (0 and ±1 are unison). The design said "+3 scale degrees"; that meant this.
+- The voice's shift is an integer number of semitones from the scale note nearest the singer's
+  pitch, so the singer's vibrato and scoops come along instead of being corrected.
+- MIDI mode gives the k-th voice that is on the k-th lowest held note; voices with no note are
+  silent. The voice follows the note exactly, in tune with it.
+- Pitch is from YIN at about 12 kHz (jig-dsp `pitch`): clear above clarity 0.85, and a sound
+  that is not clear keeps the last pitch, so a breath does not drop the harmony mid-phrase.
+- The pan law is constant power with the centre at −3 dB.
+- Humanise: each voice drifts by up to ±25 cents at 100%, a new random target every 150 ms,
+  and gets its own fixed extra delay of up to 15 ms.

@@ -144,6 +144,120 @@ fn approach(from: f32, to: f32, coeff: f32) -> f32 {
     if next == from || (next - to).abs() < 1.0e-6 { to } else { next }
 }
 
+/// Program-dependent release: two smoothers share an attack, one releases
+/// fast and one slowly, and the output moves from the first to the second as
+/// compression lasts. A transient recovers at the fast rate; gain held down
+/// for a second or more lets go slowly, which is what keeps a bus from
+/// pumping on sustained material. Continuous at every step, since both
+/// smoothers always run and only the blend between them moves.
+#[derive(Clone, Copy)]
+pub struct AutoRelease {
+    fast: GainSmoother,
+    slow: GainSmoother,
+    /// 0 to 1: how far the blend is towards the slow release.
+    sustain: f32,
+    rise: f32,
+    fall: f32,
+}
+
+/// Asking for more reduction than this counts as compressing, and less than half of it does not.
+const COMPRESSING_DB: f32 = -1.0;
+const FAST_MS: f32 = 40.0;
+const SLOW_MS: f32 = 800.0;
+/// How long compression takes to count as sustained, and how long that is remembered once it stops (more than the fast release, or the blend would drop to it at once).
+const SUSTAIN_RISE_MS: f32 = 500.0;
+const SUSTAIN_FALL_MS: f32 = 1500.0;
+
+impl AutoRelease {
+    pub const fn new() -> Self {
+        Self { fast: GainSmoother::new(), slow: GainSmoother::new(), sustain: 0.0, rise: 0.0, fall: 0.0 }
+    }
+
+    pub fn set_times(&mut self, rate: f32, attack_ms: f32) {
+        self.fast.set_times(rate, attack_ms, FAST_MS);
+        self.slow.set_times(rate, attack_ms, SLOW_MS);
+        self.rise = 1.0 / (SUSTAIN_RISE_MS * 0.001 * rate);
+        self.fall = 1.0 / (SUSTAIN_FALL_MS * 0.001 * rate);
+    }
+
+    pub fn reset(&mut self) {
+        self.fast.reset();
+        self.slow.reset();
+        self.sustain = 0.0;
+    }
+
+    pub fn value(&self) -> f32 {
+        self.fast.value() + (self.slow.value() - self.fast.value()) * self.sustain
+    }
+
+    #[inline]
+    pub fn process(&mut self, parts: (f32, f32)) -> f32 {
+        let fast = self.fast.process(parts);
+        let slow = self.slow.process(parts);
+        // Sustained means the level keeps asking for reduction, not that the
+        // gain is still on its way back up.
+        let asked = parts.0;
+        self.sustain = if asked < COMPRESSING_DB {
+            (self.sustain + self.rise).min(1.0)
+        } else if asked > 0.5 * COMPRESSING_DB {
+            (self.sustain - self.fall).max(0.0)
+        } else {
+            self.sustain
+        };
+        fast + (slow - fast) * self.sustain
+    }
+}
+
+/// Open, hold and close with hysteresis, for a gate. It opens when the level
+/// is above `threshold`, and closes only once the level has been below
+/// `threshold - hysteresis` for `hold` samples, so a level that wobbles about
+/// the threshold does not chatter. Valid as zeros (closed).
+#[derive(Clone, Copy)]
+pub struct GateState {
+    open: bool,
+    held: usize,
+}
+
+impl GateState {
+    pub const fn new() -> Self {
+        Self { open: false, held: 0 }
+    }
+
+    pub fn is_open(&self) -> bool {
+        self.open
+    }
+
+    #[inline]
+    pub fn update(&mut self, level: f32, threshold: f32, hysteresis: f32, hold: usize) -> bool {
+        if level > threshold {
+            self.open = true;
+            self.held = hold;
+        } else if self.open && level < threshold - hysteresis {
+            if self.held > 0 {
+                self.held -= 1;
+            } else {
+                self.open = false;
+            }
+        } else if self.open {
+            // In the hysteresis band: stays open, and the hold starts again.
+            self.held = hold;
+        }
+        self.open
+    }
+}
+
+impl Default for GateState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Default for AutoRelease {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Default for GainSmoother {
     fn default() -> Self {
         Self::new()
@@ -249,6 +363,61 @@ mod tests {
         }
         assert!((high + 20.0).abs() < 0.2, "{high}");
         assert!(high - low < 1.5, "ripple {} dB", high - low);
+    }
+
+    /// Samples for the gain to recover to within 1 dB of unity, after `held` samples at -8 dB.
+    fn recovery_samples(held: usize) -> usize {
+        let mut a = AutoRelease::new();
+        a.set_times(48000.0, 5.0);
+        for _ in 0..held {
+            a.process((-8.0, 0.0));
+        }
+        let mut n = 0;
+        while a.process((0.0, 0.0)) < -1.0 {
+            n += 1;
+            assert!(n < 480000);
+        }
+        n
+    }
+
+    #[test]
+    fn auto_release_is_fast_after_a_transient_and_slow_after_a_sustained_tone() {
+        let transient = recovery_samples(480);
+        let sustained = recovery_samples(96000);
+        assert!(transient < 4800, "{transient}");
+        assert!(sustained > 19200, "{sustained}");
+    }
+
+    #[test]
+    fn auto_release_has_no_step() {
+        let mut a = AutoRelease::new();
+        a.set_times(48000.0, 5.0);
+        let mut last = 0.0;
+        for n in 0..300000 {
+            let level = if n < 96000 { -8.0 } else { 0.0 };
+            let g = a.process((level, 0.0));
+            assert!((g - last).abs() < 0.2, "{n}: {last} to {g}");
+            last = g;
+        }
+        assert_eq!(last, 0.0);
+    }
+
+    #[test]
+    fn a_gate_holds_then_closes_and_does_not_chatter_in_its_band() {
+        let mut g = GateState::new();
+        assert!(!g.update(-50.0, -40.0, 6.0, 10));
+        assert!(g.update(-30.0, -40.0, 6.0, 10));
+        // Wobbling between the threshold and the hysteresis floor: stays open for ever.
+        for n in 0..1000 {
+            assert!(g.update(if n % 2 == 0 { -41.0 } else { -44.0 }, -40.0, 6.0, 10));
+        }
+        // Below the floor: held for 10 samples, then closed.
+        for _ in 0..10 {
+            assert!(g.update(-60.0, -40.0, 6.0, 10));
+        }
+        assert!(!g.update(-60.0, -40.0, 6.0, 10));
+        // A level just under the threshold does not reopen it.
+        assert!(!g.update(-41.0, -40.0, 6.0, 10));
     }
 
     #[test]

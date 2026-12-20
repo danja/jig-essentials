@@ -1,7 +1,6 @@
 # JigGlue: Bus Compressor
 
-> **Status: design (2026-12-20).** Nothing is built yet. Everything above "Building notes"
-> becomes the manual when it is. "Building notes" is for whoever builds it.
+> **Status: built (2026-12-20).** Everything above "Building notes" is the manual.
 
 ## What it is for
 
@@ -54,9 +53,9 @@ compressors.
 
 ## Editor
 
-A gain-reduction meter with a text value, input and output peak meters, and a short scrolling
-history of gain reduction. A meters-only editor (`meters` in `plugin.js`) is enough for a first
-version.
+Meters only: gain reduction (down to 20 dB) with a text value, and input and output peaks.
+Every control is a port, drawn by the host's panel. Not yet: a scrolling history of gain
+reduction.
 
 ---
 
@@ -67,16 +66,25 @@ version.
 | Need | Where | Status |
 |---|---|---|
 | Key, Mix, Output, Peak | `stage` | exist |
-| Key filter (HPF only here) | Key filter stage | to write. JigGlue is its first user |
-| Envelope stage, peak detector | `detector` | to write (inline in JigComp today) |
+| Key high-pass | `stage::KeyHighPass` | built here; a 12 dB/oct Butterworth on the key only |
+| Peak detector | none | the level of the louder channel's sample, in dB, is the whole detector: the smoothing is on the gain (`GainSmoother`'s hold), as in JigComp. A shared `detector` block waits for a plugin that needs more than that |
 | Gain computer | `dynamics::GainComputer` | exists |
-| Auto release (two time constants) | `dynamics` | to write; JigLimit can reuse it |
+| Auto release | `dynamics::AutoRelease` | built here; JigLimit can reuse it |
 | Gain smoother | `dynamics::GainSmoother` | exists |
 
 The stepped controls are `scalePoints` whose values are indices. The module maps each index to
-its time.
+its time, and a Node test holds those tables to the labels.
+
+Auto release runs a fast (40 ms) and a slow (800 ms) release smoother in parallel, with the
+same attack, and blends from one to the other as the level keeps asking for reduction (500 ms
+to reach the slow one, then remembered for 1.5 s, so the blend does not fall back the moment
+compression stops). Both always run, so there is no step. Choosing Auto or a stepped release
+glides over 20 ms.
 
 ### Tests and specifications
+
+All pass, in `plugins/jigglue/src/tests.rs`, `crates/jig-dsp/src/dynamics.rs` (AutoRelease) and
+`tests/jigglue.test.js`. As written:
 
 - At threshold 0 dB, with Mix and Makeup at defaults, the output is transparent within 0.01 dB.
 - The static curve, measured with steady sines from −60 to 0 dB, follows the soft-knee ratio
@@ -86,7 +94,12 @@ its time.
   2 s above threshold recovers more slowly than 400 ms.
 - Linked: a signal in the left channel only reduces both channels equally.
 - The key high-pass at 150 Hz cuts the reduction from a 40 Hz sine by at least 12 dB.
-- Mix 0 is bit-identical to the input.
+- Mix 0 is bit-identical to the input (once the 20 ms glide has finished, about a quarter of a
+  second).
+- A connected sidechain drives the gain in place of the input; makeup is added after compression.
+- Changing the release between Auto and the steps produces no step beyond the signal's own.
+- A non-finite input is silence, not a stuck gain; the same output in blocks of 1, 37, 100, 7,
+  128, 1000 and 727 as in 128; the meters read the reduction and both peaks.
 
 ### Reference
 

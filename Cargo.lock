@@ -18,7 +18,63 @@ dependencies = [
 ]
 
 [[package]]
+name = "jigdelay"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
+name = "jigdistort"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
+name = "jigduck"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
 name = "jigeq"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
+name = "jigfilter"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
+name = "jiggate"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
+name = "jigglue"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
+name = "jigharmony"
 version = "0.1.0"
 dependencies = [
  "jig-dsp",
@@ -42,7 +98,71 @@ dependencies = [
 ]
 
 [[package]]
+name = "jigmod"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
+name = "jigpitch"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
+name = "jigstereo"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
+name = "jigtapestop"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
+name = "jigtilt"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
+name = "jigtrans"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
 name = "jigutil"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
+name = "jigverb"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
+name = "jigvoc"
 version = "0.1.0"
 dependencies = [
  "jig-dsp",

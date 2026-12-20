@@ -1,0 +1,16 @@
+[package]
+name = "jigglue"
+description = "JigGlue: Bus compressor: stereo-linked, VCA-style, with stepped controls, auto release and a key high-pass."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+jig-dsp.workspace = true
+libm.workspace = true
+
+[dev-dependencies]
+jig-dsp = { workspace = true, features = ["testing"] }

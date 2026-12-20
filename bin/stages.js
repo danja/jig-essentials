@@ -6,7 +6,7 @@
 //   import { output, mix } from '../../bin/stages.js'
 //   ports: [..., mix({ comment: 'Blend with the dry signal.' }), output()]
 //
-// Only the comment and the display priority can be changed per plugin: what a
+// Only the comment, the display priority and the default can be changed per plugin: what a
 // port is called, its range, unit and steps are the stage's, so the same
 // control reads the same in every plugin. tests/stages.test.js holds every
 // profile in the collection to these, whether it imports them or not.
@@ -31,7 +31,8 @@ const DEFINITIONS = {
   }
 }
 
-const OVERRIDABLE = new Set(['comment', 'displayPriority'])
+// The starting value is the plugin's: a delay or reverb starts mostly dry.
+const OVERRIDABLE = new Set(['comment', 'displayPriority', 'default'])
 
 function stage (key) {
   return (overrides = {}) => {

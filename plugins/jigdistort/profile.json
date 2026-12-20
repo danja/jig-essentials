@@ -1,0 +1,212 @@
+{
+  "iri": "https://strandz.it/jig-essentials/plugins/jigdistort/",
+  "label": "JigDistort",
+  "comment": "Adds harmonics, from the gentle warmth of tape to fuzz, wavefolding and bit reduction. Auto-gain keeps the level steady as Drive rises, so you hear the character change and not the loudness. It is anti-aliased throughout, so even extreme settings stay clean at the top.",
+  "vendor": "danja",
+  "developer": "http://danny.ayers.name",
+  "version": "0.1.0",
+  "registeredName": "jigdistort",
+  "roles": [
+    "trn:AudioEffect"
+  ],
+  "accepts": [
+    "trn:Audio"
+  ],
+  "produces": [
+    "trn:Audio"
+  ],
+  "cautions": [
+    "Changing Oversampling changes how the delay is made, not the latency, which is fixed. Crush is deliberately not anti-aliased."
+  ],
+  "format": "trn:Jig",
+  "licenceId": "MIT",
+  "requires": [],
+  "prefers": [],
+  "shape": {
+    "audioInputs": 1,
+    "inputChannels": 2,
+    "audioOutputs": 1,
+    "outputChannels": 2,
+    "renderQuantum": 128,
+    "latencyFrames": 37,
+    "stateless": true
+  },
+  "resources": {
+    "module": "jigdistort.wasm",
+    "processor": "jigdistort-processor.js",
+    "ui": "ui/index.html"
+  },
+  "abi": "jig:Abi1",
+  "ports": [
+    {
+      "symbol": "mode",
+      "name": "Mode",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 6,
+      "displayPriority": 100,
+      "scalePoints": [
+        {
+          "label": "Tape",
+          "value": 0
+        },
+        {
+          "label": "Tube",
+          "value": 1
+        },
+        {
+          "label": "Soft clip",
+          "value": 2
+        },
+        {
+          "label": "Overdrive",
+          "value": 3
+        },
+        {
+          "label": "Fuzz",
+          "value": 4
+        },
+        {
+          "label": "Fold",
+          "value": 5
+        },
+        {
+          "label": "Crush",
+          "value": 6
+        }
+      ],
+      "comment": "Tape and Tube are subtle; Fuzz, Fold and Crush are not.",
+      "paramIndex": 0
+    },
+    {
+      "symbol": "drive",
+      "name": "Drive",
+      "default": 6,
+      "minimum": 0,
+      "maximum": 48,
+      "unit": "db",
+      "displayPriority": 95,
+      "comment": "Gain into the shaper.",
+      "paramIndex": 1
+    },
+    {
+      "symbol": "bias",
+      "name": "Bias",
+      "default": 0,
+      "minimum": -100,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 80,
+      "comment": "Asymmetry, which adds even harmonics.",
+      "paramIndex": 2
+    },
+    {
+      "symbol": "pre_low_cut",
+      "name": "Pre low cut",
+      "default": 20,
+      "minimum": 20,
+      "maximum": 1000,
+      "unit": "hz",
+      "logarithmic": true,
+      "displayPriority": 70,
+      "comment": "Before the shaper, so less mud is distorted. At 20 Hz it is off.",
+      "paramIndex": 3
+    },
+    {
+      "symbol": "pre_high_cut",
+      "name": "Pre high cut",
+      "default": 20000,
+      "minimum": 1000,
+      "maximum": 20000,
+      "unit": "hz",
+      "logarithmic": true,
+      "displayPriority": 69,
+      "comment": "Before the shaper. At 20 kHz it is off.",
+      "paramIndex": 4
+    },
+    {
+      "symbol": "tone",
+      "name": "Tone",
+      "default": 0,
+      "minimum": -100,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 85,
+      "comment": "A tilt after the shaper: below zero darker, above brighter.",
+      "paramIndex": 5
+    },
+    {
+      "symbol": "bits",
+      "name": "Bits",
+      "default": 8,
+      "minimum": 1,
+      "maximum": 24,
+      "displayPriority": 60,
+      "comment": "Crush mode only.",
+      "paramIndex": 6
+    },
+    {
+      "symbol": "downsample",
+      "name": "Rate",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 64,
+      "displayPriority": 59,
+      "comment": "Crush mode only: holds each sample for this many.",
+      "paramIndex": 7
+    },
+    {
+      "symbol": "auto_gain",
+      "name": "Auto-gain",
+      "default": 1,
+      "minimum": 0,
+      "maximum": 1,
+      "toggled": true,
+      "displayPriority": 75,
+      "comment": "Matches the output to the input level as Drive changes.",
+      "paramIndex": 8
+    },
+    {
+      "symbol": "oversampling",
+      "name": "Oversampling",
+      "default": 1,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 40,
+      "scalePoints": [
+        {
+          "label": "2x",
+          "value": 0
+        },
+        {
+          "label": "4x",
+          "value": 1
+        }
+      ],
+      "comment": "Runs the shaper at a higher rate so its harmonics do not fold back as aliasing.",
+      "paramIndex": 9
+    },
+    {
+      "symbol": "mix",
+      "name": "Mix",
+      "default": 100,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "comment": "Blend with the clean signal, for parallel distortion. The clean path is aligned.",
+      "displayPriority": 50,
+      "paramIndex": 10
+    },
+    {
+      "symbol": "output",
+      "name": "Output",
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "Gain after everything else.",
+      "displayPriority": 30,
+      "paramIndex": 11
+    }
+  ]
+}

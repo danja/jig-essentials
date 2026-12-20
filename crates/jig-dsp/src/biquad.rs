@@ -75,6 +75,15 @@ impl Biquad {
         libm::sqrt((nr * nr + ni * ni) / (dr * dr + di * di))
     }
 
+    /// Squared magnitude, given cos and sin of w and of 2w. For evaluating
+    /// many sections at one frequency without repeating the trigonometry.
+    #[inline]
+    pub fn power(&self, c1: f64, s1: f64, c2: f64, s2: f64) -> f64 {
+        let n = (self.b0 + self.b1 * c1 + self.b2 * c2, self.b1 * s1 + self.b2 * s2);
+        let d = (1.0 + self.a1 * c1 + self.a2 * c2, self.a1 * s1 + self.a2 * s2);
+        (n.0 * n.0 + n.1 * n.1) / (d.0 * d.0 + d.1 * d.1)
+    }
+
     #[inline]
     pub fn process(&mut self, x: f64) -> f64 {
         let y = self.b0 * x + self.z1;

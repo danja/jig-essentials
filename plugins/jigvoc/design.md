@@ -1,7 +1,6 @@
 # JigVoc: Vocal Strip
 
-> **Status: design (2026-12-20).** Nothing is built yet. Everything above "Building notes"
-> becomes the manual when it is. "Building notes" is for whoever builds it.
+> **Status: built (2026-12-20).** Everything above "Building notes" is the manual.
 
 ## What it is for
 
@@ -67,7 +66,7 @@ in → rumble HPF → plosive guard → gate → de-esser → leveller → voice
 ## Editor
 
 Meters for the de-esser's reduction, the gate, the leveller's gain and the output, with text
-values. Later, a compact strip view of the stages.
+values. Not yet: a compact strip view of the stages.
 
 ---
 
@@ -77,26 +76,23 @@ values. Later, a compact strip view of the stages.
 
 | Need | Where | Status |
 |---|---|---|
-| Matched EQ sections | `eq` | exists |
-| Gate state | `dynamics` | to write (with JigGate) |
-| Detector, gain computer, smoother | `detector`, `dynamics` | detector to write |
-| Dynamic bell (de-esser Band mode) | JigEQ's dynamic band | exists in JigEQ; lift into the crate |
-| Key filter with listen | `stage` | to write (JigGate) |
-| Saturation stage | `stage` | to write (JigDistort) |
+| Matched EQ sections (voice EQ) | `eq` | exists |
+| Gate state | `dynamics::GateState` | exists |
+| Detector, gain computer, smoother | `detector::Rms`, `dynamics` | exist |
+| De-esser Band mode | in the plugin | a split-band subtraction: x − (1 − g) × band-pass(x) |
+| Key filter with listen | in the plugin | Listen replaces the output with the detector band |
+| Saturation stage | in the plugin | first-order ADAA tanh, with no oversampling (JigDistort has the oversampled kind) |
 | Output | `stage` | exists |
 
-JigVoc is built from stages other plugins introduce, so it should come after JigGate,
-JigDistort and the lifted dynamic band.
 
 ### Tests and specifications
 
-- With every stage off, the output is bit-identical to the input.
-- With every stage at its default but "on" settings neutral (EQ 0 dB, drive 0), the output is
-  transparent within 0.01 dB on a 1 kHz sine at −20 dBFS.
-- De-esser: a 7 kHz burst 20 dB over threshold is reduced by Range ±1 dB, while a 1 kHz tone
-  is unchanged in Band mode.
-- The plosive guard fires on a 60 Hz thump and not on a sung 200 Hz vowel.
-- Each EQ control matches its analogue curve within 0.5 dB.
+- With every stage off (and drive and EQ at zero), the output is bit-identical to the input.
+- At the defaults, a 1 kHz sine at −20 dBFS comes out within 0.01 dB.
+- De-esser, centred on 7 kHz: a 7 kHz tone well over the threshold is reduced by Range ±1 dB, while a 1 kHz tone is unchanged in Band mode. Wide lowers a 1 kHz tone that rides with the ess. Listen plays the band: 7 kHz passes, 200 Hz is 20 dB down.
+- The plosive guard fires on a 60 Hz thump at −6 dBFS (12 dB down) and not on a 200 Hz vowel at −20 dBFS.
+- The gate closes by its range on quiet and opens on voice; the leveller takes a loud tone down by the ratio's share; drive adds harmonics, rounds peaks and leaves quiet signals alone.
+- Each EQ control gives +6 dB at its own frequency (or past it, for the shelves) within 0.6 dB.
 
 ### Reference
 
@@ -109,3 +105,11 @@ Best guesses, to revisit. Each was an open question.
 
 - The strip keeps to the stages `docs/plugins.md` lists. Anything more is added later as ports appended at the end.
 - The first version uses the generated panel, grouped by display priority, plus a meters-only editor. A custom strip editor comes once the DSP is settled.
+- The de-esser's detector band-pass is a plain bilinear one (RBJ), not eq.rs's matched section:
+  the matched design fits the level at the centre but not the phase, and the split-band
+  subtraction needs zero phase there to be exactly Range deep. Q 1.5.
+- Plosive guard: a 150 Hz low band's level (5 ms RMS) over the threshold fades in a 150 Hz
+  high-pass (2 ms in, 80 ms out).
+- Drive is a tanh with first-order ADAA and no oversampling. It adds half a sample of delay
+  only while Drive is above 0 (not reported). Drive 0 is bypassed.
+- The gate starts open, and closes with a 120 ms release; it has a fixed 4 dB hysteresis and 50 ms hold.

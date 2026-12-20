@@ -5,32 +5,24 @@
 // Zero-latency mode runs the sections directly. Settings glide, and the
 // sections are redesigned every CHUNK samples while anything is moving, a
 // band's dynamic gain included. Linear-phase mode takes the magnitude of the
-// same digital sections, makes a symmetric kernel of it and convolves; the
-// kernel is made a slice per block (Rebuild) so no block does it all, and
-// faded in. The dynamic detector listens to the band's own range of the key:
+// same digital sections, makes a symmetric kernel of it and convolves
+// (jig-dsp linear.rs), a slice per block so no block does it all. The dynamic detector listens to the band's own range of the key:
 // the sidechain if connected, otherwise the input.
 
 #![cfg_attr(target_arch = "wasm32", no_std)]
 #![allow(clippy::needless_range_loop)]
 
 mod params;
-use jig_dsp::convolve::Convolver;
 use jig_dsp::eq::{sections, Analogue, Kind, MAX_SECTIONS};
-use jig_dsp::fft::Fft;
 use jig_dsp::spectrum::Spectrum;
-use jig_dsp::{level_db, Biquad, Io, Key, Output, Plugin, StereoFrame, BLOCK, CHUNK, SMOOTH_MS};
+use jig_dsp::{level_db, Biquad, Io, Key, LinearPhase, Output, Plugin, StereoFrame, BLOCK, CHUNK, SMOOTH_MS};
 use params::{param, reading, PORTS};
 
 const BANDS: usize = 8;
 const FIRST: usize = param::B1_ON as usize;
 const STRIDE: usize = (param::B2_ON - param::B1_ON) as usize;
 const KERNEL: usize = 4096;
-const BINS: usize = KERNEL / 2 + 1;
-const PARTS: usize = KERNEL / BLOCK;
-/// Half the symmetric kernel, and the convolver's block.
-const LINEAR_LATENCY: u32 = (KERNEL / 2 + BLOCK) as u32;
-/// Bins of the magnitude worked out per block while rebuilding.
-const SLICE: usize = 256;
+type Linear = LinearPhase<KERNEL, { KERNEL / 2 }, { KERNEL / BLOCK }>;
 
 /// A band's place in its run of ports.
 mod at {
@@ -62,24 +54,10 @@ struct Band {
     shape: (u8, usize),
 }
 
-#[derive(PartialEq, Clone, Copy)]
-#[repr(u8)]
-enum Step {
-    Idle = 0,
-    Magnitude,
-    Transform,
-    Load,
-}
-
-struct Rebuild {
-    step: Step,
-    channel: usize,
-    index: usize,
-    wanted: bool,
+/// The sections a linear-phase kernel is made from, taken when it starts.
+struct Snapshot {
     sections: [[Biquad; BANDS * MAX_SECTIONS]; 2],
     count: [usize; 2],
-    re: [f32; KERNEL],
-    im: [f32; KERNEL],
 }
 
 struct Eq {
@@ -93,10 +71,8 @@ struct Eq {
     glide: f32,
     attack: f32,
     release: f32,
-    rebuild: Rebuild,
-    kernel_fft: Fft<KERNEL, { KERNEL / 2 }>,
-    block_fft: Fft<{ 2 * BLOCK }, BLOCK>,
-    convolvers: [Convolver<BLOCK, { 2 * BLOCK }, { BLOCK + 1 }, PARTS>; 2],
+    snapshot: Snapshot,
+    lp: Linear,
     spectrum: Spectrum<4096, 2048>,
 }
 
@@ -168,92 +144,48 @@ impl Eq {
 
     /// A block's share of making a new linear-phase kernel.
     fn rebuild_step(&mut self) {
-        let r = &mut self.rebuild;
-        match r.step {
-            Step::Idle => {
-                if !r.wanted || self.convolvers[0].is_busy() {
-                    return;
-                }
-                r.wanted = false;
-                for c in 0..2 {
-                    r.count[c] = 0;
-                    for i in 0..BANDS {
-                        let base = FIRST + i * STRIDE;
-                        let v = &self.values[base..base + STRIDE];
-                        let off_channel = if c == 0 { 2 } else { 1 };
-                        if v[at::ON] < 0.5 || v[at::CHANNEL] as i32 == off_channel {
-                            continue;
-                        }
-                        let mut s = [Analogue::UNITY; MAX_SECTIONS];
-                        let order = ORDERS[(v[at::SLOPE] as usize).min(5)];
-                        let n = sections(Kind::from_index(v[at::TYPE] as i32), v[at::GAIN] as f64, v[at::Q] as f64, order, &mut s);
-                        for x in &s[..n] {
-                            r.sections[c][r.count[c]] = x.digital(self.rate as f64, (v[at::FREQ] as f64).min(0.49 * self.rate as f64));
-                            r.count[c] += 1;
-                        }
-                    }
-                }
-                r.channel = 0;
-                r.index = 0;
-                r.step = Step::Magnitude;
+        if self.lp.begin() {
+            self.take_snapshot();
+            return;
+        }
+        let snapshot = &self.snapshot;
+        self.lp.step(|channel, w| {
+            let (c1, s1) = (libm::cos(w), libm::sin(w));
+            let (c2, s2) = (2.0 * c1 * c1 - 1.0, 2.0 * s1 * c1);
+            let mut power = 1.0;
+            for b in &snapshot.sections[channel][..snapshot.count[channel]] {
+                let n = (b.b0 + b.b1 * c1 + b.b2 * c2, b.b1 * s1 + b.b2 * s2);
+                let d = (1.0 + b.a1 * c1 + b.a2 * c2, b.a1 * s1 + b.a2 * s2);
+                power *= (n.0 * n.0 + n.1 * n.1) / (d.0 * d.0 + d.1 * d.1);
             }
-            Step::Magnitude => {
-                let end = (r.index + SLICE).min(BINS);
-                for k in r.index..end {
-                    let w = core::f64::consts::PI * 2.0 * k as f64 / KERNEL as f64;
-                    let (c1, s1) = (libm::cos(w), libm::sin(w));
-                    let (c2, s2) = (2.0 * c1 * c1 - 1.0, 2.0 * s1 * c1);
-                    let mut power = 1.0;
-                    for b in &r.sections[r.channel][..r.count[r.channel]] {
-                        let n = (b.b0 + b.b1 * c1 + b.b2 * c2, b.b1 * s1 + b.b2 * s2);
-                        let d = (1.0 + b.a1 * c1 + b.a2 * c2, b.a1 * s1 + b.a2 * s2);
-                        power *= (n.0 * n.0 + n.1 * n.1) / (d.0 * d.0 + d.1 * d.1);
-                    }
-                    // Alternating signs centre the kernel at KERNEL / 2.
-                    let m = libm::sqrt(power) as f32 * if k % 2 == 0 { 1.0 } else { -1.0 };
-                    r.re[k] = m;
-                    r.re[(KERNEL - k) % KERNEL] = m;
+            power
+        });
+    }
+
+    /// The sections of each channel's bands as they are now.
+    fn take_snapshot(&mut self) {
+        for c in 0..2 {
+            self.snapshot.count[c] = 0;
+            for i in 0..BANDS {
+                let base = FIRST + i * STRIDE;
+                let v = &self.values[base..base + STRIDE];
+                let off_channel = if c == 0 { 2 } else { 1 };
+                if v[at::ON] < 0.5 || v[at::CHANNEL] as i32 == off_channel {
+                    continue;
                 }
-                r.index = end;
-                if end == BINS {
-                    r.step = Step::Transform;
-                }
-            }
-            Step::Transform => {
-                r.im = [0.0; KERNEL];
-                self.kernel_fft.inverse(&mut r.re, &mut r.im);
-                for n in 0..KERNEL {
-                    // Blackman, so the ends meet zero.
-                    let w = 2.0 * core::f32::consts::PI * n as f32 / KERNEL as f32;
-                    r.re[n] *= 0.42 - 0.5 * libm::cosf(w) + 0.08 * libm::cosf(2.0 * w);
-                }
-                r.index = 0;
-                r.step = Step::Load;
-            }
-            Step::Load => {
-                let end = (r.index + 8).min(PARTS);
-                for p in r.index..end {
-                    self.convolvers[r.channel].load_partition(&self.block_fft, p, &r.re[p * BLOCK..(p + 1) * BLOCK]);
-                }
-                r.index = end;
-                if end == PARTS {
-                    r.index = 0;
-                    if r.channel == 0 {
-                        r.channel = 1;
-                        r.step = Step::Magnitude;
-                    } else {
-                        for c in self.convolvers.iter_mut() {
-                            c.swap(PARTS);
-                        }
-                        r.step = Step::Idle;
-                    }
+                let mut s = [Analogue::UNITY; MAX_SECTIONS];
+                let order = ORDERS[(v[at::SLOPE] as usize).min(5)];
+                let n = sections(Kind::from_index(v[at::TYPE] as i32), v[at::GAIN] as f64, v[at::Q] as f64, order, &mut s);
+                for x in &s[..n] {
+                    self.snapshot.sections[c][self.snapshot.count[c]] = x.digital(self.rate as f64, (v[at::FREQ] as f64).min(0.49 * self.rate as f64));
+                    self.snapshot.count[c] += 1;
                 }
             }
         }
     }
 }
 
-// Safety: numbers, bools, tuples of them, and Step, whose first variant is 0.
+// Safety: numbers, bools, tuples of them, and the linear-phase block, valid as zeros after init.
 unsafe impl Plugin for Eq {
     fn init(&mut self, rate: f32) {
         self.rate = rate;
@@ -267,11 +199,10 @@ unsafe impl Plugin for Eq {
         for i in 0..BANDS {
             self.update(i, true);
         }
-        self.kernel_fft.init();
-        self.block_fft.init();
+        self.lp.init();
         self.spectrum.init(rate);
-        self.rebuild.wanted = true;
-        while self.rebuild.wanted || self.rebuild.step != Step::Idle {
+        self.lp.request();
+        while !self.lp.is_settled() {
             self.rebuild_step();
         }
     }
@@ -288,9 +219,7 @@ unsafe impl Plugin for Eq {
             param::PHASE => {
                 let linear = value >= 0.5;
                 if linear && !self.linear {
-                    for c in self.convolvers.iter_mut() {
-                        c.clear();
-                    }
+                    self.lp.clear();
                 }
                 self.linear = linear;
             }
@@ -307,7 +236,7 @@ unsafe impl Plugin for Eq {
                     self.values[i] = libm::roundf(value);
                 }
                 if before != self.values[i] {
-                    self.rebuild.wanted = true;
+                    self.lp.request();
                 }
             }
             _ => {}
@@ -319,7 +248,7 @@ unsafe impl Plugin for Eq {
     }
 
     fn latency(&self) -> u32 {
-        if self.linear { LINEAR_LATENCY } else { 0 }
+        if self.linear { Linear::LATENCY } else { 0 }
     }
 
     fn process(&mut self, io: &mut Io, frames: usize) {
@@ -335,7 +264,7 @@ unsafe impl Plugin for Eq {
                 let mut x = self.frame.encode([io.input[0][n] as f64, io.input[1][n] as f64]);
                 if self.linear {
                     for c in 0..2 {
-                        x[c] = self.convolvers[c].process(&self.block_fft, x[c] as f32) as f64;
+                        x[c] = self.lp.process(c, x[c] as f32) as f64;
                     }
                 } else {
                     let key = self.key.select(io, n, &self.frame, x);

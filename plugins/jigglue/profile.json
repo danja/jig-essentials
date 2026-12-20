@@ -1,0 +1,208 @@
+{
+  "iri": "https://strandz.it/jig-essentials/plugins/jigglue/",
+  "label": "JigGlue",
+  "comment": "A bus compressor to make the parts of a mix sit together. Stereo-linked and VCA-style, so the image never moves, with stepped attack, release and ratio, an auto release that follows the music, and a key high-pass so bass does not pump the mix.",
+  "vendor": "danja",
+  "developer": "http://danny.ayers.name",
+  "version": "0.1.0",
+  "registeredName": "jigglue",
+  "roles": [
+    "trn:AudioEffect"
+  ],
+  "accepts": [
+    "trn:Audio"
+  ],
+  "produces": [
+    "trn:Audio"
+  ],
+  "format": "trn:Jig",
+  "licenceId": "MIT",
+  "requires": [],
+  "prefers": [],
+  "shape": {
+    "audioInputs": 2,
+    "sidechainInput": 1,
+    "inputChannels": 2,
+    "audioOutputs": 1,
+    "outputChannels": 2,
+    "renderQuantum": 128,
+    "latencyFrames": 0,
+    "stateless": true
+  },
+  "resources": {
+    "module": "jigglue.wasm",
+    "processor": "jigglue-processor.js",
+    "ui": "ui/index.html"
+  },
+  "abi": "jig:Abi1",
+  "ports": [
+    {
+      "symbol": "threshold",
+      "name": "Threshold",
+      "default": -10,
+      "minimum": -40,
+      "maximum": 0,
+      "unit": "db",
+      "displayPriority": 100,
+      "comment": "Level above which it compresses. Lower it until the meter shows 1 to 3 dB of reduction on the loudest parts.",
+      "paramIndex": 0
+    },
+    {
+      "symbol": "ratio",
+      "name": "Ratio",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 2,
+      "displayPriority": 95,
+      "scalePoints": [
+        {
+          "label": "2:1",
+          "value": 0
+        },
+        {
+          "label": "4:1",
+          "value": 1
+        },
+        {
+          "label": "10:1",
+          "value": 2
+        }
+      ],
+      "comment": "How much a level over the threshold is reduced.",
+      "paramIndex": 1
+    },
+    {
+      "symbol": "attack",
+      "name": "Attack",
+      "default": 4,
+      "minimum": 0,
+      "maximum": 5,
+      "displayPriority": 90,
+      "scalePoints": [
+        {
+          "label": "0.1 ms",
+          "value": 0
+        },
+        {
+          "label": "0.3 ms",
+          "value": 1
+        },
+        {
+          "label": "1 ms",
+          "value": 2
+        },
+        {
+          "label": "3 ms",
+          "value": 3
+        },
+        {
+          "label": "10 ms",
+          "value": 4
+        },
+        {
+          "label": "30 ms",
+          "value": 5
+        }
+      ],
+      "comment": "How fast the gain falls when the level rises. Longer lets transients through first, for a punchier bus.",
+      "paramIndex": 2
+    },
+    {
+      "symbol": "release",
+      "name": "Release",
+      "default": 4,
+      "minimum": 0,
+      "maximum": 4,
+      "displayPriority": 85,
+      "scalePoints": [
+        {
+          "label": "0.1 s",
+          "value": 0
+        },
+        {
+          "label": "0.3 s",
+          "value": 1
+        },
+        {
+          "label": "0.6 s",
+          "value": 2
+        },
+        {
+          "label": "1.2 s",
+          "value": 3
+        },
+        {
+          "label": "Auto",
+          "value": 4
+        }
+      ],
+      "comment": "How fast the gain recovers. Auto is quick after a transient and slow under sustained compression.",
+      "paramIndex": 3
+    },
+    {
+      "symbol": "key_hpf",
+      "name": "Key high-pass",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 4,
+      "displayPriority": 60,
+      "scalePoints": [
+        {
+          "label": "Off",
+          "value": 0
+        },
+        {
+          "label": "60 Hz",
+          "value": 1
+        },
+        {
+          "label": "90 Hz",
+          "value": 2
+        },
+        {
+          "label": "120 Hz",
+          "value": 3
+        },
+        {
+          "label": "150 Hz",
+          "value": 4
+        }
+      ],
+      "comment": "Filters what the compressor listens to, not what you hear, so bass does not pump the mix.",
+      "paramIndex": 4
+    },
+    {
+      "symbol": "makeup",
+      "name": "Makeup",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 20,
+      "unit": "db",
+      "displayPriority": 80,
+      "comment": "Gain added after compression. Match the level with the plugin bypassed.",
+      "paramIndex": 5
+    },
+    {
+      "symbol": "mix",
+      "name": "Mix",
+      "default": 100,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "comment": "Blend with the uncompressed signal, for parallel compression.",
+      "displayPriority": 50,
+      "paramIndex": 6
+    },
+    {
+      "symbol": "output",
+      "name": "Output",
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "Gain after everything else.",
+      "displayPriority": 40,
+      "paramIndex": 7
+    }
+  ]
+}

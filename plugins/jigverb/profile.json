@@ -1,0 +1,199 @@
+{
+  "iri": "https://strandz.it/jig-essentials/plugins/jigverb/",
+  "label": "JigVerb",
+  "comment": "Puts a sound in a space: a small room, a hall, a plate, or something that never existed. It is algorithmic, so every part can be shaped and nothing needs loading. It suits sends and the master bus alike.",
+  "vendor": "danja",
+  "developer": "http://danny.ayers.name",
+  "version": "0.1.0",
+  "registeredName": "jigverb",
+  "roles": [
+    "trn:AudioEffect"
+  ],
+  "accepts": [
+    "trn:Audio"
+  ],
+  "produces": [
+    "trn:Audio"
+  ],
+  "format": "trn:Jig",
+  "licenceId": "MIT",
+  "requires": [],
+  "prefers": [],
+  "shape": {
+    "audioInputs": 1,
+    "inputChannels": 2,
+    "audioOutputs": 1,
+    "outputChannels": 2,
+    "renderQuantum": 128,
+    "latencyFrames": 0,
+    "tailFrames": 1440000,
+    "stateless": true
+  },
+  "resources": {
+    "module": "jigverb.wasm",
+    "processor": "jigverb-processor.js",
+    "ui": "ui/index.html"
+  },
+  "abi": "jig:Abi1",
+  "ports": [
+    {
+      "symbol": "character",
+      "name": "Character",
+      "default": 1,
+      "minimum": 0,
+      "maximum": 2,
+      "displayPriority": 100,
+      "scalePoints": [
+        {
+          "label": "Room",
+          "value": 0
+        },
+        {
+          "label": "Hall",
+          "value": 1
+        },
+        {
+          "label": "Plate",
+          "value": 2
+        }
+      ],
+      "comment": "Sets the delays, the diffusion and the early reflections.",
+      "paramIndex": 0
+    },
+    {
+      "symbol": "size",
+      "name": "Size",
+      "default": 50,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 95,
+      "comment": "Scales the space.",
+      "paramIndex": 1
+    },
+    {
+      "symbol": "decay",
+      "name": "Decay",
+      "default": 2,
+      "minimum": 0.1,
+      "maximum": 30,
+      "unit": "s",
+      "logarithmic": true,
+      "displayPriority": 96,
+      "comment": "How long the tail lasts (the time to fall by 60 dB at middle frequencies).",
+      "paramIndex": 2
+    },
+    {
+      "symbol": "damping",
+      "name": "Damping",
+      "default": 40,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 90,
+      "comment": "How much faster the highs die. More is darker and more natural.",
+      "paramIndex": 3
+    },
+    {
+      "symbol": "predelay",
+      "name": "Pre-delay",
+      "default": 15,
+      "minimum": 0,
+      "maximum": 250,
+      "unit": "ms",
+      "displayPriority": 85,
+      "comment": "A gap before the reverb starts, to keep the dry sound clear of it.",
+      "paramIndex": 4
+    },
+    {
+      "symbol": "early_late",
+      "name": "Early / late",
+      "default": 50,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 80,
+      "comment": "The balance of the early reflections (low) and the tail (high).",
+      "paramIndex": 5
+    },
+    {
+      "symbol": "modulation",
+      "name": "Modulation",
+      "default": 20,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 70,
+      "comment": "Movement in the tail, which stops it ringing metallically.",
+      "paramIndex": 6
+    },
+    {
+      "symbol": "width",
+      "name": "Width",
+      "default": 100,
+      "minimum": 0,
+      "maximum": 150,
+      "unit": "pc",
+      "displayPriority": 60,
+      "comment": "Stereo width of the reverb only.",
+      "paramIndex": 7
+    },
+    {
+      "symbol": "low_cut",
+      "name": "Low cut",
+      "default": 60,
+      "minimum": 20,
+      "maximum": 500,
+      "unit": "hz",
+      "logarithmic": true,
+      "displayPriority": 55,
+      "comment": "On the reverb only. At 20 Hz it is off.",
+      "paramIndex": 8
+    },
+    {
+      "symbol": "high_cut",
+      "name": "High cut",
+      "default": 14000,
+      "minimum": 1000,
+      "maximum": 20000,
+      "unit": "hz",
+      "logarithmic": true,
+      "displayPriority": 54,
+      "comment": "On the reverb only. At 20 kHz it is off.",
+      "paramIndex": 9
+    },
+    {
+      "symbol": "freeze",
+      "name": "Freeze",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "toggled": true,
+      "displayPriority": 50,
+      "comment": "Holds the tail indefinitely and takes no new input.",
+      "paramIndex": 10
+    },
+    {
+      "symbol": "mix",
+      "name": "Mix",
+      "default": 25,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "comment": "Blend of the reverb with the dry signal. Use 100% on a send.",
+      "displayPriority": 92,
+      "paramIndex": 11
+    },
+    {
+      "symbol": "output",
+      "name": "Output",
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "Gain after everything else.",
+      "displayPriority": 40,
+      "paramIndex": 12
+    }
+  ]
+}

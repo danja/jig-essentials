@@ -2,7 +2,7 @@
 //
 // A port that uses a stage's symbol (output, mix, stereo_mode, link) is that
 // stage's port in every plugin: same name, range, unit and steps. Only its
-// comment and display priority may differ. This holds every profile in the
+// comment, display priority and default may differ. This holds every profile in the
 // collection to bin/stages.js, whether its plugin.js imports it or not.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -11,7 +11,7 @@ import { join, resolve } from 'node:path'
 import { definitions, output } from '../bin/stages.js'
 
 const plugins = resolve(import.meta.dirname, '../plugins')
-const OWN = new Set(['comment', 'displayPriority', 'paramIndex', 'group'])
+const OWN = new Set(['comment', 'displayPriority', 'paramIndex', 'group', 'default'])
 const fixed = port => Object.fromEntries(Object.entries(port).filter(([key]) => !OWN.has(key)))
 
 for (const name of readdirSync(plugins).filter(n => existsSync(join(plugins, n, 'profile.json')))) {
@@ -23,7 +23,8 @@ for (const name of readdirSync(plugins).filter(n => existsSync(join(plugins, n, 
   })
 }
 
-test('a plugin can change only a stage port\'s comment and priority', () => {
+test('a plugin can change only a stage port\'s comment, priority and default', () => {
   assert.equal(output({ comment: 'Last.' }).comment, 'Last.')
+  assert.equal(output({ default: 3 }).default, 3)
   assert.throws(() => output({ maximum: 12 }), /cannot override maximum/)
 })

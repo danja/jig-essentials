@@ -1,0 +1,16 @@
+[package]
+name = "jigtilt"
+description = "JigTilt: One-knob tonal balance for the master bus: a straight line of gain against frequency, turning about a pivot, with optional low and high cuts."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+jig-dsp.workspace = true
+libm.workspace = true
+
+[dev-dependencies]
+jig-dsp = { workspace = true, features = ["testing"] }

@@ -1,0 +1,132 @@
+{
+  "iri": "https://strandz.it/jig-essentials/plugins/jigtapestop/",
+  "label": "JigTapeStop",
+  "comment": "The sound of a tape machine or turntable losing power: pitch and speed fall together to a standstill, then spin back up and rejoin the live signal. Trigger it from a control, from a MIDI note, or when the transport stops.",
+  "vendor": "danja",
+  "developer": "http://danny.ayers.name",
+  "version": "0.1.0",
+  "registeredName": "jigtapestop",
+  "roles": [
+    "trn:AudioEffect"
+  ],
+  "accepts": [
+    "trn:Audio",
+    "trn:Midi"
+  ],
+  "produces": [
+    "trn:Audio"
+  ],
+  "format": "trn:Jig",
+  "licenceId": "MIT",
+  "requires": [
+    "jig:MidiEvents"
+  ],
+  "prefers": [
+    "trn:HostTransport"
+  ],
+  "shape": {
+    "audioInputs": 1,
+    "inputChannels": 2,
+    "audioOutputs": 1,
+    "outputChannels": 2,
+    "renderQuantum": 128,
+    "latencyFrames": 0,
+    "stateless": true
+  },
+  "resources": {
+    "module": "jigtapestop.wasm",
+    "processor": "jigtapestop-processor.js",
+    "ui": "ui/index.html"
+  },
+  "abi": "jig:Abi1",
+  "ports": [
+    {
+      "symbol": "trigger_source",
+      "name": "Trigger",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 2,
+      "displayPriority": 100,
+      "scalePoints": [
+        {
+          "label": "Control",
+          "value": 0
+        },
+        {
+          "label": "MIDI",
+          "value": 1
+        },
+        {
+          "label": "Transport",
+          "value": 2
+        }
+      ],
+      "comment": "What stops the tape. MIDI: any held note stops it, and releasing every note starts it again. Transport: it stops when the host stops, and starts when the host plays.",
+      "paramIndex": 0
+    },
+    {
+      "symbol": "stop",
+      "name": "Stop",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 99,
+      "scalePoints": [
+        {
+          "label": "Playing",
+          "value": 0
+        },
+        {
+          "label": "Stopped",
+          "value": 1
+        }
+      ],
+      "comment": "Control trigger: automate this.",
+      "paramIndex": 1
+    },
+    {
+      "symbol": "stop_time",
+      "name": "Stop time",
+      "default": 800,
+      "minimum": 20,
+      "maximum": 4000,
+      "unit": "ms",
+      "logarithmic": true,
+      "displayPriority": 90,
+      "comment": "Full speed to standstill.",
+      "paramIndex": 2
+    },
+    {
+      "symbol": "start_time",
+      "name": "Start time",
+      "default": 300,
+      "minimum": 0,
+      "maximum": 4000,
+      "unit": "ms",
+      "displayPriority": 89,
+      "comment": "Standstill to full speed. 0 cuts straight back in.",
+      "paramIndex": 3
+    },
+    {
+      "symbol": "curve",
+      "name": "Curve",
+      "default": 1.5,
+      "minimum": 0.5,
+      "maximum": 4,
+      "displayPriority": 80,
+      "comment": "Speed follows (1 − time / stop time) to this power. Higher drops early and lingers near the end.",
+      "paramIndex": 4
+    },
+    {
+      "symbol": "output",
+      "name": "Output",
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "Gain after everything else.",
+      "displayPriority": 20,
+      "paramIndex": 5
+    }
+  ]
+}

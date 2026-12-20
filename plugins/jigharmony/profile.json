@@ -1,0 +1,458 @@
+{
+  "iri": "https://strandz.it/jig-essentials/plugins/jigharmony/",
+  "label": "JigHarmony",
+  "comment": "Adds up to four harmony voices to a single melody line: a voice or a lead instrument. Voices can sit at fixed intervals, follow a key and scale so the harmony stays in key, or play the notes you hold on a MIDI keyboard.",
+  "vendor": "danja",
+  "developer": "http://danny.ayers.name",
+  "version": "0.1.0",
+  "registeredName": "jigharmony",
+  "roles": [
+    "trn:AudioEffect"
+  ],
+  "accepts": [
+    "trn:Audio",
+    "trn:Midi"
+  ],
+  "produces": [
+    "trn:Audio"
+  ],
+  "cautions": [
+    "It listens for one pitch at a time. Chords and noisy sounds give no harmony."
+  ],
+  "format": "trn:Jig",
+  "licenceId": "MIT",
+  "requires": [
+    "jig:MidiEvents"
+  ],
+  "prefers": [],
+  "shape": {
+    "audioInputs": 1,
+    "inputChannels": 2,
+    "audioOutputs": 1,
+    "outputChannels": 2,
+    "renderQuantum": 128,
+    "latencyFrames": 2047,
+    "stateless": true
+  },
+  "resources": {
+    "module": "jigharmony.wasm",
+    "processor": "jigharmony-processor.js",
+    "ui": "ui/index.html"
+  },
+  "abi": "jig:Abi1",
+  "ports": [
+    {
+      "symbol": "mode",
+      "name": "Mode",
+      "default": 1,
+      "minimum": 0,
+      "maximum": 2,
+      "displayPriority": 100,
+      "scalePoints": [
+        {
+          "label": "Fixed",
+          "value": 0
+        },
+        {
+          "label": "Diatonic",
+          "value": 1
+        },
+        {
+          "label": "MIDI",
+          "value": 2
+        }
+      ],
+      "comment": "How the voices choose their pitch: Fixed moves them by semitones, Diatonic by steps of the scale, MIDI to the notes you hold.",
+      "paramIndex": 0
+    },
+    {
+      "symbol": "key",
+      "name": "Key",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 11,
+      "displayPriority": 99,
+      "scalePoints": [
+        {
+          "label": "C",
+          "value": 0
+        },
+        {
+          "label": "C♯",
+          "value": 1
+        },
+        {
+          "label": "D",
+          "value": 2
+        },
+        {
+          "label": "E♭",
+          "value": 3
+        },
+        {
+          "label": "E",
+          "value": 4
+        },
+        {
+          "label": "F",
+          "value": 5
+        },
+        {
+          "label": "F♯",
+          "value": 6
+        },
+        {
+          "label": "G",
+          "value": 7
+        },
+        {
+          "label": "A♭",
+          "value": 8
+        },
+        {
+          "label": "A",
+          "value": 9
+        },
+        {
+          "label": "B♭",
+          "value": 10
+        },
+        {
+          "label": "B",
+          "value": 11
+        }
+      ],
+      "comment": "Diatonic mode: the tonic of the song.",
+      "paramIndex": 1
+    },
+    {
+      "symbol": "scale",
+      "name": "Scale",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 5,
+      "displayPriority": 98,
+      "scalePoints": [
+        {
+          "label": "Major",
+          "value": 0
+        },
+        {
+          "label": "Minor",
+          "value": 1
+        },
+        {
+          "label": "Dorian",
+          "value": 2
+        },
+        {
+          "label": "Mixolydian",
+          "value": 3
+        },
+        {
+          "label": "Harmonic minor",
+          "value": 4
+        },
+        {
+          "label": "Pentatonic",
+          "value": 5
+        }
+      ],
+      "comment": "Diatonic mode.",
+      "paramIndex": 2
+    },
+    {
+      "symbol": "formants",
+      "name": "Formants",
+      "default": 1,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 60,
+      "scalePoints": [
+        {
+          "label": "Off",
+          "value": 0
+        },
+        {
+          "label": "On",
+          "value": 1
+        }
+      ],
+      "comment": "Keeps each voice sounding like the source, instead of a smaller or larger singer.",
+      "paramIndex": 3
+    },
+    {
+      "symbol": "humanise",
+      "name": "Humanise",
+      "default": 20,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 55,
+      "comment": "Small slow pitch drifts and timing differences between the voices, so they do not sound like copies.",
+      "paramIndex": 4
+    },
+    {
+      "symbol": "dry_level",
+      "name": "Dry level",
+      "default": 0,
+      "minimum": -60,
+      "maximum": 0,
+      "unit": "db",
+      "displayPriority": 70,
+      "comment": "The original voice, aligned with the harmonies. Off at −60.",
+      "paramIndex": 5
+    },
+    {
+      "symbol": "v1_on",
+      "name": "Voice 1",
+      "default": 1,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 85,
+      "scalePoints": [
+        {
+          "label": "Off",
+          "value": 0
+        },
+        {
+          "label": "On",
+          "value": 1
+        }
+      ],
+      "paramIndex": 6
+    },
+    {
+      "symbol": "v1_interval",
+      "name": "Voice 1 interval",
+      "default": 3,
+      "minimum": -24,
+      "maximum": 24,
+      "displayPriority": 84,
+      "comment": "Diatonic: a musical interval, where 3 is a third above, −3 a third below and 1 the same note. Fixed: semitones. MIDI: not used.",
+      "paramIndex": 7
+    },
+    {
+      "symbol": "v1_level",
+      "name": "Voice 1 level",
+      "default": -6,
+      "minimum": -60,
+      "maximum": 6,
+      "unit": "db",
+      "displayPriority": 83,
+      "paramIndex": 8
+    },
+    {
+      "symbol": "v1_pan",
+      "name": "Voice 1 pan",
+      "default": -50,
+      "minimum": -100,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 82,
+      "paramIndex": 9
+    },
+    {
+      "symbol": "v1_delay",
+      "name": "Voice 1 delay",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "ms",
+      "displayPriority": 81,
+      "comment": "Offsets the voice in time, for a looser double.",
+      "paramIndex": 10
+    },
+    {
+      "symbol": "v2_on",
+      "name": "Voice 2",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 75,
+      "scalePoints": [
+        {
+          "label": "Off",
+          "value": 0
+        },
+        {
+          "label": "On",
+          "value": 1
+        }
+      ],
+      "paramIndex": 11
+    },
+    {
+      "symbol": "v2_interval",
+      "name": "Voice 2 interval",
+      "default": -3,
+      "minimum": -24,
+      "maximum": 24,
+      "displayPriority": 74,
+      "comment": "Diatonic: a musical interval, where 3 is a third above, −3 a third below and 1 the same note. Fixed: semitones. MIDI: not used.",
+      "paramIndex": 12
+    },
+    {
+      "symbol": "v2_level",
+      "name": "Voice 2 level",
+      "default": -6,
+      "minimum": -60,
+      "maximum": 6,
+      "unit": "db",
+      "displayPriority": 73,
+      "paramIndex": 13
+    },
+    {
+      "symbol": "v2_pan",
+      "name": "Voice 2 pan",
+      "default": 50,
+      "minimum": -100,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 72,
+      "paramIndex": 14
+    },
+    {
+      "symbol": "v2_delay",
+      "name": "Voice 2 delay",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "ms",
+      "displayPriority": 71,
+      "comment": "Offsets the voice in time, for a looser double.",
+      "paramIndex": 15
+    },
+    {
+      "symbol": "v3_on",
+      "name": "Voice 3",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 65,
+      "scalePoints": [
+        {
+          "label": "Off",
+          "value": 0
+        },
+        {
+          "label": "On",
+          "value": 1
+        }
+      ],
+      "paramIndex": 16
+    },
+    {
+      "symbol": "v3_interval",
+      "name": "Voice 3 interval",
+      "default": 5,
+      "minimum": -24,
+      "maximum": 24,
+      "displayPriority": 64,
+      "comment": "Diatonic: a musical interval, where 3 is a third above, −3 a third below and 1 the same note. Fixed: semitones. MIDI: not used.",
+      "paramIndex": 17
+    },
+    {
+      "symbol": "v3_level",
+      "name": "Voice 3 level",
+      "default": -6,
+      "minimum": -60,
+      "maximum": 6,
+      "unit": "db",
+      "displayPriority": 63,
+      "paramIndex": 18
+    },
+    {
+      "symbol": "v3_pan",
+      "name": "Voice 3 pan",
+      "default": -25,
+      "minimum": -100,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 62,
+      "paramIndex": 19
+    },
+    {
+      "symbol": "v3_delay",
+      "name": "Voice 3 delay",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "ms",
+      "displayPriority": 61,
+      "comment": "Offsets the voice in time, for a looser double.",
+      "paramIndex": 20
+    },
+    {
+      "symbol": "v4_on",
+      "name": "Voice 4",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 55,
+      "scalePoints": [
+        {
+          "label": "Off",
+          "value": 0
+        },
+        {
+          "label": "On",
+          "value": 1
+        }
+      ],
+      "paramIndex": 21
+    },
+    {
+      "symbol": "v4_interval",
+      "name": "Voice 4 interval",
+      "default": 7,
+      "minimum": -24,
+      "maximum": 24,
+      "displayPriority": 54,
+      "comment": "Diatonic: a musical interval, where 3 is a third above, −3 a third below and 1 the same note. Fixed: semitones. MIDI: not used.",
+      "paramIndex": 22
+    },
+    {
+      "symbol": "v4_level",
+      "name": "Voice 4 level",
+      "default": -6,
+      "minimum": -60,
+      "maximum": 6,
+      "unit": "db",
+      "displayPriority": 53,
+      "paramIndex": 23
+    },
+    {
+      "symbol": "v4_pan",
+      "name": "Voice 4 pan",
+      "default": 25,
+      "minimum": -100,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 52,
+      "paramIndex": 24
+    },
+    {
+      "symbol": "v4_delay",
+      "name": "Voice 4 delay",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "ms",
+      "displayPriority": 51,
+      "comment": "Offsets the voice in time, for a looser double.",
+      "paramIndex": 25
+    },
+    {
+      "symbol": "output",
+      "name": "Output",
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "Gain after everything else.",
+      "displayPriority": 20,
+      "paramIndex": 26
+    }
+  ]
+}

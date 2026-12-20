@@ -2,6 +2,57 @@
 
 Newest first. What happened, root cause, prevention.
 
+## 2026-12-20: the libm tables bit again, and an auto-gain measured the wrong moment
+
+**What happened.** JigFilter's first build failed the data guard (4922 bytes) because I called
+`exp2`, `expf` and `log10f`, the very functions this file already says link tables. Separately,
+JigDistort's auto-gain made the first 37 frames of output three times too loud and failed the
+validator's peak bound.
+
+**Root cause.** I did not look at the entry below before writing. The auto-gain compared the
+shaped signal, which comes out 37 frames late, with the clean input as it was now, so for 37
+frames it saw a signal with no output and turned the gain up to its limit.
+
+**Prevention.** Use `exp`, `log`, `log10` and `pow` (f64) in plugins, never the f32 or base-2 forms.
+A level measured on two paths is measured at the same point in the signal: delay one to match.
+
+## 2026-12-20: a test run filtered down to failures hid a compile error
+
+**What happened.** While writing JigGlue's tests I filtered `cargo test` output to lines with
+`panicked` or `test result`. A type error stopped the build, no test ran, and the filter printed
+nothing, which I read as "all passed".
+
+**Root cause.** The filter could only show tests that ran. Silence was not a result.
+
+**Prevention.** Always keep a `test result` line in the filter and treat its absence as a
+failure; or print `error` lines too.
+
+## 2026-12-20: JigTilt's design said 4096 frames of linear-phase latency; it is 4224
+
+**What happened.** The design doc, written before the code, gave the latency of an 8192-tap
+linear-phase kernel as 4096 frames (85 ms). The built figure is 4224. The plugin's caution and
+the editor's text were nearly written from the doc's number.
+
+**Root cause.** I counted the kernel's half-length and forgot the convolver's own block of 128
+frames, which `LinearPhase::LATENCY` includes. I did not read the constant before writing the
+number down.
+
+**Prevention.** State a latency in a doc or a caution only from the constant in the code
+(`Linear::LATENCY`). Node tests now hold the editor's figure and the reported latency to 4224.
+
+## 2026-12-20: libm's exp2, log2, logf and expf quadrupled a module's data
+
+**What happened.** JigTilt's first build failed `tests/modules.test.js` with 4850 bytes of
+initialised data against a limit of 4096. The other plugins have 390 to 1786.
+
+**Root cause.** The guard exists to catch a buffer baked into the module, so I first looked
+for one. There was none: `libm` links a lookup table for each of `exp2`, `log2`, `logf` and
+`expf`, and JigTilt was the first to call them. Swapping them for `exp` and `log`, which the
+other plugins already use, brought the data to 754 bytes and the module down by 4 KB.
+
+**Prevention.** Prefer the maths functions already linked, and check the data size after
+adding one (the test names the number). Added to the list in `docs/building-plugins.md`.
+
 ## 2026-12-19: a sparse frequency grid hid large EQ errors
 
 **What happened.** `eq::tests::responses_follow_the_analogue_ones_to_20_khz` failed by

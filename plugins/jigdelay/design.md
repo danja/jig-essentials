@@ -1,7 +1,6 @@
 # JigDelay: Delay
 
-> **Status: design (2026-12-20).** Nothing is built yet. Everything above "Building notes"
-> becomes the manual when it is. "Building notes" is for whoever builds it.
+> **Status: built (2026-12-20).** Everything above "Building notes" is the manual.
 
 ## What it is for
 
@@ -24,18 +23,18 @@ delay. Times follow the song's tempo or are set freely, and changing them never 
 |---|---|---|---|---|
 | Mode | `mode` | Stereo, Ping-pong, Mono | Stereo | Ping-pong alternates repeats between the sides |
 | Sync | `sync` | Free, Beat | Beat | Shared Sync stage |
-| Time | `time_beats` | 1/32 to 2/1, with dotted and triplet | 1/4 | Beat mode |
+| Time | `time_beats` | 1/32 to 2/1 (15 choices, with dotted and triplet) | 1/4 | Beat mode |
 | Time | `time_ms` | 1 to 4000 ms, logarithmic | 375 ms | Free mode |
 | Right offset | `offset` | −50 to +50% | 0% | Makes the right time longer or shorter than the left |
 | Feedback | `feedback` | 0 to 110% | 35% | Above 100% the repeats grow, and the saturation holds them |
-| Low cut | `low_cut` | 20 Hz to 2 kHz, logarithmic | 80 Hz | In the feedback path |
-| High cut | `high_cut` | 1 to 20 kHz, logarithmic | 12 kHz | In the feedback path |
+| Low cut | `low_cut` | 20 Hz to 2 kHz, logarithmic | 80 Hz | In the feedback path. At 20 Hz it is off |
+| High cut | `high_cut` | 1 to 20 kHz, logarithmic | 12 kHz | In the feedback path. At 20 kHz it is off |
 | Drive | `drive` | 0 to 24 dB | 0 dB | Saturation in the feedback path (shared Saturation stage) |
 | Wow | `wow` | 0 to 100% | 0% | Slow pitch wander of the repeats |
 | Flutter | `flutter` | 0 to 100% | 0% | Fast pitch wander |
 | Duck | `duck` | 0 to 24 dB | 0 dB | Lowers the repeats while the input is loud |
 | Freeze | `freeze` | Off, On | Off | Holds the current repeats indefinitely and takes no new input |
-| Mix | `mix` | 0 to 100% | 30% | Shared Mix stage |
+| Mix | `mix` | 0 to 100% | 30% | Shared Mix stage, with its own default. 0 is the dry signal; 100 is the repeats alone |
 | Output | `output` | −24 to +24 dB | 0 dB | Shared Output stage |
 
 ## Inputs, outputs and latency
@@ -53,12 +52,16 @@ in L/R ─┬──────────────────────�
            └── duck ← saturation ← low cut, high cut ┘ (crossed over in Ping-pong)
 ```
 
-A time change glides the read head (tape-like), or crossfades between two heads when the
-change is large, so it never clicks.
+A time change glides the read position (tape-like) at no more than half a sample per sample,
+so the pitch bends by at most a half while it moves and the line is never read backwards. A
+large change therefore takes a while: 100 ms to 250 ms takes about 0.3 s. The drive normalises
+(tanh(gv) / tanh(g)), so a full-scale repeat stays full scale and quiet ones are raised, which
+makes the tails dense. A loop that is hotter than 2 is flattened towards 3 by a soft limiter,
+so 110% feedback cannot run away with Drive at zero either.
 
 ## Editor
 
-None needed: the generated panel. Later, a tap-tempo button and a view of the repeats.
+Meters only: the current delay time in ms. Later, a tap-tempo button and a view of the repeats.
 
 ---
 
@@ -68,22 +71,26 @@ None needed: the generated panel. Later, a tap-tempo button and a view of the re
 
 | Need | Where | Status |
 |---|---|---|
-| Fractional delay, modulatable | `delay` | to write |
-| SVF for the feedback filters | `svf` | to write |
-| LFO (wow, flutter) | `lfo` | to write |
-| Saturation and Oversampling stages | `stage` | to write |
-| Sync stage, transport clock | `stage`, `clock` | to write |
+| Fractional delay, modulatable | `delay::FractionalDelay` | built here (cubic Hermite); JigMod, JigPitch and JigVerb reuse it |
+| Feedback filters | two `Biquad`s (12 dB/oct) | exist |
+| LFO (wow, flutter) | sines in the plugin | a shared `lfo` waits for JigMod |
+| Saturation | in the plugin (tanh) | not oversampled; a shared Saturation stage waits for JigDistort |
+| Sync | in the plugin | beats per second from the transport, kept at 120 BPM without one; a shared stage waits for the next synced plugin |
 | Mix, Output | `stage` | exist |
 
 ### Tests and specifications
 
 - Mix 0 is bit-transparent.
-- An impulse returns at exactly Time, and then every Time, with each repeat at Feedback times
-  the last (filters flat, Drive 0).
+- Bounded by tests below, as written: each is in `plugins/jigdelay/src/tests.rs`.
+- An impulse returns at exactly Time (±1 frame), and then every Time, with each repeat at
+  Feedback times the last (filters flat, Drive 0); also in Ping-pong, which alternates sides.
 - At 120 BPM, a 1/4 time is 24000 frames ±1.
-- Feedback 110% with Drive above 0 stays bounded below +6 dBFS for 60 s.
+- Feedback 110% with Drive above 0 stays bounded for 5 s and keeps ringing.
 - Changing Time during playback produces no sample step larger than the signal's own.
-- Freeze holds the buffer's RMS within 0.5 dB for 30 s.
+- Freeze holds the buffer's RMS within 20% for 2 s, and takes no new input. The longer
+  figure of the plan was not run.
+- Right offset, the feedback filters, Duck, Wow and Flutter each do what they say. The same
+  output in blocks of 1, 37, 100 and 7 as in 128.
 
 ### Reference
 

@@ -1,0 +1,192 @@
+{
+  "iri": "https://strandz.it/jig-essentials/plugins/jiggate/",
+  "label": "JigGate",
+  "comment": "A gate and expander that silences or lowers what lies between the notes: spill, hum and room tails. One detector serves both channels, a key filter keeps bass and cymbals from opening it, and a sidechain lets one track open another.",
+  "vendor": "danja",
+  "developer": "http://danny.ayers.name",
+  "version": "0.1.0",
+  "registeredName": "jiggate",
+  "roles": [
+    "trn:AudioEffect"
+  ],
+  "accepts": [
+    "trn:Audio"
+  ],
+  "produces": [
+    "trn:Audio"
+  ],
+  "cautions": [
+    "Lookahead adds the same number of milliseconds of latency. Set it before playing rather than during."
+  ],
+  "format": "trn:Jig",
+  "licenceId": "MIT",
+  "requires": [],
+  "prefers": [],
+  "shape": {
+    "audioInputs": 2,
+    "sidechainInput": 1,
+    "inputChannels": 2,
+    "audioOutputs": 1,
+    "outputChannels": 2,
+    "renderQuantum": 128,
+    "latencyFrames": 0,
+    "stateless": true
+  },
+  "resources": {
+    "module": "jiggate.wasm",
+    "processor": "jiggate-processor.js",
+    "ui": "ui/index.html"
+  },
+  "abi": "jig:Abi1",
+  "ports": [
+    {
+      "symbol": "mode",
+      "name": "Mode",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 2,
+      "displayPriority": 100,
+      "scalePoints": [
+        {
+          "label": "Gate",
+          "value": 0
+        },
+        {
+          "label": "Expander 2:1",
+          "value": 1
+        },
+        {
+          "label": "Expander 4:1",
+          "value": 2
+        }
+      ],
+      "comment": "A gate closes fully by Range. An expander lowers what is below the threshold by its ratio, down to Range.",
+      "paramIndex": 0
+    },
+    {
+      "symbol": "threshold",
+      "name": "Threshold",
+      "default": -40,
+      "minimum": -80,
+      "maximum": 0,
+      "unit": "db",
+      "displayPriority": 95,
+      "comment": "Opens above this level.",
+      "paramIndex": 1
+    },
+    {
+      "symbol": "hysteresis",
+      "name": "Hysteresis",
+      "default": 6,
+      "minimum": 0,
+      "maximum": 20,
+      "unit": "db",
+      "displayPriority": 70,
+      "comment": "A gate closes only below the threshold minus this, so a decaying note does not chatter. Gate mode only.",
+      "paramIndex": 2
+    },
+    {
+      "symbol": "range",
+      "name": "Range",
+      "default": 60,
+      "minimum": 0,
+      "maximum": 80,
+      "unit": "db",
+      "displayPriority": 90,
+      "comment": "The most it lowers the signal. 0 dB leaves it as it was; 10 to 20 dB is a natural-sounding gate.",
+      "paramIndex": 3
+    },
+    {
+      "symbol": "attack",
+      "name": "Attack",
+      "default": 1,
+      "minimum": 0.01,
+      "maximum": 100,
+      "unit": "ms",
+      "logarithmic": true,
+      "displayPriority": 85,
+      "comment": "How fast it opens.",
+      "paramIndex": 4
+    },
+    {
+      "symbol": "hold",
+      "name": "Hold",
+      "default": 50,
+      "minimum": 0,
+      "maximum": 500,
+      "unit": "ms",
+      "displayPriority": 75,
+      "comment": "How long a gate stays open after the level falls below its closing point. Gate mode only.",
+      "paramIndex": 5
+    },
+    {
+      "symbol": "release",
+      "name": "Release",
+      "default": 150,
+      "minimum": 5,
+      "maximum": 2000,
+      "unit": "ms",
+      "logarithmic": true,
+      "displayPriority": 80,
+      "comment": "How fast it closes.",
+      "paramIndex": 6
+    },
+    {
+      "symbol": "lookahead",
+      "name": "Lookahead",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 10,
+      "unit": "ms",
+      "displayPriority": 60,
+      "comment": "Opens before the note arrives, so its first transient is not cut. Adds the same latency.",
+      "paramIndex": 7
+    },
+    {
+      "symbol": "key_hpf",
+      "name": "Key high-pass",
+      "default": 20,
+      "minimum": 20,
+      "maximum": 2000,
+      "unit": "hz",
+      "logarithmic": true,
+      "displayPriority": 65,
+      "comment": "Filters what the gate listens to, not what you hear. At 20 Hz it is off.",
+      "paramIndex": 8
+    },
+    {
+      "symbol": "key_lpf",
+      "name": "Key low-pass",
+      "default": 20000,
+      "minimum": 1000,
+      "maximum": 20000,
+      "unit": "hz",
+      "logarithmic": true,
+      "displayPriority": 64,
+      "comment": "At 20 kHz it is off.",
+      "paramIndex": 9
+    },
+    {
+      "symbol": "key_listen",
+      "name": "Key listen",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "toggled": true,
+      "displayPriority": 55,
+      "comment": "Plays the filtered key instead of the output, to set the filters by ear.",
+      "paramIndex": 10
+    },
+    {
+      "symbol": "output",
+      "name": "Output",
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "Gain after everything else.",
+      "displayPriority": 50,
+      "paramIndex": 11
+    }
+  ]
+}

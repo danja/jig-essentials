@@ -157,10 +157,10 @@ the same names, so no plugin's `use` lines change.
 | LR4 crossover, 1–4 bands, allpass-compensated | `crossover` | exists | Comp, Stereo (bass mono), Bass, Voc de-esser (split) |
 | `DcBlocker` | `dc` | exists | Util, Distort, Bass, any asymmetric shaper |
 | `KWeighting` | `kweight` | exists | Meter, Limit, Glue (meters) |
-| SVF (TPT), modulatable per sample | `svf` | to write | Filter, Synth, Delay feedback, Verb damping, Gate key filter, de-esser |
-| Ladder (ZDF, with drive) | `ladder` | to write | Filter, Synth |
+| SVF (TPT), modulatable per sample | `filter::Svf` | exists | Filter, Synth, Delay feedback, Verb damping, Gate key filter, de-esser |
+| `Ladder` (ZDF, with drive) | `filter` | exists | Filter, Synth |
 | First- and second-order allpass chains | `allpass` | to write | Stereo decorrelation, Mod phaser, Verb diffusers |
-| Tilt (complementary shelf pair about a pivot) | `eq` | to write | Tilt, Spect slope compensation |
+| `Tilt` (ladder of matched first-order shelves about a pivot, clamped) | `tilt` | exists | Tilt; Spect slope compensation |
 
 ### 4.3 Level detection and dynamics
 
@@ -173,11 +173,11 @@ key select → key filter → detector → gain computer → gain smoother → (
 
 | Block | Module | Status | Used by |
 |---|---|---|---|
-| Peak and RMS detector, attack/release/hold, f64 | `detector` | to write; inline in Comp and EQ today | Comp, Glue, Gate, Trans (fast and slow pair), Duck, EQ dynamic, Voc leveller, Filter envelope follower |
+| RMS detector (`Rms`) | `detector` | exists (Gate); peak detector and attack/release/hold still to write; inline in Comp and EQ today | Comp, Glue, Gate, Trans (fast and slow pair), Duck, EQ dynamic, Voc leveller, Filter envelope follower |
 | `GainComputer` (soft knee, lower stage) | `dynamics` | exists | Comp, Glue, Gate, Voc |
 | `GainSmoother` (smooth decoupled, directional hold) | `dynamics` | exists | Comp, Glue, Gate, Voc, EQ dynamic |
-| Auto release (program-dependent, two time constants) | `dynamics` | to write | Glue, Limit |
-| Hysteresis gate state (open, hold, close) | `dynamics` | to write | Gate, Voc gate |
+| `AutoRelease` (program-dependent, two time constants) | `dynamics` | exists | Glue; Limit may follow |
+| `GateState` (open, hold, close, hysteresis) | `dynamics` | exists | Gate, Voc gate |
 | `LookaheadGain` | `lookahead` | exists | Limit; Gate and Voc plosive guard to come |
 | `TruePeak` (4x, BS.1770) | `truepeak` | exists | Meter, Limit |
 | `Loudness` (gated integration, range) | `loudness` | exists | Meter, Limit |
@@ -201,7 +201,7 @@ a port wherever there is a nonlinearity. Section 5.5 is the stage that packages 
 | Block | Module | Status | Used by |
 |---|---|---|---|
 | `CrossfadeDelay` (integer, click-free change) | `delay` | exists | Util, latency alignment |
-| Fractional delay, modulatable (cubic or allpass interpolation) | `delay` | to write | Delay, Mod, Verb, Stereo (Haas), Pitch, waveguide synths |
+| `FractionalDelay` (cubic Hermite; allpass interpolation still to write) | `delay` | exists | Delay, Mod, Verb, Stereo (Haas), Pitch, waveguide synths |
 | Variable-rate read head over a buffer | `delay` | to write | TapeStop, Sampler, Pitch |
 | Comb and Schroeder allpass, FDN | `reverb` | to write | Verb |
 
@@ -211,11 +211,12 @@ a port wherever there is a nonlinearity. Section 5.5 is the stage that packages 
 |---|---|---|---|
 | `Fft` radix-2 complex | `fft` | exists | EQ |
 | Real FFT wrapper (N real in N/2 complex) | `fft` | to write | everything below, at half the cost |
-| Uniformly partitioned convolution, crossfaded kernels | `convolve` | exists | EQ linear phase |
+| Uniformly partitioned convolution, crossfaded kernels | `convolve` | exists | EQ, Tilt linear phase |
+| Linear-phase filter from a magnitude response (kernel made a slice per block, then crossfaded in) | `linear` | exists | EQ, Tilt; Filter, Stereo may follow |
 | Non-uniform partitioning (zero-latency head) | `convolve` | to write | IR |
-| STFT with windowing and overlap-add, reported latency | `stft` | to write | Denoise, Pitch quality mode, Spect |
+| `Stft` (Hann, hop N/4, a closure sees each frame) | `stft` | exists | Denoise, Pitch quality mode, Spect |
 | `Spectrum` (display bands, log-spaced) | `spectrum` | exists | EQ, Spect, Denoise |
-| Pitch detector (YIN or McLeod) | `pitch` | to write | Tuner, Tune, Harmony, Sampler (root) |
+| Pitch detector (`Yin`, about 12 kHz, parabolic) | `pitch` | exists | Tuner, Tune, Harmony, Sampler (root) |
 | Onset and transient detector | `onset` | to write | Trans, Sampler chop |
 
 ### 4.7 Modulation, clock and randomness
@@ -223,7 +224,7 @@ a port wherever there is a nonlinearity. Section 5.5 is the stage that packages 
 | Block | Module | Status | Used by |
 |---|---|---|---|
 | Seeded PRNG (one algorithm everywhere) | `random` | to write; Dither has its own | Dither, generators, PMix, Synth noise, humanise |
-| LFO (shapes, free or locked to transport phase) | `lfo` | to write | Mod, Filter, Delay, Verb, Synth, Duck |
+| LFO shapes as functions of phase (free or locked to the transport) | `lfo` | exists | Mod, Filter, Delay, Verb, Synth, Duck |
 | Transport clock (beat at frame n, bar and step edges by stream position) | `clock` | to write | every synced plugin and generator |
 | ADSR and breakpoint envelope | `envelope` | to write | Synth, Duck (drawn), TapeStop curve, Sampler |
 
@@ -236,7 +237,7 @@ a port wherever there is a nonlinearity. Section 5.5 is the stage that packages 
 | Band-limited oscillators (polyBLEP/BLAMP, wavetable) | `osc` | to write | Synth, Keys, Bass sub |
 | Sample playback with interpolation and loop crossfade | `sample` | to write | GM, Sampler, Drum |
 | Modal resonator bank; waveguide with dispersion | `physical` | to write | Perc, String, Wind |
-| Key and scale model (pitch classes, degrees, snapping) | `scale` | to write | Tune, Harmony, ChordGen, MelGen, BassGen, Arp |
+| Key and scale model (degrees, nearest note, steps) | `scale` | exists | Tune, Harmony, ChordGen, MelGen, BassGen, Arp |
 
 ## 5. Stages: the shared plugin-level pieces
 
@@ -280,7 +281,7 @@ The full set, built and to build:
 | **Stereo frame** | `stereo_mode` (Left/Right, Mid/Side); per-band `channel` | EQ, Comp, Stereo, Voc |
 | **Link** | `link` (%) | Comp, Glue, Gate, Limit, Trans |
 | **Key** | none; follows `set_key_connected` | Comp, Glue, Gate, Duck, EQ, Trans, Voc |
-| **Key filter** | `key_hpf`, `key_lpf`, `key_listen` | Glue (HPF), Gate, Trans, Voc de-esser |
+| **Key filter** | `key_hpf`, `key_lpf`, `key_listen` | Glue (HPF, as `KeyHighPass`: built), Gate, Trans, Voc de-esser (low-pass: `KeyFilter`, built; listen is the plugin's) |
 | **Envelope** | `attack`, `release`, optional `hold` | dynamics plugins |
 | **Oversampling** | `oversampling` (Off, 2x, 4x, 8x) | Limit, Distort, Filter, Delay saturation, Bass |
 | **Saturation** | `drive`, `character`, `oversampling`; auto-gain | Distort, Delay, Voc, Bass |
@@ -349,10 +350,4 @@ In order. Each step leaves every test passing and every profile validating.
 
 | Plugin | Needs that do not exist yet |
 |---|---|
-| JigTilt | tilt design (two matched shelves) |
-| JigGlue | detector block, auto release, Key filter stage |
-| JigTrans | detector pair (fast/slow), onset; Clipper exists |
-| JigGate | hysteresis state, Key filter with listen; LookaheadGain exists |
 | JigDenoise | real FFT, STFT |
-| JigDuck | clock, breakpoint envelope |
-| JigStereo | allpass chain, fractional delay, correlation block, stereo matrix moved to the crate |

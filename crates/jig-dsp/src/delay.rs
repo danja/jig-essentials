@@ -126,3 +126,79 @@ mod tests {
         }
     }
 }
+
+/// A delay line read at a fractional time by cubic Hermite interpolation, for
+/// anything whose delay moves: a tape-style echo, a chorus, a pitch shift.
+/// `push` writes a sample; `read(d)` gives the sample pushed `d` samples ago,
+/// where 0 is the one just pushed, and `d` is at least 1. Zeros at rest, so a static of it is in .bss.
+pub struct FractionalDelay<const N: usize> {
+    buffer: [f32; N],
+    write: usize,
+}
+
+impl<const N: usize> FractionalDelay<N> {
+    const MASK: usize = N - 1;
+
+    pub const fn new() -> Self {
+        assert!(N.is_power_of_two());
+        Self { buffer: [0.0; N], write: 0 }
+    }
+
+    /// The longest delay `read` gives, in samples.
+    pub const fn max_delay() -> f32 {
+        (N - 4) as f32
+    }
+
+    pub fn reset(&mut self) {
+        self.buffer.fill(0.0);
+    }
+
+    #[inline]
+    pub fn push(&mut self, x: f32) {
+        self.write = (self.write + 1) & Self::MASK;
+        self.buffer[self.write] = x;
+    }
+
+    #[inline]
+    pub fn read(&self, delay: f32) -> f32 {
+        let delay = delay.clamp(1.0, Self::max_delay());
+        let whole = delay as usize;
+        let frac = delay - whole as f32;
+        // Four taps about the position: one nearer, two on it, one further.
+        let at = |k: usize| self.buffer[self.write.wrapping_sub(k) & Self::MASK];
+        let (y0, y1, y2, y3) = (at(whole - 1), at(whole), at(whole + 1), at(whole + 2));
+        let c1 = 0.5 * (y2 - y0);
+        let c2 = y0 - 2.5 * y1 + 2.0 * y2 - 0.5 * y3;
+        let c3 = 0.5 * (y3 - y0) + 1.5 * (y1 - y2);
+        // y1 is `whole` back and y2 one further, so frac runs the right way.
+        ((c3 * frac + c2) * frac + c1) * frac + y1
+    }
+}
+
+#[cfg(test)]
+mod fractional_tests {
+    use super::*;
+
+    #[test]
+    fn a_whole_delay_is_exact_and_a_half_is_between() {
+        let mut d = FractionalDelay::<64>::new();
+        for n in 0..40 {
+            d.push(n as f32);
+        }
+        // Pushed 0..39, so the latest is 39.
+        assert_eq!(d.read(1.0), 38.0);
+        assert_eq!(d.read(5.0), 34.0);
+        assert!((d.read(5.5) - 33.5).abs() < 1.0e-4, "{}", d.read(5.5));
+    }
+
+    #[test]
+    fn a_slow_sine_is_interpolated_to_within_a_thousandth() {
+        let mut d = FractionalDelay::<256>::new();
+        let w = 2.0 * core::f32::consts::PI * 1000.0 / 48000.0;
+        for n in 0..200 {
+            d.push(libm::sinf(w * n as f32));
+        }
+        let want = libm::sinf(w * (199.0 - 20.3));
+        assert!((d.read(20.3) - want).abs() < 1.0e-3, "{} {}", d.read(20.3), want);
+    }
+}

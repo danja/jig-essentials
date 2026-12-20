@@ -1,7 +1,6 @@
 # JigGate: Gate and Expander
 
-> **Status: design (2026-12-20).** Nothing is built yet. Everything above "Building notes"
-> becomes the manual when it is. "Building notes" is for whoever builds it.
+> **Status: built (2026-12-20).** Everything above "Building notes" is the manual.
 
 ## What it is for
 
@@ -30,8 +29,8 @@ a ratio. A sidechain lets one track open another, like a kick gating a noise bur
 | Hold | `hold` | 0 to 500 ms | 50 ms | Stays open this long after the level falls |
 | Release | `release` | 5 to 2000 ms, logarithmic | 150 ms | Closing time |
 | Lookahead | `lookahead` | 0 to 10 ms | 0 ms | Opens before the note arrives. Reported as latency |
-| Key high-pass | `key_hpf` | Off, 20 Hz to 2 kHz | Off | Shared Key filter stage |
-| Key low-pass | `key_lpf` | Off, 1 to 20 kHz | Off | Shared Key filter stage |
+| Key high-pass | `key_hpf` | 20 Hz to 2 kHz | 20 Hz (off) | Shared Key filter stage. At 20 Hz it is off |
+| Key low-pass | `key_lpf` | 1 to 20 kHz | 20 kHz (off) | Shared Key filter stage. At 20 kHz it is off |
 | Key listen | `key_listen` | Off, On | Off | Plays the filtered key instead of the output |
 | Output | `output` | −24 to +24 dB | 0 dB | Shared Output stage |
 
@@ -51,8 +50,7 @@ in L/R → lookahead delay → × gain → output → out L/R
 
 ## Editor
 
-A meters-only editor at first: the key level against the threshold, and the gain reduction.
-Both have text values.
+Meters only: the key's level and the gain reduction (to 60 dB), each with a text value.
 
 ---
 
@@ -63,9 +61,9 @@ Both have text values.
 | Need | Where | Status |
 |---|---|---|
 | Key, Output, Peak | `stage` | exist |
-| Key filter stage, with listen | `stage` | to write (first full user) |
-| RMS detector | `detector` | to write |
-| Hysteresis gate state (open, hold, close) | `dynamics` | to write; JigVoc reuses it |
+| Key filter | `stage::KeyFilter` | built here (high-pass and low-pass; listen is the plugin's, a smoothed crossfade to the key) |
+| RMS detector | `detector::Rms` | built here (3 ms one-pole on the square of the louder channel) |
+| Hysteresis gate state (open, hold, close) | `dynamics::GateState` | built here; JigVoc reuses it |
 | Expander curve | `dynamics::GainComputer` (lower stage) | exists |
 | Lookahead | `LookaheadGain` | exists |
 
@@ -90,3 +88,7 @@ Both have text values.
 Best guesses, to revisit. Each was an open question.
 
 - Ratio is folded into Mode: Gate, Expander 2:1, Expander 4:1. Every position of every control then means something, and there is one port fewer.
+- Hold and Hysteresis are for the Gate mode. An expander has neither: its gain follows the level.
+- The key filters have no Off position. 20 Hz and 20 kHz, the ends of their ranges, are off.
+- The gate's gain is smoothed with `GainSmoother`'s expansion half, which opens at once and then
+  at the attack rate, and lets go at the release rate.

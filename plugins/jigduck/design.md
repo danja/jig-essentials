@@ -1,7 +1,6 @@
 # JigDuck: Sidechain Ducker
 
-> **Status: design (2026-12-20).** Nothing is built yet. Everything above "Building notes"
-> becomes the manual when it is. "Building notes" is for whoever builds it.
+> **Status: built (2026-12-20).** Everything above "Building notes" is the manual.
 
 ## What it is for
 
@@ -51,8 +50,8 @@ Beat edges are found by stream position from the transport's beat, never by coun
 
 ## Editor
 
-The dip's shape drawn over one beat, with a playhead. A meters-only editor (the applied gain)
-is enough to start with.
+Meters only: the gain being applied. Not yet: the dip's shape drawn over one beat, with a
+playhead.
 
 ---
 
@@ -62,9 +61,9 @@ is enough to start with.
 
 | Need | Where | Status |
 |---|---|---|
-| Transport clock (beat edges by stream position) | `clock` | to write. JigDuck may be its first user |
-| Breakpoint envelope | `envelope` | to write |
-| Onset detector for the key | `onset`, or a peak detector with hysteresis | to write |
+| Transport clock (beat edges by stream position) | none | a dip's gain is a pure function of the transport's beat at each sample, so no edge detection or clock block was needed |
+| Breakpoint envelope | none | five shapes written as functions (`shape_at`) in the plugin; a drawn curve is the later breakpoint envelope |
+| Onset detector for the key | in the plugin | a 50 ms peak follower with a 6 dB re-arm; the troughs of a low note must not look like the key stopping |
 | Key, Mix, Output | `stage` | exist |
 | MIDI in | `Plugin::midi` | exists |
 
@@ -75,7 +74,11 @@ is enough to start with.
   boundaries and after a transport jump.
 - The applied gain matches the drawn shape within 0.1 dB at 20 points through the dip.
 - With Sidechain, a kick at 0 dBFS starts a dip within 1 ms of its onset.
-- A note-on at frame f starts a dip at f, in any block size.
+- A note-on starts a dip at the first frame of the next block, in any block size. The host
+  gives MIDI a block at a time, with no frame offset, so that is as close as it can be.
+- Nothing ducks while the transport is stopped.
+- A later Offset delays the dip by that much, ±2 ms.
+- After a jump of the transport the dip is where the beat says it is.
 
 ### Reference
 
@@ -86,3 +89,8 @@ The ducker in `~/github/downspout/plugins/bassops` (see its `docs/porting-notes.
 Best guesses, to revisit. Each was an open question.
 
 - No drawn envelope in the first version: five shapes and a curve control cover the common pumps. A drawn curve comes later as plugin state edited in the editor, using the same state hook as JigDenoise.
+- Every dip eases in and out over 1.5 ms so its edges do not click, so the first and last 3 ms
+  of a dip differ from the drawn shape.
+- A negative Offset works only with the Beat trigger. Sidechain and MIDI cannot start a dip
+  before they hear their trigger, and treat a negative Offset as zero.
+- Sidechain and MIDI dips take their length from the host's tempo, or 120 BPM without a transport.

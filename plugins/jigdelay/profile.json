@@ -1,0 +1,293 @@
+{
+  "iri": "https://strandz.it/jig-essentials/plugins/jigdelay/",
+  "label": "JigDelay",
+  "comment": "Echoes, from a tight slapback to long, filtered, wandering repeats. Clean by default; turn up the feedback filters, drive and wobble and it becomes a tape or analogue delay. Times follow the song's tempo or are set freely, and changing them never clicks.",
+  "vendor": "danja",
+  "developer": "http://danny.ayers.name",
+  "version": "0.1.0",
+  "registeredName": "jigdelay",
+  "roles": [
+    "trn:AudioEffect"
+  ],
+  "accepts": [
+    "trn:Audio"
+  ],
+  "produces": [
+    "trn:Audio"
+  ],
+  "format": "trn:Jig",
+  "licenceId": "MIT",
+  "requires": [],
+  "prefers": [
+    "trn:HostTransport"
+  ],
+  "shape": {
+    "audioInputs": 1,
+    "inputChannels": 2,
+    "audioOutputs": 1,
+    "outputChannels": 2,
+    "renderQuantum": 128,
+    "latencyFrames": 0,
+    "tailFrames": 480000,
+    "stateless": true
+  },
+  "resources": {
+    "module": "jigdelay.wasm",
+    "processor": "jigdelay-processor.js",
+    "ui": "ui/index.html"
+  },
+  "abi": "jig:Abi1",
+  "ports": [
+    {
+      "symbol": "mode",
+      "name": "Mode",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 2,
+      "displayPriority": 100,
+      "scalePoints": [
+        {
+          "label": "Stereo",
+          "value": 0
+        },
+        {
+          "label": "Ping-pong",
+          "value": 1
+        },
+        {
+          "label": "Mono",
+          "value": 2
+        }
+      ],
+      "comment": "Ping-pong alternates the repeats between the sides.",
+      "paramIndex": 0
+    },
+    {
+      "symbol": "sync",
+      "name": "Sync",
+      "default": 1,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 95,
+      "scalePoints": [
+        {
+          "label": "Free",
+          "value": 0
+        },
+        {
+          "label": "Beat",
+          "value": 1
+        }
+      ],
+      "comment": "Beat takes its time from the host tempo; Free from Time (ms).",
+      "paramIndex": 1
+    },
+    {
+      "symbol": "time_beats",
+      "name": "Time",
+      "default": 8,
+      "minimum": 0,
+      "maximum": 14,
+      "displayPriority": 94,
+      "scalePoints": [
+        {
+          "label": "1/32",
+          "value": 0
+        },
+        {
+          "label": "1/16 triplet",
+          "value": 1
+        },
+        {
+          "label": "1/16",
+          "value": 2
+        },
+        {
+          "label": "1/16 dotted",
+          "value": 3
+        },
+        {
+          "label": "1/8 triplet",
+          "value": 4
+        },
+        {
+          "label": "1/8",
+          "value": 5
+        },
+        {
+          "label": "1/8 dotted",
+          "value": 6
+        },
+        {
+          "label": "1/4 triplet",
+          "value": 7
+        },
+        {
+          "label": "1/4",
+          "value": 8
+        },
+        {
+          "label": "1/4 dotted",
+          "value": 9
+        },
+        {
+          "label": "1/2 triplet",
+          "value": 10
+        },
+        {
+          "label": "1/2",
+          "value": 11
+        },
+        {
+          "label": "1/2 dotted",
+          "value": 12
+        },
+        {
+          "label": "1/1",
+          "value": 13
+        },
+        {
+          "label": "2/1",
+          "value": 14
+        }
+      ],
+      "comment": "The delay time when Sync is on Beat.",
+      "paramIndex": 2
+    },
+    {
+      "symbol": "time_ms",
+      "name": "Time (ms)",
+      "default": 375,
+      "minimum": 1,
+      "maximum": 4000,
+      "unit": "ms",
+      "logarithmic": true,
+      "displayPriority": 93,
+      "comment": "The delay time when Sync is on Free.",
+      "paramIndex": 3
+    },
+    {
+      "symbol": "offset",
+      "name": "Right offset",
+      "default": 0,
+      "minimum": -50,
+      "maximum": 50,
+      "unit": "pc",
+      "displayPriority": 70,
+      "comment": "Makes the right time longer or shorter than the left.",
+      "paramIndex": 4
+    },
+    {
+      "symbol": "feedback",
+      "name": "Feedback",
+      "default": 35,
+      "minimum": 0,
+      "maximum": 110,
+      "unit": "pc",
+      "displayPriority": 90,
+      "comment": "How many repeats: 30% is a few, 80% is many. Above 100% they grow, held in check by Drive.",
+      "paramIndex": 5
+    },
+    {
+      "symbol": "low_cut",
+      "name": "Low cut",
+      "default": 80,
+      "minimum": 20,
+      "maximum": 2000,
+      "unit": "hz",
+      "logarithmic": true,
+      "displayPriority": 60,
+      "comment": "In the feedback path, so each repeat is thinner than the last. At 20 Hz it is off.",
+      "paramIndex": 6
+    },
+    {
+      "symbol": "high_cut",
+      "name": "High cut",
+      "default": 12000,
+      "minimum": 1000,
+      "maximum": 20000,
+      "unit": "hz",
+      "logarithmic": true,
+      "displayPriority": 65,
+      "comment": "In the feedback path, so each repeat is darker than the last. At 20 kHz it is off.",
+      "paramIndex": 7
+    },
+    {
+      "symbol": "drive",
+      "name": "Drive",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 24,
+      "unit": "db",
+      "displayPriority": 55,
+      "comment": "Saturation in the feedback path. Zero is clean.",
+      "paramIndex": 8
+    },
+    {
+      "symbol": "wow",
+      "name": "Wow",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 50,
+      "comment": "Slow pitch wander of the repeats.",
+      "paramIndex": 9
+    },
+    {
+      "symbol": "flutter",
+      "name": "Flutter",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 49,
+      "comment": "Fast pitch wander.",
+      "paramIndex": 10
+    },
+    {
+      "symbol": "duck",
+      "name": "Duck",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 24,
+      "unit": "db",
+      "displayPriority": 45,
+      "comment": "Lowers the repeats while the input is loud, so they come up in the gaps.",
+      "paramIndex": 11
+    },
+    {
+      "symbol": "freeze",
+      "name": "Freeze",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "toggled": true,
+      "displayPriority": 40,
+      "comment": "Holds what is in the delay and takes no new input.",
+      "paramIndex": 12
+    },
+    {
+      "symbol": "mix",
+      "name": "Mix",
+      "default": 30,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "comment": "Blend of the repeats with the dry signal. Use 20 to 30% on an insert, 100% on a send.",
+      "displayPriority": 85,
+      "paramIndex": 13
+    },
+    {
+      "symbol": "output",
+      "name": "Output",
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "Gain after everything else.",
+      "displayPriority": 30,
+      "paramIndex": 14
+    }
+  ]
+}

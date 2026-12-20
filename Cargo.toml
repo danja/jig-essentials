@@ -16,6 +16,21 @@ members = [
   "plugins/jiglimit",
   "plugins/jigmeter",
   "plugins/jigutil",
+  "plugins/jigtilt",
+  "plugins/jigglue",
+  "plugins/jiggate",
+  "plugins/jigtrans",
+  "plugins/jigduck",
+  "plugins/jigstereo",
+  "plugins/jigdelay",
+  "plugins/jigverb",
+  "plugins/jigdistort",
+  "plugins/jigfilter",
+  "plugins/jigmod",
+  "plugins/jigpitch",
+  "plugins/jigharmony",
+  "plugins/jigtapestop",
+  "plugins/jigvoc",
 ]
 
 [workspace.package]

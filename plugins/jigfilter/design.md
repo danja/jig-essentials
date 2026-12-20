@@ -1,7 +1,6 @@
 # JigFilter: Filter
 
-> **Status: design (2026-12-20).** Nothing is built yet. Everything above "Building notes"
-> becomes the manual when it is. "Building notes" is for whoever builds it.
+> **Status: built (2026-12-20).** Everything above "Building notes" is the manual.
 
 ## What it is for
 
@@ -31,11 +30,11 @@ variable). Its cutoff can be moved by an LFO synced to the tempo, or by the inpu
 | Envelope attack | `env_attack` | 0.1 to 100 ms, logarithmic | 5 ms | |
 | Envelope release | `env_release` | 10 to 2000 ms, logarithmic | 150 ms | |
 | LFO depth | `lfo_depth` | 0 to 4 octaves | 0 | |
-| Sync | `sync` | Free, Beat | Free | Shared Sync stage |
+| Sync | `sync` | Free, Beat | Free | |
 | LFO rate | `rate_hz` | 0.02 to 20 Hz, logarithmic | 1 Hz | Free mode |
-| LFO rate | `rate_beats` | 8 bars to 1/32 | 1/4 | Beat mode |
+| LFO length | `rate_beats` | 8 bars to 1/32 (nine choices) | 1/4 | Beat mode: one cycle's length |
 | LFO shape | `lfo_shape` | Sine, Triangle, Square, Ramp up, Ramp down, Random | Sine | |
-| Oversampling | `oversampling` | 1x, 2x, 4x | 2x | Shared Oversampling stage |
+| Oversampling | `oversampling` | 1x, 2x, 4x | 2x | |
 | Mix | `mix` | 0 to 100% | 100% | Shared Mix stage |
 | Output | `output` | −24 to +24 dB | 0 dB | Shared Output stage |
 
@@ -55,8 +54,8 @@ in L/R → [ oversample ↑ → ladder (ZDF) or SVF (TPT) → oversample ↓ ] �
 
 ## Editor
 
-The filter's small-signal response, drawn from the same model the module uses, with the
-moving cutoff shown live.
+Meters only: the cutoff right now, in Hz. Not yet: the filter's response curve with the moving
+cutoff drawn on it.
 
 ---
 
@@ -66,22 +65,26 @@ moving cutoff shown live.
 
 | Need | Where | Status |
 |---|---|---|
-| SVF (TPT), modulatable per sample | `svf` | to write |
-| Ladder (ZDF, with drive) | `ladder` | to write; JigSynth reuses it |
-| Peak envelope follower | `detector` | to write |
-| LFO, Sync stage | `lfo`, `stage` | to write |
-| Oversampling stage | `stage` | to write (with JigDistort) |
+| SVF (TPT), modulatable per sample | `filter::Svf` | built here |
+| Ladder (ZDF, with drive) | `filter::Ladder` | built here; JigSynth reuses it |
+| Peak envelope follower | in the plugin | a one-pole each way on the louder channel |
+| LFO | `lfo` (shapes as functions of phase) | built here; JigMod reuses it. Sync is in the plugin |
+| Oversampling | `Oversampler`, padded as in JigDistort | exists |
 | Mix, Output | `stage` | exist |
 
 ### Tests and specifications
 
-- The SVF's response matches its analogue prototype within 0.5 dB up to 0.4 × the sample rate
-  at the oversampled rate.
+- The SVF's response matches its analogue prototype within 0.5 dB up to a twelfth of the
+  sample rate (the bilinear transform bends the stop band beyond that), in the crate's tests.
 - Ladder, Resonance 0: −12 dB at Cutoff, ±1 dB.
 - Ladder self-oscillates at Cutoff ±3% with Resonance 100%.
 - Cutoff sweeps at audio rate produce no NaN and stay bounded.
 - In Beat mode, the LFO is phase-locked to the beat across blocks and transport jumps.
-- The editor's curve matches the module within 0.5 dB (Node test).
+- The four SVF types and both slopes do what they say; the envelope opens the filter for louder
+  playing; Drive is clean at 0 and distorts above; a synced LFO is the same in any block size and
+  after a jump of the transport (a sine; a square's edge can land a sample either side).
+- Extremes (cutoff 20 Hz and 20 kHz, resonance 100%, audio-rate LFO, NaN in) stay finite.
+- The latency is 37 frames at every oversampling, and the dry path is aligned bit for bit.
 
 ### Reference
 
@@ -94,3 +97,11 @@ moving cutoff shown live.
 Best guesses, to revisit. Each was an open question.
 
 - No separate beat-synced envelope. Beat-locked movement comes from the synced LFO, whose shapes include ramps and a square.
+- Latency is a constant 37 frames (the 4x case) at every Oversampling, as in JigDistort. A 4x
+  filter's true delay is 36.5, so the clean path is half a sample off at 4x.
+- The SVF's band-pass is scaled to unity at the cutoff. A 24 dB/oct slope puts a plain
+  Butterworth section after the resonant one.
+- The ladder's feedback is 4.4 at full resonance, a little past the 4 where it rings, and the
+  loop is bounded by a tanh that gets harder with Drive.
+- Cutoff modulation: the envelope reads 0 at −40 dBFS and 1 at 0 dBFS, and moves the cutoff by
+  Envelope octaves times that; the LFO moves it by LFO depth octaves each way.

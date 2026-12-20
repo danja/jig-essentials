@@ -1,7 +1,6 @@
 # JigTapeStop: Tape Stop
 
-> **Status: design (2026-12-20).** Nothing is built yet. Everything above "Building notes"
-> becomes the manual when it is. "Building notes" is for whoever builds it.
+> **Status: built (2026-12-20).** Everything above "Building notes" is the manual.
 
 ## What it is for
 
@@ -43,12 +42,13 @@ MIDI note, or when the transport stops.
 in L/R → buffer → variable-rate read head (speed from the stop/start curve) → output → out L/R
 ```
 
-After a stop the read head lags behind the live input. Spinning up runs faster than 1x until
-it catches up, then crossfades back to the live signal.
+After a stop the read head lags behind the live input. Spinning up takes the speed from 0 back
+to 1x along the mirror of the stop curve, then a 20 ms equal-power cross-fade takes the output
+back to the live signal, however far behind the head is.
 
 ## Editor
 
-None needed: the generated panel.
+Meters only: the tape's speed, in percent.
 
 ---
 
@@ -58,16 +58,19 @@ None needed: the generated panel.
 
 | Need | Where | Status |
 |---|---|---|
-| Variable-rate read head over a buffer (cubic interpolation) | `delay` | to write; JigSampler reuses it |
-| Curve | `envelope` | to write |
+| Variable-rate read head over a buffer (cubic interpolation) | `delay::FractionalDelay`, the lag moved each sample | exists |
+| Curve | in the plugin | one number `w`, speed = w^curve |
 | Output | `stage` | exists |
 
 ### Tests and specifications
 
-- When idle, the output is bit-transparent.
-- Stop time T: the read speed reaches 0 at T ±1 ms, and follows (1 − t/T)^Curve within 1%.
+- When idle, the output is bit-transparent, and so it is again after a spin-up and the cross-fade.
+- Stop time T: the speed (the reading) follows (1 − t/T)^Curve within 1% at 25, 50 and 75% of T, and is 0 at T.
 - Pitch at half speed is an octave down, within 5 cents.
-- A transport stop at frame f starts the slowdown at f, in any block size.
+- Start time 0 cuts straight back in; a change of mind mid-slowdown makes no step bigger than 0.1.
+- A transport stop at frame f starts the slowdown at f, in blocks of 128 or 64 (the host's
+  transport is read at the start of a block, so f is a block boundary). MIDI: any held note
+  stops the tape; it starts when the last is released.
 - Rejoining produces no sample step larger than the signal's own.
 
 ### Reference
@@ -79,3 +82,9 @@ None needed: the generated panel.
 - The host keeps calling the plugin while the transport is stopped, so the slowdown can play
   out. If a host turns out not to, the Transport trigger is dropped. Check this in Jiggy
   before building.
+- The first design said spin-up would run faster than 1x until the head caught up. It does not:
+  after a long stop the lag is seconds, and racing through it would sound like a different
+  effect. Spin-up is the mirror of the stop curve, then a cross-fade. The head's buffer holds
+  5.4 s at 48 kHz; a longer standstill reads from the oldest sample it has.
+- At a standstill the output is silent: the sound is faded to nothing as the speed falls below
+  5%, rather than holding one sample as a DC level.

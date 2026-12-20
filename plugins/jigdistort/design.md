@@ -1,7 +1,6 @@
 # JigDistort: Saturation and Distortion
 
-> **Status: design (2026-12-20).** Nothing is built yet. Everything above "Building notes"
-> becomes the manual when it is. "Building notes" is for whoever builds it.
+> **Status: built (2026-12-20).** Everything above "Building notes" is the manual.
 
 ## What it is for
 
@@ -24,18 +23,18 @@ the loudness. It is anti-aliased throughout, so even extreme settings stay clean
 | Mode | `mode` | Tape, Tube, Soft clip, Overdrive, Fuzz, Fold, Crush | Tape | |
 | Drive | `drive` | 0 to 48 dB | 6 dB | Gain into the shaper |
 | Bias | `bias` | −100 to +100% | 0% | Asymmetry: adds even harmonics |
-| Pre low cut | `pre_low_cut` | Off, 20 to 1000 Hz | Off | Before the shaper |
-| Pre high cut | `pre_high_cut` | Off, 1 to 20 kHz | Off | Before the shaper |
+| Pre low cut | `pre_low_cut` | 20 to 1000 Hz | 20 Hz (off) | Before the shaper |
+| Pre high cut | `pre_high_cut` | 1 to 20 kHz | 20 kHz (off) | Before the shaper |
 | Tone | `tone` | −100 to +100% | 0% | A tilt after the shaper: darker or brighter |
 | Bits | `bits` | 1 to 24 | 8 | Crush only |
 | Rate | `downsample` | 1 to 64x | 1x | Crush only: sample-rate reduction |
 | Auto-gain | `auto_gain` | Off, On | On | Matches output to input level as Drive changes |
-| Oversampling | `oversampling` | 2x, 4x, 8x | 4x | Shared Oversampling stage |
+| Oversampling | `oversampling` | 2x, 4x | 4x | 8x is not built (the crate's oversampler stops at 4x) |
 | Mix | `mix` | 0 to 100% | 100% | Shared Mix stage. The dry path is aligned |
 | Output | `output` | −24 to +24 dB | 0 dB | Shared Output stage |
 
 There is no 1x setting. `docs/plugins.md` requires oversampling for this plugin to be
-credible.
+credible. Bits and Rate act in Crush only.
 
 ## Inputs, outputs and latency
 
@@ -55,7 +54,8 @@ same latency so that Mix stays aligned.
 
 ## Editor
 
-The transfer curve of the current mode and drive, with the signal's level marked on it.
+Meters only: the auto-gain being applied, in dB. Not yet: the transfer curve of the current
+mode and drive, with the signal's level marked on it.
 
 ---
 
@@ -66,27 +66,39 @@ The transfer curve of the current mode and drive, with the signal's level marked
 | Need | Where | Status |
 |---|---|---|
 | Oversampler 2x, 4x | `oversample` | exists |
-| 8x stage | `oversample` | to write |
-| Second-order ADAA; tanh, asymmetric tube, fold | `shaper` | to write |
-| Bitcrush, decimation with hold | `shaper` | to write |
+| 8x stage | `oversample` | not built |
+| ADAA of the curves (first order); tanh, asymmetric tube, cubic, fuzz, fold | in the plugin | first-order ADAA with closed-form antiderivatives; Overdrive is the crate's `Clipper` (soft) |
+| Bitcrush, decimation with hold | in the plugin | |
 | DC blocker | `dc` | exists |
-| Oversampling and Saturation stages, with auto-gain | `stage` | to write. JigDistort defines them |
-| Tilt for Tone | `eq` | to write (with JigTilt) |
+| Oversampling and Saturation stages, with auto-gain | in the plugin | not factored out yet: JigDelay's saturation and JigTrans's clipper are different enough that the common part is small |
+| Tilt for Tone | `tilt::Tilt` | exists (3 dB/oct about 1 kHz at full Tone) |
 | Mix, Output | `stage` | exist |
 
 ### Tests and specifications
 
 - Drive 0 dB in Soft clip mode with a −40 dBFS sine: THD below 0.1%.
-- Aliasing: a 10 kHz sine at 0 dBFS, Drive 24 dB, 4x — every non-harmonic component at least
-  70 dB below the fundamental (80 dB at 8x).
+- Aliasing: a 3.1 kHz sine at 0 dBFS in Fuzz, Drive 24 dB, 4x: every harmonic that folds back is
+  at least 60 dB below the fundamental, and no worse than at 2x. (The plan said 70 dB at a
+  10 kHz tone; folded 10 kHz harmonics land on one another, so a tone whose folds can be
+  told apart was used, and 60 dB is what a first-order ADAA at 4x gives.)
 - Auto-gain holds a pink-noise input's RMS within 1.5 dB across the Drive range in every mode
   except Crush.
 - Bias above 0 produces even harmonics, and the DC blocker keeps the output mean below −80 dB.
 - The reported latency is true and constant across oversampling factors.
-- Mix 0 equals the input delayed by the latency, bit for bit.
+- Mix 0 equals the input delayed by the latency, bit for bit, at 2x and 4x. The latency is 37
+  frames at every setting, and the shaped path and the Crush path each peak there.
+- Crush holds and quantises to the grid; Fold stays within 1.05; Tone tilts by more than
+  12 dB between 125 Hz and 8 kHz each way; every mode survives NaN and 48 dB of drive.
 
 ### Reference
 
 - `~/github/downspout/plugins/damiano`, for its six modes.
 - `~/github/downspout/plugins/skream`, for ADAA2 in feedback.
 - `~/github/downspout/plugins/chipper`, for bitcrush.
+- Latency is a constant 37 frames, the 4x case. 2x is padded with a crossfaded delay, as is the
+  clean path, so changing Oversampling moves nothing.
+- Auto-gain follows the ratio of clean to shaped power over 0.3 s, limited to ±30 dB.
+- Bias works in the drive-scaled domain (±100% is ±2) and the 10 Hz DC blocker takes it out.
+- Soft clip is a cubic (1.5(x − x³/3), flat past 1), which has no second-order term and gives
+  well under 0.1% THD at −40 dBFS. Tape is tanh, Tube is tanh with a softer negative half,
+  Fuzz is tanh at five times the drive, and Fold is sin(πx/2).

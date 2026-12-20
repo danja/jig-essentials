@@ -1,0 +1,296 @@
+{
+  "iri": "https://strandz.it/jig-essentials/plugins/jigmod/",
+  "label": "JigMod",
+  "comment": "Movement from one LFO, in five forms: chorus (thickening), flanger (a jet-like sweep), phaser (a softer swirl), tremolo (volume pulsing) and auto-pan (side to side). Its rate can lock to the song's tempo.",
+  "vendor": "danja",
+  "developer": "http://danny.ayers.name",
+  "version": "0.1.0",
+  "registeredName": "jigmod",
+  "roles": [
+    "trn:AudioEffect"
+  ],
+  "accepts": [
+    "trn:Audio"
+  ],
+  "produces": [
+    "trn:Audio"
+  ],
+  "format": "trn:Jig",
+  "licenceId": "MIT",
+  "requires": [],
+  "prefers": [
+    "trn:HostTransport"
+  ],
+  "shape": {
+    "audioInputs": 1,
+    "inputChannels": 2,
+    "audioOutputs": 1,
+    "outputChannels": 2,
+    "renderQuantum": 128,
+    "latencyFrames": 0,
+    "stateless": true
+  },
+  "resources": {
+    "module": "jigmod.wasm",
+    "processor": "jigmod-processor.js",
+    "ui": "ui/index.html"
+  },
+  "abi": "jig:Abi1",
+  "ports": [
+    {
+      "symbol": "mode",
+      "name": "Mode",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 4,
+      "displayPriority": 100,
+      "scalePoints": [
+        {
+          "label": "Chorus",
+          "value": 0
+        },
+        {
+          "label": "Flanger",
+          "value": 1
+        },
+        {
+          "label": "Phaser",
+          "value": 2
+        },
+        {
+          "label": "Tremolo",
+          "value": 3
+        },
+        {
+          "label": "Auto-pan",
+          "value": 4
+        }
+      ],
+      "paramIndex": 0
+    },
+    {
+      "symbol": "sync",
+      "name": "Sync",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 95,
+      "scalePoints": [
+        {
+          "label": "Free",
+          "value": 0
+        },
+        {
+          "label": "Beat",
+          "value": 1
+        }
+      ],
+      "comment": "Beat locks the LFO to the host tempo and position, so it repeats identically on every pass.",
+      "paramIndex": 1
+    },
+    {
+      "symbol": "rate_hz",
+      "name": "Rate",
+      "default": 0.8,
+      "minimum": 0.02,
+      "maximum": 20,
+      "unit": "hz",
+      "logarithmic": true,
+      "displayPriority": 94,
+      "comment": "Used when Sync is Free.",
+      "paramIndex": 2
+    },
+    {
+      "symbol": "rate_beats",
+      "name": "Length",
+      "default": 5,
+      "minimum": 0,
+      "maximum": 8,
+      "displayPriority": 93,
+      "scalePoints": [
+        {
+          "label": "8 bars",
+          "value": 0
+        },
+        {
+          "label": "4 bars",
+          "value": 1
+        },
+        {
+          "label": "2 bars",
+          "value": 2
+        },
+        {
+          "label": "1 bar",
+          "value": 3
+        },
+        {
+          "label": "1/2",
+          "value": 4
+        },
+        {
+          "label": "1/4",
+          "value": 5
+        },
+        {
+          "label": "1/8",
+          "value": 6
+        },
+        {
+          "label": "1/16",
+          "value": 7
+        },
+        {
+          "label": "1/32",
+          "value": 8
+        }
+      ],
+      "comment": "Used when Sync is Beat: how long one cycle lasts.",
+      "paramIndex": 3
+    },
+    {
+      "symbol": "depth",
+      "name": "Depth",
+      "default": 50,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 99,
+      "comment": "How strong the movement is.",
+      "paramIndex": 4
+    },
+    {
+      "symbol": "shape",
+      "name": "Shape",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 5,
+      "displayPriority": 80,
+      "scalePoints": [
+        {
+          "label": "Sine",
+          "value": 0
+        },
+        {
+          "label": "Triangle",
+          "value": 1
+        },
+        {
+          "label": "Square",
+          "value": 2
+        },
+        {
+          "label": "Ramp up",
+          "value": 3
+        },
+        {
+          "label": "Ramp down",
+          "value": 4
+        },
+        {
+          "label": "Random",
+          "value": 5
+        }
+      ],
+      "comment": "Of the LFO.",
+      "paramIndex": 5
+    },
+    {
+      "symbol": "spread",
+      "name": "Spread",
+      "default": 90,
+      "minimum": 0,
+      "maximum": 180,
+      "unit": "degrees",
+      "displayPriority": 85,
+      "comment": "How far apart in the cycle the left and right sides are, for width. Auto-pan does not use it.",
+      "paramIndex": 6
+    },
+    {
+      "symbol": "delay",
+      "name": "Delay",
+      "default": 7,
+      "minimum": 0.5,
+      "maximum": 30,
+      "unit": "ms",
+      "displayPriority": 70,
+      "comment": "Chorus and flanger: the centre delay. A flanger sounds best at 1 to 5 ms, a chorus at 7 to 20.",
+      "paramIndex": 7
+    },
+    {
+      "symbol": "voices",
+      "name": "Voices",
+      "default": 2,
+      "minimum": 1,
+      "maximum": 4,
+      "displayPriority": 65,
+      "comment": "Chorus only.",
+      "paramIndex": 8
+    },
+    {
+      "symbol": "feedback",
+      "name": "Feedback",
+      "default": 0,
+      "minimum": -95,
+      "maximum": 95,
+      "unit": "pc",
+      "displayPriority": 75,
+      "comment": "Flanger and phaser: a more resonant, vocal sweep. Negative values sound hollower.",
+      "paramIndex": 9
+    },
+    {
+      "symbol": "stages",
+      "name": "Stages",
+      "default": 1,
+      "minimum": 0,
+      "maximum": 4,
+      "displayPriority": 60,
+      "scalePoints": [
+        {
+          "label": "2",
+          "value": 0
+        },
+        {
+          "label": "4",
+          "value": 1
+        },
+        {
+          "label": "6",
+          "value": 2
+        },
+        {
+          "label": "8",
+          "value": 3
+        },
+        {
+          "label": "12",
+          "value": 4
+        }
+      ],
+      "comment": "Phaser only: each pair of stages is one notch.",
+      "paramIndex": 10
+    },
+    {
+      "symbol": "mix",
+      "name": "Mix",
+      "default": 50,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "comment": "Blend with the unprocessed signal. Chorus, flanger and phaser; tremolo and auto-pan always act in full.",
+      "displayPriority": 90,
+      "paramIndex": 11
+    },
+    {
+      "symbol": "output",
+      "name": "Output",
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "Gain after everything else.",
+      "displayPriority": 40,
+      "paramIndex": 12
+    }
+  ]
+}

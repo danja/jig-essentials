@@ -1,0 +1,348 @@
+{
+  "iri": "https://strandz.it/jig-essentials/plugins/jigfilter/",
+  "label": "JigFilter",
+  "comment": "A resonant filter for movement and character: the sweeping low-pass of a synth, an auto-wah, a rhythmic gate of a filter. It has two models, a warm driven ladder and a clean state variable filter. Its cutoff can be moved by an LFO locked to the tempo, or by the input's own level.",
+  "vendor": "danja",
+  "developer": "http://danny.ayers.name",
+  "version": "0.1.0",
+  "registeredName": "jigfilter",
+  "roles": [
+    "trn:AudioEffect"
+  ],
+  "accepts": [
+    "trn:Audio"
+  ],
+  "produces": [
+    "trn:Audio"
+  ],
+  "format": "trn:Jig",
+  "licenceId": "MIT",
+  "requires": [],
+  "prefers": [
+    "trn:HostTransport"
+  ],
+  "shape": {
+    "audioInputs": 1,
+    "inputChannels": 2,
+    "audioOutputs": 1,
+    "outputChannels": 2,
+    "renderQuantum": 128,
+    "latencyFrames": 37,
+    "stateless": true
+  },
+  "resources": {
+    "module": "jigfilter.wasm",
+    "processor": "jigfilter-processor.js",
+    "ui": "ui/index.html"
+  },
+  "abi": "jig:Abi1",
+  "ports": [
+    {
+      "symbol": "model",
+      "name": "Model",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 100,
+      "scalePoints": [
+        {
+          "label": "Ladder",
+          "value": 0
+        },
+        {
+          "label": "SVF",
+          "value": 1
+        }
+      ],
+      "comment": "The ladder is a low-pass only: warm and saturating. The state variable filter is clean, with four types.",
+      "paramIndex": 0
+    },
+    {
+      "symbol": "type",
+      "name": "Type",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 3,
+      "displayPriority": 95,
+      "scalePoints": [
+        {
+          "label": "Low-pass",
+          "value": 0
+        },
+        {
+          "label": "High-pass",
+          "value": 1
+        },
+        {
+          "label": "Band-pass",
+          "value": 2
+        },
+        {
+          "label": "Notch",
+          "value": 3
+        }
+      ],
+      "comment": "State variable filter only.",
+      "paramIndex": 1
+    },
+    {
+      "symbol": "slope",
+      "name": "Slope",
+      "default": 1,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 90,
+      "scalePoints": [
+        {
+          "label": "12 dB/oct",
+          "value": 0
+        },
+        {
+          "label": "24 dB/oct",
+          "value": 1
+        }
+      ],
+      "comment": "State variable filter only: one section or two.",
+      "paramIndex": 2
+    },
+    {
+      "symbol": "cutoff",
+      "name": "Cutoff",
+      "default": 1000,
+      "minimum": 20,
+      "maximum": 20000,
+      "unit": "hz",
+      "logarithmic": true,
+      "displayPriority": 99,
+      "comment": "Where the filter acts.",
+      "paramIndex": 3
+    },
+    {
+      "symbol": "resonance",
+      "name": "Resonance",
+      "default": 20,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 98,
+      "comment": "A peak at the cutoff. The ladder rings by itself from about 90%.",
+      "paramIndex": 4
+    },
+    {
+      "symbol": "drive",
+      "name": "Drive",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 24,
+      "unit": "db",
+      "displayPriority": 85,
+      "comment": "Into the filter's saturation.",
+      "paramIndex": 5
+    },
+    {
+      "symbol": "env_amount",
+      "name": "Envelope",
+      "default": 0,
+      "minimum": -4,
+      "maximum": 4,
+      "unit": "oct",
+      "displayPriority": 80,
+      "comment": "How far the input's level moves the cutoff, in octaves: louder playing opens the filter when positive.",
+      "paramIndex": 6
+    },
+    {
+      "symbol": "env_attack",
+      "name": "Envelope attack",
+      "default": 5,
+      "minimum": 0.1,
+      "maximum": 100,
+      "unit": "ms",
+      "logarithmic": true,
+      "displayPriority": 70,
+      "paramIndex": 7
+    },
+    {
+      "symbol": "env_release",
+      "name": "Envelope release",
+      "default": 150,
+      "minimum": 10,
+      "maximum": 2000,
+      "unit": "ms",
+      "logarithmic": true,
+      "displayPriority": 69,
+      "paramIndex": 8
+    },
+    {
+      "symbol": "lfo_depth",
+      "name": "LFO depth",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 4,
+      "unit": "oct",
+      "displayPriority": 75,
+      "comment": "How far the LFO moves the cutoff, in octaves each way.",
+      "paramIndex": 9
+    },
+    {
+      "symbol": "sync",
+      "name": "Sync",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 74,
+      "scalePoints": [
+        {
+          "label": "Free",
+          "value": 0
+        },
+        {
+          "label": "Beat",
+          "value": 1
+        }
+      ],
+      "comment": "Beat locks the LFO to the host tempo and position.",
+      "paramIndex": 10
+    },
+    {
+      "symbol": "rate_hz",
+      "name": "LFO rate",
+      "default": 1,
+      "minimum": 0.02,
+      "maximum": 20,
+      "unit": "hz",
+      "logarithmic": true,
+      "displayPriority": 73,
+      "comment": "Used when Sync is Free.",
+      "paramIndex": 11
+    },
+    {
+      "symbol": "rate_beats",
+      "name": "LFO length",
+      "default": 5,
+      "minimum": 0,
+      "maximum": 8,
+      "displayPriority": 72,
+      "scalePoints": [
+        {
+          "label": "8 bars",
+          "value": 0
+        },
+        {
+          "label": "4 bars",
+          "value": 1
+        },
+        {
+          "label": "2 bars",
+          "value": 2
+        },
+        {
+          "label": "1 bar",
+          "value": 3
+        },
+        {
+          "label": "1/2",
+          "value": 4
+        },
+        {
+          "label": "1/4",
+          "value": 5
+        },
+        {
+          "label": "1/8",
+          "value": 6
+        },
+        {
+          "label": "1/16",
+          "value": 7
+        },
+        {
+          "label": "1/32",
+          "value": 8
+        }
+      ],
+      "comment": "Used when Sync is Beat: how long one cycle lasts. A bar is four quarter notes.",
+      "paramIndex": 12
+    },
+    {
+      "symbol": "lfo_shape",
+      "name": "LFO shape",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 5,
+      "displayPriority": 71,
+      "scalePoints": [
+        {
+          "label": "Sine",
+          "value": 0
+        },
+        {
+          "label": "Triangle",
+          "value": 1
+        },
+        {
+          "label": "Square",
+          "value": 2
+        },
+        {
+          "label": "Ramp up",
+          "value": 3
+        },
+        {
+          "label": "Ramp down",
+          "value": 4
+        },
+        {
+          "label": "Random",
+          "value": 5
+        }
+      ],
+      "paramIndex": 13
+    },
+    {
+      "symbol": "oversampling",
+      "name": "Oversampling",
+      "default": 2,
+      "minimum": 0,
+      "maximum": 2,
+      "displayPriority": 40,
+      "scalePoints": [
+        {
+          "label": "1x",
+          "value": 0
+        },
+        {
+          "label": "2x",
+          "value": 1
+        },
+        {
+          "label": "4x",
+          "value": 2
+        }
+      ],
+      "comment": "Runs the filter at a higher rate, so the saturation and a high cutoff stay clean.",
+      "paramIndex": 14
+    },
+    {
+      "symbol": "mix",
+      "name": "Mix",
+      "default": 100,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "comment": "Blend with the unfiltered signal. The unfiltered path is aligned.",
+      "displayPriority": 50,
+      "paramIndex": 15
+    },
+    {
+      "symbol": "output",
+      "name": "Output",
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "Gain after everything else.",
+      "displayPriority": 30,
+      "paramIndex": 16
+    }
+  ]
+}

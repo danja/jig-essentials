@@ -7,7 +7,7 @@
 //! and the plugin applies it where its signal flow needs it.
 
 use crate::plugin::Io;
-use crate::{db_to_gain, Smoother, SMOOTH_MS};
+use crate::{db_to_gain, Biquad, Smoother, SMOOTH_MS};
 
 /// Output gain, the `output` port in dB, smoothed. 0 dB is exactly 1.0.
 #[derive(Clone, Copy)]
@@ -137,6 +137,94 @@ impl Key {
         } else {
             main
         }
+    }
+}
+
+/// A high-pass on the key only, so low notes do not drive the gain. A
+/// 12 dB/oct Butterworth; zero Hz is off, which passes the key untouched.
+/// Coefficients change without clearing state, so a stepped control is quiet.
+#[derive(Clone, Copy)]
+pub struct KeyHighPass {
+    filter: [Biquad; 2],
+    on: bool,
+}
+
+impl KeyHighPass {
+    pub fn init(&mut self) {
+        self.filter = [Biquad::identity(); 2];
+        self.on = false;
+    }
+
+    pub fn set(&mut self, rate: f64, hz: f64) {
+        self.on = hz > 0.0;
+        if self.on {
+            for f in &mut self.filter {
+                f.set_highpass(rate, hz.min(0.45 * rate), core::f64::consts::FRAC_1_SQRT_2);
+            }
+        } else {
+            for f in &mut self.filter {
+                f.reset();
+            }
+        }
+    }
+
+    /// For when the key changes source: the old input's history is wrong.
+    pub fn reset(&mut self) {
+        for f in &mut self.filter {
+            f.reset();
+        }
+    }
+
+    #[inline]
+    pub fn process(&mut self, x: [f64; 2]) -> [f64; 2] {
+        if self.on { [self.filter[0].process(x[0]), self.filter[1].process(x[1])] } else { x }
+    }
+}
+
+/// The key filter: a high-pass and a low-pass, each 12 dB/oct, on the key
+/// only, so a gate or compressor can listen to part of the spectrum. A corner
+/// at the end of its port's range is Off, which passes the key untouched.
+#[derive(Clone, Copy)]
+pub struct KeyFilter {
+    high: KeyHighPass,
+    low: [Biquad; 2],
+    low_on: bool,
+}
+
+impl KeyFilter {
+    pub fn init(&mut self) {
+        self.high.init();
+        self.low = [Biquad::identity(); 2];
+        self.low_on = false;
+    }
+
+    /// Zero (or less) for either corner is Off for the high-pass; for the
+    /// low-pass a corner at or above `top` is Off.
+    pub fn set(&mut self, rate: f64, high_hz: f64, low_hz: f64, top: f64) {
+        self.high.set(rate, high_hz);
+        self.low_on = low_hz < top;
+        if self.low_on {
+            for f in &mut self.low {
+                f.set_lowpass(rate, low_hz.min(0.45 * rate), core::f64::consts::FRAC_1_SQRT_2);
+            }
+        } else {
+            for f in &mut self.low {
+                f.reset();
+            }
+        }
+    }
+
+    pub fn reset(&mut self) {
+        self.high.reset();
+        for f in &mut self.low {
+            f.reset();
+        }
+    }
+
+    #[inline]
+    pub fn process(&mut self, x: [f64; 2]) -> [f64; 2] {
+        let x = self.high.process(x);
+        if self.low_on { [self.low[0].process(x[0]), self.low[1].process(x[1])] } else { x }
     }
 }
 
