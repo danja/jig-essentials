@@ -1,5 +1,12 @@
 // crates/jig-dsp/src/smooth.rs
 
+/// The one smoothing time for gain-like ports across the collection, in ms:
+/// output, mix, drive, makeup, width, and the crossfade of a discrete change.
+pub const SMOOTH_MS: f32 = 20.0;
+
+/// Samples between coefficient redesigns while a filter setting glides.
+pub const CHUNK: usize = 32;
+
 /// One-pole parameter smoother.
 ///
 /// Snaps to the target once within `EPSILON`, so a settled smoother holds the

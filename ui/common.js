@@ -15,16 +15,38 @@ const jig = (() => {
   const onReadings = []
   const $ = id => document.getElementById(id)
 
+  const open = new Set()
+
   function send (message) { if (host) parent.postMessage(message, host) }
 
-  /** Change a parameter, here and in the host. */
+  /** Ask the host to change a parameter. A request, not an assignment
+   * (messaging.md 2.3): params and the view change only when the host sends
+   * the value back, which may be clamped, refused or overridden. */
   function set (symbol, value) {
     const port = PORTS.find(p => p.symbol === symbol)
-    const clamped = Math.min(port.maximum, Math.max(port.minimum, value))
-    params[symbol] = clamped
-    send({ type: 'parameter', symbol, value: clamped })
-    for (const f of onParam) f(symbol)
+    if (!port || !Number.isFinite(value)) return
+    send({ type: 'parameter', symbol, value: Math.min(port.maximum, Math.max(port.minimum, value)) })
   }
+
+  /** Bracket a drag, so automation records it as one gesture per parameter.
+   * end() with no symbols closes every gesture still open. */
+  function begin (...symbols) {
+    for (const symbol of symbols) {
+      if (open.has(symbol) || !(symbol in params)) continue
+      open.add(symbol)
+      send({ type: 'gesture', symbol, phase: 'begin' })
+    }
+  }
+  function end (...symbols) {
+    for (const symbol of symbols.length ? symbols : [...open]) {
+      if (open.delete(symbol)) send({ type: 'gesture', symbol, phase: 'end' })
+    }
+  }
+
+  /** Press a trigger port (contract 5.6). */
+  const trigger = symbol => send({ type: 'trigger', symbol })
+  /** Relay an opaque payload to this plugin's processor. */
+  const relay = payload => send({ type: 'plugin', payload })
 
   const reading = name => latest ? latest[at[name]] : NaN
   const minus = text => String(text).replace('-', '−')
@@ -44,25 +66,31 @@ const jig = (() => {
   const svg = (tag, attributes, ...children) =>
     make(document.createElementNS('http://www.w3.org/2000/svg', tag), attributes, children)
 
-  /** Rows of label, bar and figure. Kinds: level (linear amplitude), gain
-   * (dB, at or below zero, drawn from the right), and text (any number). */
-  function meters (list) {
+  /** Rows of label, bar and figure. Kinds: level (linear amplitude, figure
+   * in `unit`, dBFS by default; amber above `ceiling` dB, red above `over`,
+   * 0 by default, either a number or a function giving one), gain (dB at or
+   * below zero, or a linear factor with `linear`, drawn from the right), and
+   * text (any number). */
+  function meters (list, into = $('view')) {
     const rows = list.map(m => {
       const bar = el('i', { class: m.kind === 'gain' ? 'cut' : '' })
       const value = el('span', { class: 'value' }, '—')
       const track = m.kind === 'text' ? el('span') : el('div', { class: 'track', 'aria-hidden': 'true' }, bar)
-      $('view').append(el('div', { class: 'meter' }, el('span', { class: 'label' }, m.label), track, value))
+      into.append(el('div', { class: 'meter' }, el('span', { class: 'label' }, m.label), track, value))
       return { ...m, bar, value }
     })
     onReadings.push(() => {
       for (const m of rows) {
-        const x = reading(m.reading)
+        let x = reading(m.reading)
         if (m.kind === 'level') {
           const level = db(x)
           m.bar.style.width = `${Math.max(0, Math.min(1, (level + 60) / 63)) * 100}%`
-          m.bar.className = level > 0 ? 'over' : ''
-          m.value.textContent = level < -100 ? 'silent' : fixed(level, 'dBFS')
+          const limit = x => typeof x === 'function' ? x() : x
+          m.bar.className = level > (limit(m.over) ?? 0) ? 'over' : level > (limit(m.ceiling) ?? 0) ? 'warn' : ''
+          m.value.textContent = level < -100 ? 'silent' : fixed(level, m.unit ?? 'dBFS')
         } else if (m.kind === 'gain') {
+          // A gain of zero is full reduction: as far as the bar goes.
+          if (m.linear) x = x > 0 ? db(x) : -(m.range ?? 24)
           m.bar.style.width = `${Math.max(0, Math.min(1, -x / (m.range ?? 24))) * 100}%`
           m.value.textContent = Math.abs(x) < 0.05 ? 'none' : fixed(x, 'dB')
         } else {
@@ -76,6 +104,8 @@ const jig = (() => {
     const height = () => Math.ceil(document.documentElement.getBoundingClientRect().height)
     const resize = () => send({ type: 'resize', width: document.body.scrollWidth, height: height() })
     new ResizeObserver(resize).observe($('root'))
+    // A drag cut short by losing the frame must not leave a gesture open.
+    window.addEventListener('blur', () => end())
     window.addEventListener('message', event => {
       if (event.source !== parent) return
       const message = event.data
@@ -107,5 +137,5 @@ const jig = (() => {
     parent.postMessage({ type: 'ready' }, '*')
   }
 
-  return { params, set, reading, onParam, onReadings, $, el, svg, meters, fixed, minus, db, hz, start }
+  return { params, set, begin, end, trigger, relay, reading, onParam, onReadings, $, el, svg, meters, fixed, minus, db, hz, start }
 })()

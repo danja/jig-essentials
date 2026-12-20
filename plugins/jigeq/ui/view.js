@@ -15,6 +15,7 @@ const hzAt = px => 20 * 10 ** (3 * px / W)
 const y = db => H / 2 - db / RANGE * H / 2
 const value = (band, key) => jig.params[`b${band}_${key}`]
 let chosen = 1
+let switching = false
 
 /** A band's gain in dB at `hz`: the analogue curves of jig-dsp eq.rs, which
  * the digital ones are matched to. */
@@ -62,14 +63,26 @@ const nodes = Array.from({ length: 8 }, (_, i) => {
   const node = jig.svg('g', {
     tabindex: 0, role: 'button', style: 'cursor:grab;touch-action:none',
     onfocus: () => { chosen = band; draw() },
-    onpointerdown: event => { node.setPointerCapture(event.pointerId); node.focus(); event.preventDefault() },
+    onpointerdown: event => {
+      node.setPointerCapture(event.pointerId)
+      node.focus()
+      event.preventDefault()
+      switching = false
+      jig.begin(`b${band}_freq`, `b${band}_gain`)
+    },
     onpointermove: event => {
       if (!node.hasPointerCapture(event.pointerId)) return
       const box = graph.getBoundingClientRect()
       jig.set(`b${band}_freq`, hzAt((event.clientX - box.left) / box.width * W))
       if (value(band, 'type') < 2.5) jig.set(`b${band}_gain`, Math.round((H / 2 - (event.clientY - box.top) / box.height * H) / (H / 2) * RANGE * 10) / 10)
-      if (value(band, 'on') < 0.5) jig.set(`b${band}_on`, 1)
+      // Once per drag: the value only changes when the host echoes it.
+      if (!switching && value(band, 'on') < 0.5) {
+        switching = true
+        jig.set(`b${band}_on`, 1)
+      }
     },
+    onpointerup: () => jig.end(`b${band}_freq`, `b${band}_gain`),
+    onpointercancel: () => jig.end(`b${band}_freq`, `b${band}_gain`),
     ondblclick: () => jig.set(`b${band}_on`, value(band, 'on') < 0.5 ? 1 : 0),
     onkeydown: event => {
       const fine = event.shiftKey ? 0.2 : 1

@@ -8,7 +8,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { loadProcessor, noise } from './support.js'
+import { loadProcessor, noise, rustTable } from './support.js'
 
 const dir = resolve(import.meta.dirname, '../plugins/jigutil')
 const wasmPath = resolve(dir, 'jigutil.wasm')
@@ -40,13 +40,10 @@ test('processor registers the profile name and the same parameters in the same o
   })
 })
 
-test('module indices match the Rust param table', { skip: !built && 'run plugins/jigutil/build.sh' }, async () => {
-  const lib = await readFile(resolve(dir, 'src/lib.rs'), 'utf8')
-  for (const port of profile.ports) {
-    const match = lib.match(new RegExp(`pub const ${port.symbol.toUpperCase()}: u32 = (\\d+);`))
-    assert.ok(match, `src/lib.rs has no param::${port.symbol.toUpperCase()}`)
-    assert.equal(Number(match[1]), port.paramIndex, port.symbol)
-  }
+test('module indices match the Rust param table', async () => {
+  const params = await readFile(resolve(dir, 'src/params.rs'), 'utf8')
+  assert.deepEqual(rustTable(params, 'param').map(p => [p.name, p.index]),
+    profile.ports.map(p => [p.symbol, p.paramIndex]))
 })
 
 test('built module is bit-transparent at defaults', { skip: !built && 'run plugins/jigutil/build.sh' }, async () => {
@@ -63,7 +60,10 @@ test('built module is bit-transparent at defaults', { skip: !built && 'run plugi
 test('built module delays by the set time, sample-accurately', { skip: !built && 'run plugins/jigutil/build.sh' }, async () => {
   const { e, frames, input, output } = await load()
   e.jig_set_param(8, 10)
-  e.jig_init(48000) // apply without a crossfade
+  // jig_init is called once only (module-abi.md), so let the 10 ms crossfade
+  // to the new delay finish on silence.
+  for (const ch of input) ch.fill(0)
+  for (let block = 0; block < 40; block++) e.jig_process(frames)
   const out = []
   input[0][0] = 1
   for (let block = 0; block < 8; block++) {

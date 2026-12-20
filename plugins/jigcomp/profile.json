@@ -20,14 +20,14 @@
   "requires": [],
   "prefers": [],
   "shape": {
-    "stateless": true,
     "audioInputs": 2,
     "sidechainInput": 1,
     "inputChannels": 2,
     "audioOutputs": 1,
     "outputChannels": 2,
     "renderQuantum": 128,
-    "latencyFrames": 0
+    "latencyFrames": 0,
+    "stateless": true
   },
   "resources": {
     "module": "jigcomp.wasm",
@@ -107,8 +107,8 @@
       "minimum": 0,
       "maximum": 100,
       "unit": "pc",
-      "displayPriority": 50,
       "comment": "At 100% both channels (or Mid and Side) take the same gain; at 0% each is compressed alone.",
+      "displayPriority": 50,
       "paramIndex": 4
     },
     {
@@ -117,7 +117,6 @@
       "default": 0,
       "minimum": 0,
       "maximum": 1,
-      "displayPriority": 45,
       "scalePoints": [
         {
           "label": "Left/Right",
@@ -129,6 +128,7 @@
         }
       ],
       "comment": "Mid/Side compresses the centre and the sides separately.",
+      "displayPriority": 45,
       "paramIndex": 5
     },
     {
@@ -138,8 +138,8 @@
       "minimum": 0,
       "maximum": 100,
       "unit": "pc",
-      "displayPriority": 40,
       "comment": "Blend with the uncompressed signal, for parallel compression.",
+      "displayPriority": 40,
       "paramIndex": 6
     },
     {
@@ -149,8 +149,8 @@
       "minimum": -24,
       "maximum": 24,
       "unit": "db",
-      "displayPriority": 90,
       "comment": "Gain after everything else.",
+      "displayPriority": 90,
       "paramIndex": 7
     },
     {

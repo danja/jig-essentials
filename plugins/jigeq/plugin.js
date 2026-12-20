@@ -2,6 +2,8 @@
 //
 // What JigEQ is; bin/generate.js makes the rest from it. Every band has the
 // same run of ports in the same order, which src/lib.rs counts on.
+import { output, stereoMode } from '../../bin/stages.js'
+
 const BANDS = [
   { type: 3, freq: 30, slope: 12 }, { type: 1, freq: 100 }, { type: 0, freq: 250 }, { type: 0, freq: 700 },
   { type: 0, freq: 2000 }, { type: 0, freq: 5000 }, { type: 2, freq: 10000 }, { type: 4, freq: 18000, slope: 12 }
@@ -42,9 +44,8 @@ export default {
     { symbol: 'phase', name: 'Phase', default: 0, minimum: 0, maximum: 1,
       scalePoints: points(['Zero latency', 'Linear']),
       comment: 'Zero latency suits most work. Linear keeps parallel tracks in step, at the cost of latency.' },
-    { symbol: 'stereo_mode', name: 'Stereo mode', default: 0, minimum: 0, maximum: 1,
-      scalePoints: points(['Left/Right', 'Mid/Side']), comment: 'What a band\'s Channel setting chooses between.' },
-    { symbol: 'output', name: 'Output', default: 0, minimum: -24, maximum: 24, unit: 'db' },
+    stereoMode({ comment: 'What a band\'s Channel setting chooses between.' }),
+    output(),
     { symbol: 'attack', name: 'Dynamic attack', default: 10, minimum: 0.5, maximum: 200, unit: 'ms', logarithmic: true },
     { symbol: 'release', name: 'Dynamic release', default: 150, minimum: 10, maximum: 2000, unit: 'ms', logarithmic: true },
     ...BANDS.flatMap(band)

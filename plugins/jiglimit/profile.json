@@ -6,9 +6,15 @@
   "developer": "http://danny.ayers.name",
   "version": "0.1.0",
   "registeredName": "jiglimit",
-  "roles": ["trn:AudioEffect"],
-  "accepts": ["trn:Audio"],
-  "produces": ["trn:Audio"],
+  "roles": [
+    "trn:AudioEffect"
+  ],
+  "accepts": [
+    "trn:Audio"
+  ],
+  "produces": [
+    "trn:Audio"
+  ],
   "cautions": [
     "Latency follows Lookahead: set it before playing rather than during. The clipper and its oversampling do not change the latency."
   ],
@@ -33,76 +39,176 @@
   "abi": "jig:Abi1",
   "ports": [
     {
-      "symbol": "drive", "name": "Drive", "default": 0, "minimum": 0, "maximum": 24, "unit": "db",
-      "paramIndex": 0, "displayPriority": 100,
-      "comment": "Gain into the limiter. More drive is more loudness and more limiting."
+      "symbol": "drive",
+      "name": "Drive",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 24,
+      "unit": "db",
+      "displayPriority": 100,
+      "comment": "Gain into the limiter. More drive is more loudness and more limiting.",
+      "paramIndex": 0
     },
     {
-      "symbol": "ceiling", "name": "Ceiling", "default": -1, "minimum": -12, "maximum": 0, "unit": "db",
-      "paramIndex": 1, "displayPriority": 95,
-      "comment": "The highest true peak let out, in dBTP. Streaming services ask for -1."
+      "symbol": "ceiling",
+      "name": "Ceiling",
+      "default": -1,
+      "minimum": -12,
+      "maximum": 0,
+      "unit": "db",
+      "displayPriority": 95,
+      "comment": "The highest true peak let out, in dBTP. Streaming services ask for -1.",
+      "paramIndex": 1
     },
     {
-      "symbol": "release", "name": "Release", "default": 100, "minimum": 1, "maximum": 1000, "unit": "ms",
-      "logarithmic": true, "paramIndex": 2, "displayPriority": 90,
-      "comment": "How fast the gain recovers after a peak. Short is louder and can distort low notes; long is cleaner and pumps."
+      "symbol": "release",
+      "name": "Release",
+      "default": 100,
+      "minimum": 1,
+      "maximum": 1000,
+      "unit": "ms",
+      "logarithmic": true,
+      "displayPriority": 90,
+      "comment": "How fast the gain recovers after a peak. Short is louder and can distort low notes; long is cleaner and pumps.",
+      "paramIndex": 2
     },
     {
-      "symbol": "lookahead", "name": "Lookahead", "default": 2, "minimum": 1, "maximum": 10, "unit": "ms",
-      "paramIndex": 3, "displayPriority": 40,
+      "symbol": "lookahead",
+      "name": "Lookahead",
+      "default": 2,
+      "minimum": 1,
+      "maximum": 10,
+      "unit": "ms",
+      "displayPriority": 40,
       "scalePoints": [
-        { "label": "1 ms", "value": 1 },
-        { "label": "2 ms", "value": 2 },
-        { "label": "3 ms", "value": 3 },
-        { "label": "5 ms", "value": 5 },
-        { "label": "10 ms", "value": 10 }
+        {
+          "label": "1 ms",
+          "value": 1
+        },
+        {
+          "label": "2 ms",
+          "value": 2
+        },
+        {
+          "label": "3 ms",
+          "value": 3
+        },
+        {
+          "label": "5 ms",
+          "value": 5
+        },
+        {
+          "label": "10 ms",
+          "value": 10
+        }
       ],
-      "comment": "How early the gain starts to fall before a peak. Longer is smoother, and adds latency: the only control that changes it."
+      "comment": "How early the gain starts to fall before a peak. Longer is smoother, and adds latency: the only control that changes it.",
+      "paramIndex": 3
     },
     {
-      "symbol": "link", "name": "Stereo link", "default": 100, "minimum": 0, "maximum": 100, "unit": "pc",
-      "paramIndex": 4, "displayPriority": 50,
-      "comment": "At 100% both channels take the same reduction, keeping the stereo image; at 0% each is limited alone."
+      "symbol": "link",
+      "name": "Stereo link",
+      "default": 100,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "comment": "At 100% both channels take the same reduction, keeping the stereo image; at 0% each is limited alone.",
+      "displayPriority": 50,
+      "paramIndex": 4
     },
     {
-      "symbol": "clip_mode", "name": "Clipper", "default": 0, "minimum": 0, "maximum": 2,
-      "paramIndex": 5, "displayPriority": 70,
+      "symbol": "clip_mode",
+      "name": "Clipper",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 2,
+      "displayPriority": 70,
       "scalePoints": [
-        { "label": "Off", "value": 0 },
-        { "label": "Soft", "value": 1 },
-        { "label": "Hard", "value": 2 }
+        {
+          "label": "Off",
+          "value": 0
+        },
+        {
+          "label": "Soft",
+          "value": 1
+        },
+        {
+          "label": "Hard",
+          "value": 2
+        }
       ],
-      "comment": "Clip the sharpest peaks before the limiter, so it works less on them."
+      "comment": "Clip the sharpest peaks before the limiter, so it works less on them.",
+      "paramIndex": 5
     },
     {
-      "symbol": "clip_level", "name": "Clip above ceiling", "default": 2, "minimum": 0, "maximum": 12, "unit": "db",
-      "paramIndex": 6, "displayPriority": 65,
-      "comment": "How far above the ceiling the clipper starts. Lower clips more."
+      "symbol": "clip_level",
+      "name": "Clip above ceiling",
+      "default": 2,
+      "minimum": 0,
+      "maximum": 12,
+      "unit": "db",
+      "displayPriority": 65,
+      "comment": "How far above the ceiling the clipper starts. Lower clips more.",
+      "paramIndex": 6
     },
     {
-      "symbol": "oversampling", "name": "Clipper oversampling", "default": 1, "minimum": 0, "maximum": 2,
-      "paramIndex": 7, "displayPriority": 30,
+      "symbol": "oversampling",
+      "name": "Clipper oversampling",
+      "default": 1,
+      "minimum": 0,
+      "maximum": 2,
+      "displayPriority": 30,
       "scalePoints": [
-        { "label": "1x", "value": 0 },
-        { "label": "2x", "value": 1 },
-        { "label": "4x", "value": 2 }
+        {
+          "label": "1x",
+          "value": 0
+        },
+        {
+          "label": "2x",
+          "value": 1
+        },
+        {
+          "label": "4x",
+          "value": 2
+        }
       ],
-      "comment": "Run the clipper at a higher rate so its distortion does not fold back as aliasing."
+      "comment": "Run the clipper at a higher rate so its distortion does not fold back as aliasing.",
+      "paramIndex": 7
     },
     {
-      "symbol": "dither", "name": "Dither", "default": 0, "minimum": 0, "maximum": 2,
-      "paramIndex": 8, "displayPriority": 20,
+      "symbol": "dither",
+      "name": "Dither",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 2,
+      "displayPriority": 20,
       "scalePoints": [
-        { "label": "Off", "value": 0 },
-        { "label": "24-bit", "value": 1 },
-        { "label": "16-bit", "value": 2 }
+        {
+          "label": "Off",
+          "value": 0
+        },
+        {
+          "label": "24-bit",
+          "value": 1
+        },
+        {
+          "label": "16-bit",
+          "value": 2
+        }
       ],
-      "comment": "Add TPDF dither and round to the delivery word length. Use only on the final export."
+      "comment": "Add TPDF dither and round to the delivery word length. Use only on the final export.",
+      "paramIndex": 8
     },
     {
-      "symbol": "noise_shaping", "name": "Noise shaping", "default": 0, "minimum": 0, "maximum": 1, "toggled": true,
-      "paramIndex": 9, "displayPriority": 10,
-      "comment": "Move the dither noise towards high frequencies, where it is harder to hear."
+      "symbol": "noise_shaping",
+      "name": "Noise shaping",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "toggled": true,
+      "displayPriority": 10,
+      "comment": "Move the dither noise towards high frequencies, where it is harder to hear.",
+      "paramIndex": 9
     }
   ]
 }

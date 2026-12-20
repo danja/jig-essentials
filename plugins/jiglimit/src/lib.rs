@@ -17,72 +17,34 @@
 // Only lookahead changes the latency; jig_latency reports it and the
 // processor tells the host.
 //
-// ABI: jig:Abi1, plus jig_latency, jig_take_readings, jig_readings_ptr and
-// jig_readings_count. Indices match profile.json, jiglimit-processor.js and
-// ui/index.html (see tests/jiglimit.test.js).
+// Ports and readings come from plugin.js through src/params.rs;
+// export_plugin! makes the jig:Abi1 exports.
 
 #![cfg_attr(target_arch = "wasm32", no_std)]
 
 use jig_dsp::truepeak::LATENCY as DETECTOR_DELAY;
-use jig_dsp::{db_to_gain, Clipper, Dither, LookaheadGain, Loudness, Oversampler, Shape, Smoother, StateCell, TruePeak};
+mod params;
+use jig_dsp::{db_to_gain, Clipper, Dither, Io, Link, LookaheadGain, Loudness, Oversampler, Peak, Plugin, Shape, Smoother, TruePeak, SMOOTH_MS};
+use params::{param, reading, PORTS};
 
-#[cfg(target_arch = "wasm32")]
-#[panic_handler]
-fn panic(_: &core::panic::PanicInfo) -> ! {
-    core::arch::wasm32::unreachable()
-}
-
-const MAX_FRAMES: usize = 128;
 const CHANNELS: usize = 2;
 /// The longest lookahead in samples: 10 ms at 192 kHz fits.
 const LOOKAHEAD_CAP: usize = 2048;
 /// Audio delay ring: lookahead plus the detector, to the next power of two.
 const DELAY_CAP: usize = 4096;
-const SMOOTH_MS: f32 = 20.0;
 /// The clipper's delay at its longest, 4x with ADAA, in whole samples; every
 /// shorter setting is padded to this. A test holds it to the oversampler.
 const CLIP_WORST: usize = 37;
 /// Room for the padding, to a power of two.
 const PAD_CAP: usize = 64;
 
-pub mod param {
-    pub const DRIVE: u32 = 0;
-    pub const CEILING: u32 = 1;
-    pub const RELEASE: u32 = 2;
-    pub const LOOKAHEAD: u32 = 3;
-    pub const LINK: u32 = 4;
-    pub const CLIP_MODE: u32 = 5;
-    pub const CLIP_LEVEL: u32 = 6;
-    pub const OVERSAMPLING: u32 = 7;
-    pub const DITHER: u32 = 8;
-    pub const NOISE_SHAPING: u32 = 9;
-    pub const COUNT: usize = 10;
-}
-
-/// Defaults, in index order; profile.json declares the same.
-const DEFAULTS: [f32; param::COUNT] = [0.0, -1.0, 100.0, 2.0, 100.0, 0.0, 2.0, 1.0, 0.0, 0.0];
-
-/// Readings: gain as linear factors, levels as linear amplitude, loudness in
-/// LUFS (-inf before there is enough to measure).
-pub mod reading {
-    pub const GAIN_LEFT: usize = 0;
-    pub const GAIN_RIGHT: usize = 1;
-    pub const INPUT_PEAK: usize = 2;
-    pub const OUTPUT_TRUE_PEAK: usize = 3;
-    pub const MOMENTARY: usize = 4;
-    pub const SHORT_TERM: usize = 5;
-    pub const COUNT: usize = 6;
-}
-
-struct State {
-    input: [[f32; MAX_FRAMES]; CHANNELS],
-    output: [[f32; MAX_FRAMES]; CHANNELS],
+struct Limit {
     rate: f32,
     values: [f32; param::COUNT],
     drive: Smoother,
     ceiling: Smoother,
     clip_level: Smoother,
-    link: f32,
+    link: Link,
     clip_shape: Option<Shape>,
     pad: [[f32; PAD_CAP]; CHANNELS],
     pad_pos: usize,
@@ -98,67 +60,11 @@ struct State {
     output_detector: [TruePeak; CHANNELS],
     loudness: Loudness,
     min_gain: [f32; CHANNELS],
-    input_peak: f32,
-    output_peak: f32,
-    readings: [f32; reading::COUNT],
+    input_peak: Peak,
+    output_peak: Peak,
 }
 
-impl State {
-    fn new() -> Self {
-        Self {
-            input: [[0.0; MAX_FRAMES]; CHANNELS],
-            output: [[0.0; MAX_FRAMES]; CHANNELS],
-            rate: 48000.0,
-            values: DEFAULTS,
-            drive: Smoother::new(1.0),
-            ceiling: Smoother::new(1.0),
-            clip_level: Smoother::new(1.0),
-            link: 1.0,
-            clip_shape: None,
-            pad: [[0.0; PAD_CAP]; CHANNELS],
-            pad_pos: 0,
-            oversampler: [Oversampler::new(), Oversampler::new()],
-            clipper: [Clipper::new(), Clipper::new()],
-            detector: [TruePeak::new(), TruePeak::new()],
-            held: [0.0; CHANNELS],
-            limiter: [LookaheadGain::new(), LookaheadGain::new()],
-            delay: [[0.0; DELAY_CAP]; CHANNELS],
-            delay_pos: 0,
-            dither: [Dither::new(), Dither::new()],
-            output_detector: [TruePeak::new(), TruePeak::new()],
-            loudness: Loudness::new(),
-            min_gain: [1.0; CHANNELS],
-            input_peak: 0.0,
-            output_peak: 0.0,
-            readings: [0.0; reading::COUNT],
-        }
-    }
-
-    fn init(&mut self, sample_rate: f32) {
-        self.rate = if sample_rate > 0.0 { sample_rate } else { 48000.0 };
-        for s in [&mut self.drive, &mut self.ceiling, &mut self.clip_level] {
-            s.set_time(self.rate, SMOOTH_MS);
-        }
-        self.loudness.set_rate(self.rate as f64);
-        for l in self.limiter.iter_mut() {
-            l.set_len(1);
-        }
-        for i in 0..param::COUNT {
-            self.apply(i as u32, DEFAULTS[i]);
-        }
-        // Start where the defaults are, not gliding to them.
-        self.drive.reset(self.drive.target());
-        self.ceiling.reset(self.ceiling.target());
-        self.clip_level.reset(self.clip_level.target());
-    }
-
-    fn set_param(&mut self, index: u32, value: f32) {
-        if (index as usize) < param::COUNT && value.is_finite() {
-            self.values[index as usize] = value;
-            self.apply(index, value);
-        }
-    }
-
+impl Limit {
     fn apply(&mut self, index: u32, value: f32) {
         match index {
             param::DRIVE => self.drive.set_target(db_to_gain(value.clamp(0.0, 24.0))),
@@ -177,7 +83,7 @@ impl State {
                     }
                 }
             }
-            param::LINK => self.link = value.clamp(0.0, 100.0) / 100.0,
+            param::LINK => self.link.set(value),
             param::CLIP_MODE => {
                 let shape = match libm::roundf(value) as i32 {
                     1 => Some(Shape::Soft),
@@ -241,13 +147,54 @@ impl State {
         libm::round(os.latency() + 0.5 / os.factor() as f64) as usize
     }
 
+}
+
+// Safety: numbers, bools, Smoothers, and the blocks below. Option<Shape>,
+// Oversampler, TruePeak, Clipper and Dither are not valid as zeros (a zero
+// Option<Shape> is Some, the filters' taps and the dither's seed are not
+// zero), so init rebuilds them before anything runs.
+unsafe impl Plugin for Limit {
+    fn init(&mut self, rate: f32) {
+        self.rate = rate;
+        self.clip_shape = None;
+        self.oversampler = [Oversampler::new(), Oversampler::new()];
+        self.clipper = [Clipper::new(), Clipper::new()];
+        self.detector = [TruePeak::new(), TruePeak::new()];
+        self.output_detector = [TruePeak::new(), TruePeak::new()];
+        self.dither = [Dither::new(), Dither::new()];
+        self.min_gain = [1.0; CHANNELS];
+        for s in [&mut self.drive, &mut self.ceiling, &mut self.clip_level] {
+            s.set_time(rate, SMOOTH_MS);
+        }
+        self.loudness.set_rate(rate as f64);
+        for l in self.limiter.iter_mut() {
+            l.set_len(1);
+        }
+        for i in 0..param::COUNT {
+            self.values[i] = PORTS[i][0];
+            self.apply(i as u32, PORTS[i][0]);
+        }
+        // Start where the defaults are, not gliding to them.
+        self.drive.reset(self.drive.target());
+        self.ceiling.reset(self.ceiling.target());
+        self.clip_level.reset(self.clip_level.target());
+    }
+
+    fn set_param(&mut self, index: u32, value: f32) {
+        let i = index as usize;
+        if i < param::COUNT {
+            let value = value.clamp(PORTS[i][1], PORTS[i][2]);
+            self.values[i] = value;
+            self.apply(index, value);
+        }
+    }
+
     /// Samples from input to output.
     fn latency(&self) -> u32 {
         (CLIP_WORST + DETECTOR_DELAY + self.limiter[0].delay()) as u32
     }
 
-    fn process(&mut self, frames: usize) {
-        let frames = frames.min(MAX_FRAMES);
+    fn process(&mut self, io: &mut Io, frames: usize) {
         let audio_delay = self.limiter[0].delay() + DETECTOR_DELAY;
         let pad = CLIP_WORST - self.clip_latency();
         for n in 0..frames {
@@ -262,8 +209,8 @@ impl State {
             let mut need = [1.0f32; CHANNELS];
             let mut x = [0.0f32; CHANNELS];
             for c in 0..CHANNELS {
-                let input = self.input[c][n];
-                self.input_peak = self.input_peak.max(libm::fabsf(input));
+                let input = io.input[c][n];
+                self.input_peak.track(input);
                 // Pad the clipper's delay up to its worst case.
                 self.pad[c][self.pad_pos] = input * drive;
                 let mut v = self.pad[c][(self.pad_pos + PAD_CAP - pad) % PAD_CAP];
@@ -285,7 +232,7 @@ impl State {
             let pos = self.delay_pos;
             let read = (pos + DELAY_CAP - audio_delay) % DELAY_CAP;
             for c in 0..CHANNELS {
-                let blended = need[c] + (linked - need[c]) * self.link;
+                let blended = self.link.apply(need[c], linked);
                 let gain = self.limiter[c].process(blended);
                 self.min_gain[c] = self.min_gain[c].min(gain);
 
@@ -302,86 +249,24 @@ impl State {
             self.loudness.process(x[0], x[1]);
             for c in 0..CHANNELS {
                 let tp = self.output_detector[c].process(x[c]);
-                self.output_peak = self.output_peak.max(tp);
-                self.output[c][n] = self.dither[c].process(x[c]);
+                self.output_peak.track(tp);
+                io.output[c][n] = self.dither[c].process(x[c]);
             }
         }
     }
 
-    fn take_readings(&mut self) {
-        let r = &mut self.readings;
+    fn read(&mut self, r: &mut [f32]) {
         r[reading::GAIN_LEFT] = self.min_gain[0];
         r[reading::GAIN_RIGHT] = self.min_gain[1];
-        r[reading::INPUT_PEAK] = self.input_peak;
-        r[reading::OUTPUT_TRUE_PEAK] = self.output_peak;
+        r[reading::INPUT_PEAK] = self.input_peak.take();
+        r[reading::OUTPUT_TRUE_PEAK] = self.output_peak.take();
         r[reading::MOMENTARY] = self.loudness.momentary() as f32;
         r[reading::SHORT_TERM] = self.loudness.short_term() as f32;
         self.min_gain = [1.0; CHANNELS];
-        self.input_peak = 0.0;
-        self.output_peak = 0.0;
     }
 }
 
-static STATE: StateCell<State> = StateCell::new();
-
-fn state() -> &'static mut State {
-    // Built on first use, which is jig_init, before the processor reports
-    // ready: filter design happens here, never on the audio path.
-    // Safety: each exported function takes this once, on the module's only
-    // thread.
-    unsafe { STATE.get(State::new) }
-}
-
-#[no_mangle]
-pub extern "C" fn jig_init(sample_rate: f32) {
-    state().init(sample_rate);
-}
-
-#[no_mangle]
-pub extern "C" fn jig_max_frames() -> u32 {
-    MAX_FRAMES as u32
-}
-
-#[no_mangle]
-pub extern "C" fn jig_input_ptr(channel: u32) -> *mut f32 {
-    state().input[(channel as usize).min(CHANNELS - 1)].as_mut_ptr()
-}
-
-#[no_mangle]
-pub extern "C" fn jig_output_ptr(channel: u32) -> *mut f32 {
-    state().output[(channel as usize).min(CHANNELS - 1)].as_mut_ptr()
-}
-
-#[no_mangle]
-pub extern "C" fn jig_set_param(index: u32, value: f32) {
-    state().set_param(index, value);
-}
-
-#[no_mangle]
-pub extern "C" fn jig_process(frames: u32) {
-    state().process(frames as usize);
-}
-
-/// Current latency in frames, for the processor to report when it changes.
-#[no_mangle]
-pub extern "C" fn jig_latency() -> u32 {
-    state().latency()
-}
-
-#[no_mangle]
-pub extern "C" fn jig_take_readings() {
-    state().take_readings();
-}
-
-#[no_mangle]
-pub extern "C" fn jig_readings_ptr() -> *const f32 {
-    state().readings.as_ptr()
-}
-
-#[no_mangle]
-pub extern "C" fn jig_readings_count() -> u32 {
-    reading::COUNT as u32
-}
+jig_dsp::export_plugin!(Limit);
 
 #[cfg(test)]
 mod tests;

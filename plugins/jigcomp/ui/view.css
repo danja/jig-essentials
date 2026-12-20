@@ -1,0 +1,15 @@
+/* plugins/jigcomp/ui/view.css: the band cards, after ui/common.css. */
+.bands { display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:12px; }
+.band { background:var(--well); border-radius:8px; padding:10px; min-width:0; }
+.band h2 { font-size:15px; margin:0 0 4px; color:var(--fg); }
+.range { color:var(--dim); font-size:14px; margin:0 0 6px; }
+.band svg { max-width:200px; margin:0 auto; }
+.axis { stroke:var(--grid); stroke-width:1; }
+.unity { stroke:var(--grid); stroke-dasharray:3 3; }
+.dot { fill:var(--fg); }
+.movement { height:10px; border-radius:5px; background:#232931; position:relative; overflow:hidden; margin:8px 0 4px; }
+.movement i { position:absolute; top:0; bottom:0; }
+.movement i.cut { right:50%; background:var(--cut); }
+.movement i.lift { left:50%; background:var(--lift); }
+.band dl { gap:2px 10px; font-size:14px; }
+.overall { margin-top:12px; }

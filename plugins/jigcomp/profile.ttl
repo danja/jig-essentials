@@ -32,7 +32,6 @@
     trn:format trn:Jig ;
     pu:licenceId "MIT" ;
 
-    jig:stateless true ;
     jig:audioInputs 2 ;
     jig:sidechainInput 1 ;
     jig:inputChannels 2 ;
@@ -40,6 +39,7 @@
     jig:outputChannels 2 ;
     jig:renderQuantum 128 ;
     jig:latencyFrames 0 ;
+    jig:stateless true ;
 
     jig:module <#module> ;
     jig:processor <#processor> ;
@@ -52,20 +52,20 @@
     jig:location <jigcomp.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-nFgHGKIKzLLENcbra1FTTMjUVvlC71PZhTMmcA/W0pB3r61H5GhtFIMlcA3xDrvu" .
+    jig:integrity "sha384-MDDODSHGHRuoVNFHUH1PJu0JjMwI69gPOGrtXzWZgfGYuMU4nuef7vKK12b6Pi9F" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigcomp-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigcomp" ;
-    jig:integrity "sha384-+/SQRnLELB0Qshzfcuc+U9KTls1ES3CfEaXpIaXe2IYAlD9SB4usjb1yYno8KCsm" .
+    jig:integrity "sha384-jK6GQOleF3EdJu2Vre/0FKBg8Ksg++Ry7JFeZTFMO+Ayd8MORMi1hYl0RoR8AevY" .
 
 <#ui>
     a jig:UserInterface ;
     jig:location <ui/index.html> ;
     jig:mediaType "text/html" ;
-    jig:integrity "sha384-SOFSg+ZMZqkRZlN1TtXsYfBpCTxjZyE98Mc/WCA+MY3ZWIlrg8ObL3guep+cXpaU" .
+    jig:integrity "sha384-VfG0uCMgsBGbfR+MYYiFhxnPj6obzhJo7U+nUSYYk8hC6NAdTHk3O5nJJPplGgN4" .
 
 <#bands>
     a lv2:InputPort , lv2:ControlPort ;

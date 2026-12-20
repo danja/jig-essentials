@@ -6,9 +6,15 @@
   "developer": "http://danny.ayers.name",
   "version": "0.1.0",
   "registeredName": "jigmeter",
-  "roles": ["trn:AudioEffect"],
-  "accepts": ["trn:Audio"],
-  "produces": ["trn:Audio"],
+  "roles": [
+    "trn:AudioEffect"
+  ],
+  "accepts": [
+    "trn:Audio"
+  ],
+  "produces": [
+    "trn:Audio"
+  ],
   "cautions": [
     "The readings are drawn by the plugin's own editor. The generated panel shows only Reset and Target."
   ],
@@ -33,20 +39,43 @@
   "abi": "jig:Abi1",
   "ports": [
     {
-      "symbol": "reset", "name": "Reset", "default": 0, "minimum": 0, "maximum": 1, "toggled": true,
-      "paramIndex": 0, "displayPriority": 100,
-      "comment": "Flip either way to start measuring again: integrated loudness, range and the held maximums restart."
+      "symbol": "reset",
+      "name": "Reset",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "trigger": true,
+      "comment": "Press to start measuring again: integrated loudness, range and the held maximums restart.",
+      "paramIndex": 0,
+      "displayPriority": 100
     },
     {
-      "symbol": "target", "name": "Target", "default": 0, "minimum": 0, "maximum": 3,
-      "paramIndex": 1, "displayPriority": 90,
+      "symbol": "target",
+      "name": "Target",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 3,
       "scalePoints": [
-        { "label": "-14 LUFS (streaming)", "value": 0 },
-        { "label": "-16 LUFS (podcast)", "value": 1 },
-        { "label": "-23 LUFS (EBU R128)", "value": 2 },
-        { "label": "-24 LUFS (ATSC A/85)", "value": 3 }
+        {
+          "label": "-14 LUFS (streaming)",
+          "value": 0
+        },
+        {
+          "label": "-16 LUFS (podcast)",
+          "value": 1
+        },
+        {
+          "label": "-23 LUFS (EBU R128)",
+          "value": 2
+        },
+        {
+          "label": "-24 LUFS (ATSC A/85)",
+          "value": 3
+        }
       ],
-      "comment": "The integrated loudness you are aiming for. The editor shows how far the programme is from it."
+      "comment": "The integrated loudness you are aiming for. The editor shows how far the programme is from it.",
+      "paramIndex": 1,
+      "displayPriority": 99
     }
   ]
 }

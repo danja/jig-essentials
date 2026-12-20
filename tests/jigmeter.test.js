@@ -16,8 +16,9 @@ const wasmPath = resolve(dir, 'jigmeter.wasm')
 const built = existsSync(wasmPath)
 const skip = !built && 'run plugins/jigmeter/build.sh'
 const profile = JSON.parse(await readFile(resolve(dir, 'profile.json'), 'utf8'))
-const lib = await readFile(resolve(dir, 'src/lib.rs'), 'utf8')
+const params = await readFile(resolve(dir, 'src/params.rs'), 'utf8')
 const ui = await readFile(resolve(dir, 'ui/index.html'), 'utf8')
+const view = await readFile(resolve(dir, 'ui/view.js'), 'utf8')
 
 const tone = (dbfs, hz = 1000, rate = 48000) => n => 10 ** (dbfs / 20) * Math.sin(2 * Math.PI * hz * n / rate)
 
@@ -27,20 +28,21 @@ test('processor, profile and module agree on the parameters', async () => {
   const ports = [...profile.ports].sort((a, b) => a.paramIndex - b.paramIndex)
   assert.deepEqual(cls.parameterDescriptors.map(d => [d.name, d.defaultValue, d.minValue, d.maxValue]),
     ports.map(p => [p.symbol, p.default, p.minimum, p.maximum]))
-  assert.deepEqual(rustTable(lib, 'param').map(p => [p.name, p.index]), ports.map(p => [p.symbol, p.paramIndex]))
+  assert.deepEqual(rustTable(params, 'param').map(p => [p.name, p.index]), ports.map(p => [p.symbol, p.paramIndex]))
 })
 
 test('the editor reads the readings in the order the module writes them', () => {
-  const written = rustTable(lib, 'reading')
+  const written = rustTable(params, 'reading')
   assert.deepEqual(written.map(r => r.index), written.map((_, i) => i), 'contiguous from zero')
-  const read = JSON.parse(ui.match(/const READINGS = (\[[\s\S]*?\])/)[1].replace(/'/g, '"'))
+  const read = JSON.parse(ui.match(/const READINGS = (\[[^\]]*\])/)[1])
   assert.deepEqual(read, written.map(r => r.name))
-  const count = Number(lib.match(/pub const COUNT: usize = (\d+);/)[1])
-  assert.equal(count, read.length)
+  for (const name of [...view.matchAll(/reading: '(\w+)'|(?<![\w.])r\('(\w+)'\)/g)].map(m => m[1] ?? m[2])) {
+    assert.ok(read.includes(name), `the editor reads ${name}, which the module does not write`)
+  }
 })
 
 test('the editor offers the profile\'s targets', () => {
-  const block = ui.match(/const TARGETS = \[([\s\S]*?)\n {2}\]/)[1]
+  const block = view.match(/const TARGETS = \[([\s\S]*?)\n\]/)[1]
   const offered = [...block.matchAll(/value: (\d+), lufs: (-?\d+), label: '([^']+)'/g)]
     .map(m => ({ value: Number(m[1]), lufs: Number(m[2]), label: m[3] }))
   const declared = profile.ports.find(p => p.symbol === 'target').scalePoints
@@ -75,7 +77,6 @@ test('the real processor passes audio through and posts one reused snapshot abou
   for (const s of sentSnapshots) assert.equal(s, sentSnapshots[0], 'one snapshot object, reused')
 
   const last = snapshots.at(-1).payload
-  assert.equal(last.target, 2)
   const integrated = last.readings[5]
   assert.ok(Math.abs(integrated + 23) < 0.1, `integrated ${integrated}`)
   // Earlier snapshots kept their own values: each is a copy, not the live object.

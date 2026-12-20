@@ -58,6 +58,22 @@ impl Analogue {
 
     /// The matched digital section at `hz`.
     pub fn digital(&self, rate: f64, hz: f64) -> Biquad {
+        // Matching maps the poles exactly but fits the zeros only at three
+        // frequencies, so a section whose zeros are nearer the jw axis than
+        // its poles (a cut bell, a low shelf cut, a high shelf boost) is
+        // designed as its reciprocal and inverted. The fitted numerator is
+        // minimum phase, so the inverse is stable.
+        let full = self.n.iter().chain(self.d.iter()).all(|&c| c != 0.0);
+        if full && self.n[1] / self.n[2] < self.d[1] / self.d[2] {
+            let r = Analogue { n: self.d, d: self.n }.matched(rate, hz);
+            let mut out = Biquad::identity();
+            out.set(1.0 / r.b0, r.a1 / r.b0, r.a2 / r.b0, r.b1 / r.b0, r.b2 / r.b0);
+            return out;
+        }
+        self.matched(rate, hz)
+    }
+
+    fn matched(&self, rate: f64, hz: f64) -> Biquad {
         let w0 = 2.0 * PI * hz / rate;
         let mut out = Biquad::identity();
         let (a1, a2) = if self.d[2] == 0.0 {
@@ -94,6 +110,13 @@ impl Analogue {
             return out;
         }
         let here = (a[0] * phi[0] + a[1] * phi[1] + a[2] * phi[2]) * self.power(1.0);
+        if self.n[0] == 0.0 && self.n[1] == 0.0 {
+            // A high pass: both zeros at DC, level set at the centre. The
+            // general fit would put only one there and flatten the stopband.
+            let g = libm::sqrt(here) / (4.0 * phi1);
+            out.set(g, -2.0 * g, g, a1, a2);
+            return out;
+        }
         let b2 = if self.d[2] == 0.0 { 0.0 } else { (here - b0 * phi[0] - b1 * phi[1]) / phi[2] };
         let (r0, r1) = (libm::sqrt(b0), libm::sqrt(b1));
         let w = 0.5 * (r0 + r1);
@@ -149,18 +172,23 @@ mod tests {
 
     const RATE: f64 = 48000.0;
 
-    fn compare(kind: Kind, hz: f64, gain: f64, q: f64, order: usize, tolerance: f64) {
+    /// `tolerance` dB, plus `per_db` for every dB the analogue response is down.
+    fn compare(kind: Kind, hz: f64, gain: f64, q: f64, order: usize, tolerance: f64, per_db: f64) {
         let mut s = [Analogue::UNITY; MAX_SECTIONS];
         let n = sections(kind, gain, q, order, &mut s);
-        for f in [20.0, 60.0, 200.0, 1000.0, 3000.0, 8000.0, 12000.0, 16000.0, 20000.0] {
+        // A sixth-octave sweep: a sparse grid once hid a 6.6 dB error between
+        // its points.
+        let mut f = 20.0;
+        while f <= 20000.0 {
             let (mut digital, mut analogue) = (0.0, 0.0);
             for x in &s[..n] {
                 digital += 20.0 * x.digital(RATE, hz).magnitude(RATE, f).max(1.0e-9).log10();
                 analogue += 10.0 * x.power(f / hz).max(1.0e-18).log10();
             }
             if analogue > -50.0 {
-                assert!((digital - analogue).abs() < tolerance, "{kind:?} {hz} Hz {gain} dB q{q} o{order} at {f}: {digital} for {analogue}");
+                assert!((digital - analogue).abs() < tolerance - per_db * analogue.min(0.0), "{kind:?} {hz} Hz {gain} dB q{q} o{order} at {f}: {digital} for {analogue}");
             }
+            f *= 1.122_462;
         }
     }
 
@@ -168,18 +196,22 @@ mod tests {
     fn responses_follow_the_analogue_ones_to_20_khz() {
         for hz in [30.0, 300.0, 3000.0, 10000.0] {
             for gain in [-18.0, -3.0, 6.0, 18.0] {
+                // Matching at three frequencies leaves up to 0.9 dB near
+                // Nyquist for a wide 18 dB band at 10 kHz.
                 for q in [0.5, 1.0, 6.0] {
-                    compare(Kind::Bell, hz, gain, q, 2, 0.7);
+                    compare(Kind::Bell, hz, gain, q, 2, 1.0, 0.0);
                 }
-                compare(Kind::LowShelf, hz, gain, 0.707, 2, 0.7);
-                compare(Kind::HighShelf, hz, gain, 0.707, 2, 0.7);
+                compare(Kind::LowShelf, hz, gain, 0.707, 2, 1.0, 0.0);
+                compare(Kind::HighShelf, hz, gain, 0.707, 2, 1.0, 0.0);
             }
             for order in 1..=8 {
-                compare(Kind::LowCut, hz, 0.0, 0.707, order, 1.0);
-                compare(Kind::HighCut, hz, 0.0, 0.707, order, 2.0);
+                compare(Kind::LowCut, hz, 0.0, 0.707, order, 0.5, 0.0);
+                // Each section near Nyquist reads a little deeper than its
+                // analogue, and a steep cut stacks four of them.
+                compare(Kind::HighCut, hz, 0.0, 0.707, order, 1.0, 0.08);
             }
             // Its skirts, 35 dB down near Nyquist, are within 1.5 dB.
-            compare(Kind::BandPass, hz, 0.0, 1.0, 2, 1.5);
+            compare(Kind::BandPass, hz, 0.0, 1.0, 2, 1.5, 0.0);
         }
     }
 
@@ -204,3 +236,5 @@ mod tests {
         }
     }
 }
+
+

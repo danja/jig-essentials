@@ -1,120 +1,136 @@
 # jig-essentials
 
-jig-essentials is a collection of essential audio plugins in the Jig format. A Jig is a plugin
-conforming to it: a dereferenceable IRI whose profile is RDF, whose processing is usually
-WebAssembly, and whose user interface is either a generated panel or a skin. Everything runs
-in the browser. This repository holds plugin source and built artefacts; it is not a host.
-The reference host is Jiggy, in `~/github/jigdaw`.
+Essential audio plugins in the Jig format. A Jig is a plugin you load by its IRI. Its
+profile is RDF, its processing is WebAssembly built from Rust, and its interface is either
+the host's generated panel or a small editor page. Everything runs in the browser.
 
-The format is complete and normative. Read `~/github/jigdaw/README.agents.md` first, then
-`~/github/jigdaw/docs/for-plugin-authors.md`, then `~/github/jigdaw/docs/plugin-profiles.md`
-and section 3 of `~/github/jigdaw/docs/host-plugin-contract.md`. Where a guide and the
-contract disagree, the contract governs. Where the contract and `vocabs/jigdaw.ttl` disagree,
-the vocabulary is the defect.
+This repository holds plugin source and built files. It is not a host. The reference host,
+the format specification and the validation tools are in `~/github/jigdaw`.
 
-`docs/plugins.md` in this repository is the backlog of plugins to build. Each heading there
-is one plugin.
+## Start here
 
-## What a plugin is here
+| To | Read |
+|---|---|
+| Build or change a plugin | `docs/building-plugins.md`, step by step |
+| See what a plugin should be | `plugins/<name>/design.md` |
+| Find what is built and what is next | `docs/plugins.md` (the backlog, and its Status table) |
+| Find a DSP block or shared stage | `docs/common-dsp.md` |
+| Write an editor | `docs/common-ui.md` |
+| Check the format itself | `~/github/jigdaw/docs/host-plugin-contract.md` |
 
-A plugin lives in its own directory under `plugins/<name>/`, mirroring the layout in
-`~/github/jigdaw/plugins/`. A typical directory contains:
+Where a guide and the contract disagree, the contract governs. Where the contract and
+`~/github/jigdaw/vocabs/jigdaw.ttl` disagree, the vocabulary is the defect.
 
-- `profile.ttl`: the RDF profile, generated, never hand-edited for digests.
-- `<name>-processor.js`: the AudioWorklet processor.
-- `<name>.cpp` or `<name>.rs`: the DSP source, when WebAssembly is used.
-- `<name>.wasm`: the built module.
-- `build.sh`: builds the module and regenerates `profile.ttl`.
-- `skin/`: optional SVG skin and its RDF bindings.
-- `ui/`: optional `jig:ui` page.
+## Rules you must always follow
 
-`plugins/index.json` is the generated catalogue entry for the collection, if one is published.
+1. **No git.** Do not run any `git` command unless the user explicitly approves it.
+2. **No secrets.** Never share an API key, and never commit anything that looks like one.
+3. **Look before you write.** Before creating a file, list its folder with `ls -a`. Edit
+   existing files; do not overwrite one you have not read.
+4. **Never edit generated files.** These are `profile.json`, `profile.ttl`, `src/params.rs`,
+   `<name>-processor.js` and `ui/index.html`. Change `plugin.js` or the Rust source, then
+   rebuild.
+5. **Never write a `jig:integrity` digest by hand.** The build writes `profile.ttl` with
+   `~/github/jigdaw/bin/write-profile.js`.
+6. **Build after every change** to a processor, module or profile. A command that exits 0
+   but produces nothing has failed.
+7. **Done means all three pass.** Run `npm run build`, `npm run validate` and `npm test`,
+   and see them pass. A plugin is not done until its profile validates and it renders sound
+   headless.
+8. **Log mistakes.** Add an entry at the top of `MISTAKES.md`: what happened, root cause,
+   prevention.
 
-## Non-negotiable real-time rules
+## Real-time rules for every processor
 
-These apply to every processor in this repository.
+Inside `process()`, and anything it calls:
 
-- Never allocate, touch the network or storage, log through an unbounded sink, or take an
-  unpredictable lock inside `process()`.
-- Never call `WebAssembly.Memory.grow()` from `process()`. It detaches every existing view on
-  that memory, so a held `Float32Array` becomes zero-length and the symptom is silence
-  rather than an exception.
+- Never allocate, touch the network or storage, log without a bound, or take an
+  unpredictable lock.
+- Never call `WebAssembly.Memory.grow()`. It detaches every view on the memory, and the
+  symptom is silence, not an error.
 - Preallocate every buffer before the processor reports ready. A processor that is not ready
-  outputs silence; it does not throw and it is not audible.
-- Anything that happens at a point in time is located by stream position, never by the index
-  within the current block and never by equality with a block boundary.
+  outputs silence.
+- Locate anything that happens at a moment by stream position. Never use the index within
+  the block, and never test for equality with a block boundary.
 - Treat plugin code as untrusted. Surface errors and isolate failures.
+
+## How the code is laid out
+
+```
+plugins/<name>/
+  design.md        the plan, and later the manual (written by hand)
+  plugin.js        what the plugin is: ports, readings, kind (written by hand)
+  src/lib.rs       the DSP, against the jig_dsp::Plugin trait (written by hand)
+  src/tests.rs     its Rust tests (written by hand)
+  ui/view.js       an editor, only if a panel cannot do the job (written by hand)
+  Cargo.toml, build.sh                       made once by bin/new-plugin.sh
+  profile.json, profile.ttl, src/params.rs,
+  <name>-processor.js, ui/index.html, <name>.wasm   generated by the build
+crates/jig-dsp/    the shared DSP: blocks, stages, the Plugin trait, test helpers
+bin/               generate.js, build-plugin.sh, new-plugin.sh, stages.js
+ui/                common.js and common.css, the shared editor runtime
+tests/             Node tests: one per plugin, plus checks across all of them
+```
+
+A folder holding only `design.md` is a planned plugin. Start its code with
+`bash bin/new-plugin.sh <name> <Label> "<description>"`.
+
+## Conventions
+
+- **Rust** for DSP, compiled to `wasm32-unknown-unknown`. Plugin state starts as zeroed
+  memory, so every field must be valid as zeros and `init` rebuilds anything that is not.
+- **JavaScript** is ES modules. Node 20 or later, with npm. Run every script from the
+  repository root.
+- **Every source file opens with its path** as a comment, e.g. `// plugins/jigeq/src/lib.rs`.
+- **Comments say why**, where it is not obvious, or explain an unusual API. Do not narrate
+  what the code does.
+- **Name each parameter once**, in `plugin.js`. The build carries it into the profile, the
+  processor and `src/params.rs`; in Rust use `param::NAME`, never a number.
+- **The shared ports** `output`, `mix`, `stereo_mode` and `link` come from `bin/stages.js`.
+- **Leave out a control nobody can use**; do not show it disabled.
+- **Offer oversampling** for anything that can alias (see `docs/plugins.md`).
+- **Report latency**, and offer a zero-latency mode where the algorithm allows one.
+- **Prefer deterministic offline tests**: seeded noise, direct calls into the module, no
+  audio device.
+- **Accessibility**: any editor meets WCAG 2.2 at AA, with full keyboard use and a text
+  value for every meter.
+- **File size**: past about 400 lines, a file is worth a look; past about 600, split it along
+  a seam that already exists.
 
 ## RDF conventions
 
-- One namespace of our own is not minted here. Jig terms are `http://purl.org/stuff/jigdaw/`,
-  prefix `jig:`. Musical semantics are `trn:`, parameters are `lv2:` and `units:`, provenance
-  is `prov:`. Reuse before inventing; a term general enough to belong to `trn:` is proposed
-  upstream to the transmission repository rather than forked into `jig:`.
-- No blank nodes for anything addressable. Skolemise as a fragment of the containing
-  document's IRI.
-- Model topology as explicit named arcs with named ports. Do not encode it as `rdf:List`.
-- `profile.ttl` is generated by the build. Never write a `jig:integrity` digest by hand.
-  Generate it with `bin/write-profile.js` from `~/github/jigdaw`, or every rebuild silently
-  breaks the plugin.
-- A profile with no `jig:module` is valid with a warning, which is correct for a plugin whose
-  processing is plain JavaScript.
+- Mint no namespace of our own. Jig terms are `http://purl.org/stuff/jigdaw/` (`jig:`).
+  Musical semantics are `trn:`, parameters `lv2:` and `units:`, provenance `prov:`. Reuse
+  before inventing. A term general enough for `trn:` is proposed upstream to
+  `~/github/transmission`, not forked into `jig:`.
+- No blank nodes for anything addressable: use a fragment of the containing document's IRI.
+- Model topology as named arcs with named ports, never `rdf:List`.
+- A profile with no `jig:module` is valid with a warning, which is right for a plugin in
+  plain JavaScript.
 
-## Repository conventions
-
-- ES modules throughout. Node 20 or later. npm. Scripts run from the repository root.
-- Every source file opens with a path comment, as `// plugins/boost/boost-processor.js`.
-- Comments describe intent where it is not obvious, or an unusual API. Not effects.
-- Prefer deterministic offline audio tests over device-based ones. An `OfflineAudioContext`
-  render is reproducible; a live context is not.
-- A source file past about 400 lines is worth a look and past about 600 usually wants
-  splitting, along a seam that already exists rather than by line count.
-
-## Plugin authoring conventions
-
-- Copy a plugin from `~/github/jigdaw/plugins/` that is close to yours. `boost` is the
-  smallest in C++; `tremolo` has no WebAssembly.
-- Name every parameter three times and consistently: in the profile, in the processor, and in
-  the module. `tests/host/*.test.js` in the host binds them.
-- A plugin that may cause aliasing artefacts should support optional oversampling, as noted
-  in `docs/plugins.md`.
-- A control nobody can use is left out, not shown disabled.
-- Follow WCAG 2.2 at AA for any `jig:ui` or skin. A plugin author who ships no `jig:skin`
-  gets the host's generated panel.
-
-## Validating
-
-Use the tools in `~/github/jigdaw`:
+## Commands
 
 ```sh
-cd ~/github/jigdaw
-npm run validate -- /path/to/profile.ttl   # SHACL shapes, exits non-zero on violation
-npm run check-plugin -- <IRI>             # renders it headless: does it make sound
+npm run build                        # build every plugin
+bash plugins/<name>/build.sh         # build one
+npm run validate                     # SHACL, real-time check, headless render, every plugin
+npm test                             # cargo test --workspace, then node --test tests/
+cargo test -p <name>                 # one plugin's Rust tests
 ```
 
-Syntax check with raptor where available:
+To check one profile by hand:
 
 ```sh
-rapper -i turtle -c profile.ttl
+cd ~/github/jigdaw && npm run validate -- /path/to/profile.ttl
+rapper -i turtle -c profile.ttl      # syntax only, where raptor is installed
 ```
-
-A plugin is not done until its profile validates and it renders sound in a headless check.
-
-## Working rules
-
-- API keys are sacred. They must not be shared, and nor may anything that merely looks like
-  one be committed.
-- Do not run any `git` operations unless the user explicitly approves them.
-- Before creating a file, list the directory it is going into.
-- Run the build after any change to a processor, module or profile. A command that exits 0
-  having produced nothing is a failure.
-- Log mistakes in `MISTAKES.md`, newest first: what happened, root cause, prevention, if
-  this repository grows one.
 
 ## Related repositories
 
-- `~/github/jigdaw`: the format, the specification, the reference host, the validation tools,
-  and 39 worked plugins to copy from.
-- `~/github/transmission`: the `trn:` vocabulary and the discovered/curated split.
-- `~/github/plugin-universe`: a large catalogue of plugins under CC0, with a public SPARQL
-  endpoint. JigDAW extends its profile format rather than competing with it.
+- `~/github/jigdaw`: the format, the reference host (Jiggy), the validation tools, and worked
+  plugins to copy from.
+- `~/github/downspout/plugins`: reference DSP for most plugins here. Ports are rewritten
+  against the Jig contract, not wrapped.
+- `~/github/transmission`: the `trn:` vocabulary.
+- `~/github/plugin-universe`: a CC0 catalogue of plugins with a public SPARQL endpoint. Jig
+  extends its profile format.

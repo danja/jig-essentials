@@ -51,14 +51,14 @@
     jig:location <jigutil.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-HO3C+v1jXi/p2/k8Bl3a2xQU1O5DkrzgBvVuV6UoFpkNAWpzLejjF8o/jDDsgRMK" .
+    jig:integrity "sha384-i+2YT1IQT2IpCMXe8PRf9UoaVCgHk/6dt+jamaANuwKQcWoqIYMXNcur2Qoy7Az3" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigutil-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigutil" ;
-    jig:integrity "sha384-80M6kWv62ftU05tzypWzf7uMO3Ryv34d8UDgfvNikzT9fVdjzNL7bZvoPt0Q5DBr" .
+    jig:integrity "sha384-066atBRz/MgTu04aza7le6RlmeCbrpJsqDY/B7Otd2c63zxjvwXSrbbgCfZOYA/A" .
 
 <#gain>
     a lv2:InputPort , lv2:ControlPort ;
@@ -75,14 +75,15 @@
     lv2:default 0 ; lv2:minimum -1 ; lv2:maximum 1 ;
     jig:paramIndex 1 ;
     rdfs:comment "Moves the sound left (negative) or right (positive), following the chosen pan law." ;
-    pprops:displayPriority 90 .
+    pprops:displayPriority 99 .
 
 <#pan_law>
     a lv2:InputPort , lv2:ControlPort ;
-    lv2:symbol "pan_law" ; lv2:name "Pan Law" ;
+    lv2:symbol "pan_law" ; lv2:name "Pan law" ;
     lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 2 ;
     jig:paramIndex 2 ;
     rdfs:comment "How loud each side is at the centre. Balance keeps the centre unchanged and only turns down the far side." ;
+    pprops:displayPriority 98 ;
     lv2:portProperty lv2:enumeration ;
     lv2:scalePoint
         <#pan_law-0> ,
@@ -101,23 +102,25 @@
     lv2:default 100 ; lv2:minimum 0 ; lv2:maximum 200 ;
     jig:paramIndex 3 ;
     rdfs:comment "Stereo width: 0% is mono, 100% unchanged, 200% exaggerates the difference between the sides." ;
-    pprops:displayPriority 80 ;
+    pprops:displayPriority 97 ;
     units:unit units:pc .
 
 <#invert_left>
     a lv2:InputPort , lv2:ControlPort ;
-    lv2:symbol "invert_left" ; lv2:name "Invert Left" ;
+    lv2:symbol "invert_left" ; lv2:name "Invert left" ;
     lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
     jig:paramIndex 4 ;
     rdfs:comment "Flips the polarity of the left input, to fix a reversed cable or a mic facing the other way." ;
+    pprops:displayPriority 96 ;
     lv2:portProperty lv2:toggled .
 
 <#invert_right>
     a lv2:InputPort , lv2:ControlPort ;
-    lv2:symbol "invert_right" ; lv2:name "Invert Right" ;
+    lv2:symbol "invert_right" ; lv2:name "Invert right" ;
     lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
     jig:paramIndex 5 ;
     rdfs:comment "Flips the polarity of the right input." ;
+    pprops:displayPriority 95 ;
     lv2:portProperty lv2:toggled .
 
 <#swap>
@@ -126,14 +129,16 @@
     lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
     jig:paramIndex 6 ;
     rdfs:comment "Exchanges the left and right channels." ;
+    pprops:displayPriority 94 ;
     lv2:portProperty lv2:toggled .
 
 <#dc_filter>
     a lv2:InputPort , lv2:ControlPort ;
-    lv2:symbol "dc_filter" ; lv2:name "DC Filter" ;
+    lv2:symbol "dc_filter" ; lv2:name "DC filter" ;
     lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
     jig:paramIndex 7 ;
     rdfs:comment "Removes a constant offset below 5 Hz that wastes headroom and clicks at edits." ;
+    pprops:displayPriority 93 ;
     lv2:portProperty lv2:toggled .
 
 <#delay>
@@ -142,4 +147,5 @@
     lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 50 ;
     jig:paramIndex 8 ;
     rdfs:comment "Holds both channels back, to line this track up with another. Changes crossfade rather than jump." ;
+    pprops:displayPriority 92 ;
     units:unit units:ms .

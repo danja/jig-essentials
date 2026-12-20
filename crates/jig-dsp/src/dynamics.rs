@@ -32,6 +32,12 @@ pub const MAX_CUT_DB: f32 = -80.0;
 /// Detector levels are floored here, so silence is a number.
 pub const FLOOR_DB: f32 = -120.0;
 
+/// A detector level in dB: the magnitude of `x`, floored at FLOOR_DB.
+#[inline]
+pub fn level_db(x: f32) -> f32 {
+    20.0 * libm::log10f(libm::fabsf(x).max(1.0e-6))
+}
+
 impl GainComputer {
     pub const fn unity() -> Self {
         Self { threshold: 0.0, ratio: 1.0, knee: 0.0, lower_threshold: FLOOR_DB, lower_ratio: 1.0, lower: Lower::Off }
@@ -212,7 +218,7 @@ mod tests {
         let (mut low, mut high) = (f32::MAX, f32::MIN);
         for n in 0..48000 {
             let x = libm::sinf(2.0 * core::f32::consts::PI * 40.0 * n as f32 / 48000.0);
-            let level = 20.0 * libm::log10f(libm::fabsf(x).max(1.0e-6));
+            let level = level_db(x);
             let g = s.process(c.gain_parts(level));
             if n > 24000 {
                 low = low.min(g);
@@ -234,7 +240,7 @@ mod tests {
         let (mut low, mut high) = (f32::MAX, f32::MIN);
         for n in 0..48000 {
             let x = 0.01 * libm::sinf(2.0 * core::f32::consts::PI * 100.0 * n as f32 / 48000.0);
-            let level = 20.0 * libm::log10f(libm::fabsf(x).max(1.0e-6));
+            let level = level_db(x);
             let g = s.process(c.gain_parts(level));
             if n > 24000 {
                 low = low.min(g);

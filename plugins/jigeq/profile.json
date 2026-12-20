@@ -87,6 +87,7 @@
       "minimum": -24,
       "maximum": 24,
       "unit": "db",
+      "comment": "Gain after everything else.",
       "paramIndex": 2,
       "displayPriority": 98
     },

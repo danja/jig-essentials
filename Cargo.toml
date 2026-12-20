@@ -3,9 +3,20 @@
 # One workspace for the shared DSP crate and every Rust plugin, so they share a
 # lockfile and a target directory. Each plugin's build.sh copies its module out
 # of target/ into its own directory.
+#
+# Members are listed, not globbed: a plugin folder holds only its design.md
+# until its code starts, and cargo refuses a member with no Cargo.toml.
+# bin/new-plugin.sh adds the line.
 [workspace]
 resolver = "2"
-members = ["crates/jig-dsp", "plugins/*"]
+members = [
+  "crates/jig-dsp",
+  "plugins/jigcomp",
+  "plugins/jigeq",
+  "plugins/jiglimit",
+  "plugins/jigmeter",
+  "plugins/jigutil",
+]
 
 [workspace.package]
 edition = "2021"

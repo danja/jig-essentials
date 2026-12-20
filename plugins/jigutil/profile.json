@@ -6,9 +6,15 @@
   "developer": "http://danny.ayers.name",
   "version": "0.1.0",
   "registeredName": "jigutil",
-  "roles": ["trn:AudioEffect"],
-  "accepts": ["trn:Audio"],
-  "produces": ["trn:Audio"],
+  "roles": [
+    "trn:AudioEffect"
+  ],
+  "accepts": [
+    "trn:Audio"
+  ],
+  "produces": [
+    "trn:Audio"
+  ],
   "cautions": [
     "Delay is a deliberate offset for aligning sources, not latency: the host does not compensate it."
   ],
@@ -32,54 +38,115 @@
   "abi": "jig:Abi1",
   "ports": [
     {
-      "symbol": "gain", "name": "Gain", "default": 0, "minimum": -48, "maximum": 24, "unit": "db",
-      "paramIndex": 0, "displayPriority": 100,
-      "comment": "Level change in decibels, applied smoothly. 0 dB leaves the signal exactly as it was."
+      "symbol": "gain",
+      "name": "Gain",
+      "default": 0,
+      "minimum": -48,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "Level change in decibels, applied smoothly. 0 dB leaves the signal exactly as it was.",
+      "paramIndex": 0,
+      "displayPriority": 100
     },
     {
-      "symbol": "pan", "name": "Pan", "default": 0, "minimum": -1, "maximum": 1,
-      "paramIndex": 1, "displayPriority": 90,
-      "comment": "Moves the sound left (negative) or right (positive), following the chosen pan law."
+      "symbol": "pan",
+      "name": "Pan",
+      "default": 0,
+      "minimum": -1,
+      "maximum": 1,
+      "comment": "Moves the sound left (negative) or right (positive), following the chosen pan law.",
+      "paramIndex": 1,
+      "displayPriority": 99
     },
     {
-      "symbol": "pan_law", "name": "Pan Law", "default": 0, "minimum": 0, "maximum": 2,
-      "paramIndex": 2,
+      "symbol": "pan_law",
+      "name": "Pan law",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 2,
       "scalePoints": [
-        { "label": "Balance (0 dB centre)", "value": 0 },
-        { "label": "Constant power (-3 dB centre)", "value": 1 },
-        { "label": "Linear (-6 dB centre)", "value": 2 }
+        {
+          "label": "Balance (0 dB centre)",
+          "value": 0
+        },
+        {
+          "label": "Constant power (-3 dB centre)",
+          "value": 1
+        },
+        {
+          "label": "Linear (-6 dB centre)",
+          "value": 2
+        }
       ],
-      "comment": "How loud each side is at the centre. Balance keeps the centre unchanged and only turns down the far side."
+      "comment": "How loud each side is at the centre. Balance keeps the centre unchanged and only turns down the far side.",
+      "paramIndex": 2,
+      "displayPriority": 98
     },
     {
-      "symbol": "width", "name": "Width", "default": 100, "minimum": 0, "maximum": 200, "unit": "pc",
-      "paramIndex": 3, "displayPriority": 80,
-      "comment": "Stereo width: 0% is mono, 100% unchanged, 200% exaggerates the difference between the sides."
+      "symbol": "width",
+      "name": "Width",
+      "default": 100,
+      "minimum": 0,
+      "maximum": 200,
+      "unit": "pc",
+      "comment": "Stereo width: 0% is mono, 100% unchanged, 200% exaggerates the difference between the sides.",
+      "paramIndex": 3,
+      "displayPriority": 97
     },
     {
-      "symbol": "invert_left", "name": "Invert Left", "default": 0, "minimum": 0, "maximum": 1, "toggled": true,
+      "symbol": "invert_left",
+      "name": "Invert left",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "toggled": true,
+      "comment": "Flips the polarity of the left input, to fix a reversed cable or a mic facing the other way.",
       "paramIndex": 4,
-      "comment": "Flips the polarity of the left input, to fix a reversed cable or a mic facing the other way."
+      "displayPriority": 96
     },
     {
-      "symbol": "invert_right", "name": "Invert Right", "default": 0, "minimum": 0, "maximum": 1, "toggled": true,
+      "symbol": "invert_right",
+      "name": "Invert right",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "toggled": true,
+      "comment": "Flips the polarity of the right input.",
       "paramIndex": 5,
-      "comment": "Flips the polarity of the right input."
+      "displayPriority": 95
     },
     {
-      "symbol": "swap", "name": "Swap", "default": 0, "minimum": 0, "maximum": 1, "toggled": true,
+      "symbol": "swap",
+      "name": "Swap",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "toggled": true,
+      "comment": "Exchanges the left and right channels.",
       "paramIndex": 6,
-      "comment": "Exchanges the left and right channels."
+      "displayPriority": 94
     },
     {
-      "symbol": "dc_filter", "name": "DC Filter", "default": 0, "minimum": 0, "maximum": 1, "toggled": true,
+      "symbol": "dc_filter",
+      "name": "DC filter",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "toggled": true,
+      "comment": "Removes a constant offset below 5 Hz that wastes headroom and clicks at edits.",
       "paramIndex": 7,
-      "comment": "Removes a constant offset below 5 Hz that wastes headroom and clicks at edits."
+      "displayPriority": 93
     },
     {
-      "symbol": "delay", "name": "Delay", "default": 0, "minimum": 0, "maximum": 50, "unit": "ms",
+      "symbol": "delay",
+      "name": "Delay",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 50,
+      "unit": "ms",
+      "comment": "Holds both channels back, to line this track up with another. Changes crossfade rather than jump.",
       "paramIndex": 8,
-      "comment": "Holds both channels back, to line this track up with another. Changes crossfade rather than jump."
+      "displayPriority": 92
     }
   ]
 }

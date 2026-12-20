@@ -18,11 +18,10 @@ use jig_dsp::convolve::Convolver;
 use jig_dsp::eq::{sections, Analogue, Kind, MAX_SECTIONS};
 use jig_dsp::fft::Fft;
 use jig_dsp::spectrum::Spectrum;
-use jig_dsp::{db_to_gain, Biquad, Io, Plugin, Smoother, BLOCK};
+use jig_dsp::{level_db, Biquad, Io, Key, Output, Plugin, StereoFrame, BLOCK, CHUNK, SMOOTH_MS};
 use params::{param, reading, PORTS};
 
 const BANDS: usize = 8;
-const CHUNK: usize = 32;
 const FIRST: usize = param::B1_ON as usize;
 const STRIDE: usize = (param::B2_ON - param::B1_ON) as usize;
 const KERNEL: usize = 4096;
@@ -87,10 +86,10 @@ struct Eq {
     rate: f32,
     values: [f32; param::COUNT],
     bands: [Band; BANDS],
-    output: Smoother,
+    output: Output,
     linear: bool,
-    mid_side: bool,
-    keyed: bool,
+    frame: StereoFrame,
+    key: Key,
     glide: f32,
     attack: f32,
     release: f32,
@@ -261,9 +260,8 @@ unsafe impl Plugin for Eq {
         for i in 0..param::COUNT {
             self.values[i] = PORTS[i][0];
         }
-        self.glide = 1.0 - libm::expf(-(CHUNK as f32) / (0.02 * rate));
-        self.output = Smoother::new(1.0);
-        self.output.set_time(rate, 20.0);
+        self.glide = 1.0 - libm::expf(-(CHUNK as f32) / (SMOOTH_MS * 0.001 * rate));
+        self.output.init(rate, PORTS[param::OUTPUT as usize][0]);
         self.set_param(param::ATTACK, PORTS[param::ATTACK as usize][0]);
         self.set_param(param::RELEASE, PORTS[param::RELEASE as usize][0]);
         for i in 0..BANDS {
@@ -296,8 +294,10 @@ unsafe impl Plugin for Eq {
                 }
                 self.linear = linear;
             }
-            param::STEREO_MODE => self.mid_side = value >= 0.5,
-            param::OUTPUT => self.output.set_target(db_to_gain(value)),
+            param::STEREO_MODE => {
+                self.frame.set(value);
+            }
+            param::OUTPUT => self.output.set(value),
             param::ATTACK => self.attack = coefficient(value),
             param::RELEASE => self.release = coefficient(value),
             // Whole-numbered ports are read by truncation everywhere else.
@@ -315,7 +315,7 @@ unsafe impl Plugin for Eq {
     }
 
     fn set_key_connected(&mut self, connected: bool) {
-        self.keyed = connected;
+        self.key.set_connected(connected);
     }
 
     fn latency(&self) -> u32 {
@@ -332,22 +332,13 @@ unsafe impl Plugin for Eq {
             }
             let dynamic: [bool; BANDS] = core::array::from_fn(|i| self.is_dynamic(i));
             for n in start..end {
-                let mut x = [io.input[0][n] as f64, io.input[1][n] as f64];
-                if self.mid_side {
-                    x = [(x[0] + x[1]) * 0.5, (x[0] - x[1]) * 0.5];
-                }
+                let mut x = self.frame.encode([io.input[0][n] as f64, io.input[1][n] as f64]);
                 if self.linear {
                     for c in 0..2 {
                         x[c] = self.convolvers[c].process(&self.block_fft, x[c] as f32) as f64;
                     }
                 } else {
-                    let mut key = x;
-                    if self.keyed {
-                        key = [io.input[2][n] as f64, io.input[3][n] as f64];
-                        if self.mid_side {
-                            key = [(key[0] + key[1]) * 0.5, (key[0] - key[1]) * 0.5];
-                        }
-                    }
+                    let key = self.key.select(io, n, &self.frame, x);
                     for (i, b) in self.bands.iter_mut().enumerate() {
                         if dynamic[i] {
                             let mut level = 0.0f64;
@@ -376,9 +367,7 @@ unsafe impl Plugin for Eq {
                         }
                     }
                 }
-                if self.mid_side {
-                    x = [x[0] + x[1], x[0] - x[1]];
-                }
+                let x = self.frame.decode(x);
                 let gain = self.output.next();
                 for c in 0..2 {
                     io.output[c][n] = x[c] as f32 * gain;
@@ -390,7 +379,7 @@ unsafe impl Plugin for Eq {
                 let (range, threshold) = (self.values[base + at::DYNAMIC], self.values[base + at::THRESHOLD]);
                 let b = &mut self.bands[i];
                 if dynamic[i] {
-                    let over = 20.0 * libm::log10f(b.envelope.max(1.0e-6)) - threshold;
+                    let over = level_db(b.envelope) - threshold;
                     let moved = (0.5 * over).clamp(0.0, range.abs());
                     b.moved = if range < 0.0 { -moved } else { moved };
                 } else {

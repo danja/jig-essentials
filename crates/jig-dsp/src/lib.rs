@@ -11,7 +11,6 @@
 #![allow(clippy::needless_range_loop)]
 
 pub mod biquad;
-pub mod cell;
 pub mod convolve;
 pub mod crossover;
 pub mod dc;
@@ -29,15 +28,15 @@ pub mod shaper;
 pub mod plugin;
 pub mod smooth;
 pub mod spectrum;
+pub mod stage;
 pub mod truepeak;
 
 pub use biquad::Biquad;
-pub use cell::StateCell;
 pub use crossover::Crossover;
 pub use dc::DcBlocker;
 pub use delay::CrossfadeDelay;
 pub use dither::Dither;
-pub use dynamics::{GainComputer, GainSmoother, Lower};
+pub use dynamics::{level_db, GainComputer, GainSmoother, Lower};
 pub use gain::{db_to_gain, gain_to_db};
 pub use kweight::KWeighting;
 pub use lookahead::LookaheadGain;
@@ -45,5 +44,6 @@ pub use loudness::{lufs, Loudness};
 pub use oversample::Oversampler;
 pub use shaper::{Clipper, Shape};
 pub use plugin::{Io, Plugin, Transport, BLOCK};
-pub use smooth::Smoother;
+pub use smooth::{Smoother, CHUNK, SMOOTH_MS};
+pub use stage::{Key, Link, Mix, Output, Peak, StereoFrame};
 pub use truepeak::TruePeak;

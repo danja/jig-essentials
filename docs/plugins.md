@@ -4,6 +4,10 @@ A set of commonly needed DAW plugins in the Jig format. Each `###` heading below
 plugin; the heading name is its stable identifier and directory name (`plugins/<name>/`,
 lowercased).
 
+Every plugin not yet built has a folder holding only its `design.md`: the controls, signal
+flow, blocks, tests and open questions, written to become its manual. Build one by following
+`docs/building-plugins.md`.
+
 ## Principles
 
 - DSP is implemented in Rust compiled to WebAssembly. `cascade`, `drumkit` and `dynamix` in
@@ -31,6 +35,9 @@ Most plugins here need the same building blocks. Build them once, in a crate und
 - Fixed-capacity voice allocator for instruments.
 
 Nothing in the crate allocates after initialisation.
+
+`docs/common-dsp.md` maps these blocks, and the larger stages built from them, onto every
+plugin in this list.
 
 ## Cross-cutting requirements
 
@@ -65,6 +72,7 @@ The host's generated panel is the default. A `jig:ui` or `jig:skin` is shipped o
 control or display cannot be expressed as a panel: EQ curves, gain-reduction and level
 meters, spectra, waveform editors, pattern grids. All of these meet WCAG 2.2 AA, including
 keyboard operation of every graphic editor and a text alternative for every meter.
+`docs/common-ui.md` sets out the shared editor runtime, components, tokens and patterns.
 
 ### Tests
 
@@ -112,15 +120,19 @@ Taken as defaults on 2026-12-14; revisit any of them by editing this section.
 | JigUtil | Built. Profile validates, renders in `check-plugin`, 17 Rust and 4 Node tests. |
 | JigMeter | Built, without the goniometer. Sample and true peak, RMS, momentary, short-term and integrated loudness, loudness range, correlation, four targets, in a `jig:ui` editor. Integrated loudness meets EBU Tech 3341 cases 1 to 4 to 0.1 LU; range meets Tech 3342 cases 1 and 2 to 1 LU. The goniometer needs sample data streamed to the editor, which no snapshot carries yet. |
 | JigLimit | Built. Lookahead true-peak limiter (1 to 10 ms), soft or hard ADAA clipper at 1x, 2x or 4x, stereo link, TPDF dither with optional noise shaping for 16 and 24-bit, and a meters-only `jig:ui` (gain reduction, input, output true peak, momentary and short-term loudness). Holds noise driven 24 dB into a -6 dBTP ceiling to within 0.05 dB. Latency is padded to the clipper's worst case, so only Lookahead changes it: 140 frames at 48 kHz by default. Not yet: release shaping beyond a single time constant (no auto-release), and a gain-reduction history display. |
-| JigComp | Built. One to four bands on allpass-compensated LR4 crossovers that sum flat to 0.02 dB; per band threshold, ratio, knee, attack, release, makeup, and a lower stage that expands or compresses upwards; sidechain keying (split by its own crossover), stereo link, Mid/Side, and a mix whose dry path is the unprocessed band sum, so parallel compression stays in phase. A display-only `jig:ui` draws each band's transfer curve with its live level, and its gain. Ports are written once in `ports.js` and generated into the profile, the processor and the module. Not yet: lookahead, and a sidechain filter. |
+| JigEQ | Built. Eight bands (bell, shelves, cuts of 6 to 48 dB/oct, notch, band pass) of matched sections that follow the analogue curves to 20 kHz: bells and shelves within 1 dB, low cuts within 0.5 dB at any depth. Stereo, Left/Right or Mid/Side with per-band channel, a dynamic range per bell or shelf keyed from its own range of the input or the sidechain, and a linear-phase mode (2176 frames of latency, reported on change). A `jig:ui` editor draws the curve over a live spectrum, with draggable, keyboard-operable band handles; a Node test holds the drawn curve to what the module plays. Not yet: dynamic bands in linear phase, and an accurate linear-phase low cut below about 40 Hz (its 4096-tap kernel is too short). |
+| JigComp | Built. One to four bands on allpass-compensated LR4 crossovers that sum flat to 0.02 dB; per band threshold, ratio, knee, attack, release, makeup, and a lower stage that expands or compresses upwards; sidechain keying (split by its own crossover), stereo link, Mid/Side, and a mix whose dry path is the unprocessed band sum, so parallel compression stays in phase. A display-only `jig:ui` draws each band's transfer curve with its live level, and its gain. Ports are written once in `plugin.js` and generated into the profile, the processor, the module and the editor. Not yet: lookahead, and a sidechain filter. |
+| All others | Designed: `plugins/<name>/design.md`, with open questions decided provisionally (2026-12-20). Nothing built. |
 
 The shared crate `crates/jig-dsp/` has smoothing, gain conversion, DC blocking, a crossfading
 delay line, an f64 biquad, K-weighting (matching BS.1770-4's 48 kHz coefficients), a
 fixed-memory loudness meter, a 4x true-peak detector, 2x and 4x half-band oversampling, an
 ADAA clipper, a lookahead gain path, dither, RBJ biquad designs, an LR4 crossover of up to
 four bands, a compressor gain computer with a lower stage and a smooth decoupled gain
-smoother, and `StateCell` for a module's state. Still to write: the SVF, 8x oversampling,
-second-order ADAA and fold, FFT and overlap-add, and the voice allocator.
+smoother, matched analogue-response EQ sections (after Vicanek), a radix-2 FFT, uniformly
+partitioned FFT convolution with kernel crossfading, a display spectrum, and the `Plugin`
+trait with `export_plugin!`, which every module is written against. Still to write: the SVF, 8x oversampling, second-order ADAA and fold, and
+the voice allocator.
 
 `npm run validate` also runs JigDAW's `bin/check-realtime.js` on each processor.
 
@@ -423,8 +435,7 @@ models alongside.
 
 ## Generators/Composition Aids
 
-All generators are transport-synced, seeded so that a saved project replays identically, and
-steerable by the Conductor where JigDAW's generators already are.
+All generators are transport-synced, and seeded so that a saved project replays identically.
 
 ### JigBeatGen : MIDI Rhythm Generator
 
@@ -470,5 +481,9 @@ Useful, but not essential for a first release:
 - Granular delay: `~/github/downspout/plugins/grist`, `~/github/downspout/plugins/beards`.
 - Vocoder: `~/github/downspout/plugins/voxmod`, `~/github/downspout/plugins/sinevox`.
 - Looper: `~/github/downspout/plugins/loopdelay`.
+- Transient remover (clicks, mouth noise, harsh sticks), banded: the Cut and Boost modes of
+  `~/github/downspout/plugins/spliff`. JigTrans covers its Designer mode.
+- Euclidean and cellular-automaton rhythm generator: `~/github/downspout/plugins/polymeter`.
+  JigBeatGen covers styled patterns.
 - MIDI utilities (filter, transpose, velocity curve, channel split): JigDAW's `midifilter`
   already covers most of this.

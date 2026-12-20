@@ -11,3 +11,6 @@ crate-type = ["cdylib"]
 [dependencies]
 jig-dsp.workspace = true
 libm.workspace = true
+
+[dev-dependencies]
+jig-dsp = { workspace = true, features = ["testing"] }

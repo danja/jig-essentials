@@ -1,0 +1,86 @@
+# JigStereo: Stereo Enhancer
+
+> **Status: design (2026-12-20).** Nothing is built yet. Everything above "Building notes"
+> becomes the manual when it is. "Building notes" is for whoever builds it.
+
+## What it is for
+
+Shapes the stereo image of a track or mix. It can widen or narrow it, make the bass mono so
+it translates to clubs and phones, balance and rotate it, and give a mono source width it
+never had. A correlation meter warns when the result will lose too much in mono.
+
+## Quick start
+
+1. Set **Bass mono** to 120 Hz on a mix, so everything below it is mono.
+2. Raise **Width** to widen, and watch the correlation meter. Below 0 means parts will
+   cancel in mono.
+3. For a mono source (a single vocal, a mono synth), raise **Spread** to give it width that
+   still sums to the original in mono.
+4. Use **Rotation** to move the whole image left or right without narrowing it.
+
+## Controls
+
+| Control | Symbol | Range | Default | What it does |
+|---|---|---|---|---|
+| Width | `width` | 0 to 200% | 100% | Side level: 0% is mono, 100% unchanged |
+| Bass mono | `bass_mono` | Off, 40 to 300 Hz | Off | Everything below is made mono |
+| Balance | `balance` | −100 to +100% | 0% | |
+| Rotation | `rotation` | −45° to +45° | 0° | Turns the image without changing its width |
+| Spread | `spread` | 0 to 100% | 0% | Decorrelates a mono source with allpass filters, keeping its mono sum |
+| Spread mode | `spread_mode` | Allpass, Haas | Allpass | Haas delays one side (up to 20 ms). It is wider but not mono-safe |
+| Output | `output` | −24 to +24 dB | 0 dB | Shared Output stage |
+
+## Inputs, outputs and latency
+
+- Stereo in, stereo out. No latency: the crossovers are allpass-compensated, so they need no
+  alignment.
+
+## How it works
+
+```
+in L/R → spread (allpass pair or Haas) → M/S → width → bass mono (LR4 split of the side)
+       → rotation → balance → output → out L/R
+```
+
+## Editor
+
+A correlation meter and a balance meter, each with a text value. A goniometer comes later,
+when the format can stream audio to an editor.
+
+---
+
+## Building notes
+
+### Blocks and stages
+
+| Need | Where | Status |
+|---|---|---|
+| Stereo frame (M/S) | `stage::StereoFrame` | exists |
+| 2x2 matrix (width, balance, rotation) | JigUtil's matrix, moved into the crate as `stereo` | to move (common-dsp section 5.2) |
+| LR4 crossover (bass mono) | `crossover` | exists |
+| Allpass chains (decorrelation) | `allpass` | to write |
+| Fractional delay (Haas) | `delay` | to write |
+| Correlation | `correlation` | to write (inline in JigMeter) |
+| Output | `stage::Output` | exists |
+
+### Tests and specifications
+
+- Defaults are bit-transparent.
+- Width 0% gives L = R exactly.
+- Bass mono at 120 Hz: the side signal is down 30 dB or more at 60 Hz and within 0.5 dB at
+  1 kHz.
+- Spread (Allpass) on a mono input: the mono sum of the output equals the input within
+  0.1 dB across 20 Hz to 20 kHz.
+- Rotation +45° moves a centred source fully into one channel.
+- The correlation reading is +1 for a mono input and −1 for an inverted pair.
+
+### Reference
+
+- `~/github/downspout/plugins/splay`, for rotation and the correlation meter.
+- `~/github/downspout/plugins/spense`, for allpass dispersion.
+
+### Decisions (provisional, 2026-12-20)
+
+Best guesses, to revisit. Each was an open question.
+
+- The first version has a correlation meter and a left/right balance meter, both from readings. The goniometer waits for a way to stream audio to an editor, which is a format decision for `~/github/jigdaw` and shared with JigMeter.

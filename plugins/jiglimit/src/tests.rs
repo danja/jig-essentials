@@ -1,33 +1,21 @@
 // plugins/jiglimit/src/tests.rs
 
 use super::*;
+use jig_dsp::plugin::testing::instance;
+use jig_dsp::plugin::Instance;
 
 const RATE: f32 = 48000.0;
 
-fn fresh() -> Box<State> {
-    let mut s = Box::new(State::new());
-    s.init(RATE);
-    s
+fn fresh() -> Box<Instance<Limit>> {
+    instance::<Limit>()
 }
 
-/// Run `seconds` of a stereo signal through, returning both output channels.
-fn run(s: &mut State, frames: usize, f: impl Fn(usize) -> (f32, f32)) -> [Vec<f32>; 2] {
-    let mut out = [Vec::with_capacity(frames), Vec::with_capacity(frames)];
-    let mut n = 0;
-    while n < frames {
-        let block = MAX_FRAMES.min(frames - n);
-        for k in 0..block {
-            let (l, r) = f(n + k);
-            s.input[0][k] = l;
-            s.input[1][k] = r;
-        }
-        s.process(block);
-        for c in 0..CHANNELS {
-            out[c].extend_from_slice(&s.output[c][..block]);
-        }
-        n += block;
-    }
-    out
+/// Run `frames` of a stereo signal through, returning both output channels.
+fn run(s: &mut Instance<Limit>, frames: usize, f: impl Fn(usize) -> (f32, f32)) -> [Vec<f32>; 2] {
+    s.run(frames, |n| {
+        let (l, r) = f(n);
+        [l, r, 0.0, 0.0]
+    })
 }
 
 fn noise(seed: u32) -> impl Fn(usize) -> f32 {
@@ -62,8 +50,8 @@ fn true_peak_db(y: &[f32], from: usize) -> f32 {
 #[test]
 fn below_the_ceiling_it_is_a_pure_delay_of_the_reported_latency() {
     let mut s = fresh();
-    s.set_param(param::CEILING, 0.0);
-    let latency = s.latency() as usize;
+    s.set(param::CEILING, 0.0);
+    let latency = s.plugin.latency() as usize;
     assert_eq!(latency, (0.002 * RATE) as usize - 1 + DETECTOR_DELAY + CLIP_WORST);
     let tone = sine(0.5, 440.0);
     let out = run(&mut s, 4800, |n| (tone(n), -tone(n)));
@@ -78,10 +66,10 @@ fn below_the_ceiling_it_is_a_pure_delay_of_the_reported_latency() {
 fn loud_noise_stays_under_the_ceiling() {
     for (ceiling, drive, lookahead, release) in [(-1.0, 12.0, 2.0, 100.0), (-6.0, 24.0, 1.0, 5.0), (0.0, 6.0, 10.0, 1000.0)] {
         let mut s = fresh();
-        s.set_param(param::CEILING, ceiling);
-        s.set_param(param::DRIVE, drive);
-        s.set_param(param::LOOKAHEAD, lookahead);
-        s.set_param(param::RELEASE, release);
+        s.set(param::CEILING, ceiling);
+        s.set(param::DRIVE, drive);
+        s.set(param::LOOKAHEAD, lookahead);
+        s.set(param::RELEASE, release);
         let (a, b) = (noise(1), noise(2));
         let out = run(&mut s, 48000, |n| (a(n) * 0.7, b(n) * 0.7));
         let ceiling_gain = db_to_gain(ceiling);
@@ -103,7 +91,7 @@ fn a_full_scale_tone_at_a_quarter_rate_is_held_by_its_true_peak() {
     // Every sample at -3 dB, the waveform at 0 dB: a sample-peak limiter
     // with a -1 dB ceiling does nothing; a true-peak one must reduce it.
     let mut s = fresh();
-    s.set_param(param::CEILING, -1.0);
+    s.set(param::CEILING, -1.0);
     let out = run(&mut s, 48000, |n| {
         let v = (core::f32::consts::FRAC_PI_2 * n as f32 + core::f32::consts::FRAC_PI_4).sin();
         (v, v)
@@ -116,9 +104,9 @@ fn a_full_scale_tone_at_a_quarter_rate_is_held_by_its_true_peak() {
 fn link_shares_the_reduction_and_unlinked_leaves_the_quiet_channel() {
     for (link, quiet_untouched) in [(0.0, true), (100.0, false)] {
         let mut s = fresh();
-        s.set_param(param::LINK, link);
+        s.set(param::LINK, link);
         let (loud, quiet) = (sine(1.0, 200.0), sine(0.1, 300.0));
-        let latency = s.latency() as usize;
+        let latency = s.plugin.latency() as usize;
         let out = run(&mut s, 9600, |n| (2.0 * loud(n), quiet(n)));
         let untouched = (latency..9600).all(|n| out[1][n] == quiet(n - latency));
         assert_eq!(untouched, quiet_untouched, "link {link}");
@@ -130,10 +118,10 @@ fn clipper_and_oversampling_report_their_latency_and_stay_under_the_ceiling() {
     for mode in [1.0, 2.0] {
         for os in [0.0, 1.0, 2.0] {
             let mut s = fresh();
-            s.set_param(param::CLIP_MODE, mode);
-            s.set_param(param::OVERSAMPLING, os);
-            s.set_param(param::DRIVE, 18.0);
-            let latency = s.latency() as usize;
+            s.set(param::CLIP_MODE, mode);
+            s.set(param::OVERSAMPLING, os);
+            s.set(param::DRIVE, 18.0);
+            let latency = s.plugin.latency() as usize;
             // A quiet click locates the delay: below the clipper's knee it is linear.
             let impulse = |n: usize| if n == 1000 { 0.01 } else { 0.0 };
             let out = run(&mut s, 3000, |n| (impulse(n), impulse(n)));
@@ -151,14 +139,14 @@ fn clipper_and_oversampling_report_their_latency_and_stay_under_the_ceiling() {
 #[test]
 fn only_lookahead_moves_the_latency() {
     let mut s = fresh();
-    let base = s.latency();
+    let base = s.plugin.latency();
     for (index, value) in [(param::DRIVE, 12.0), (param::CEILING, -3.0), (param::OVERSAMPLING, 2.0),
         (param::CLIP_MODE, 1.0), (param::OVERSAMPLING, 0.0), (param::CLIP_MODE, 2.0), (param::DITHER, 2.0)] {
-        s.set_param(index, value);
-        assert_eq!(s.latency(), base, "param {index} = {value}");
+        s.set(index, value);
+        assert_eq!(s.plugin.latency(), base, "param {index} = {value}");
     }
-    s.set_param(param::LOOKAHEAD, 10.0);
-    assert_eq!(s.latency() as usize, 479 + DETECTOR_DELAY + CLIP_WORST);
+    s.set(param::LOOKAHEAD, 10.0);
+    assert_eq!(s.plugin.latency() as usize, 479 + DETECTOR_DELAY + CLIP_WORST);
 }
 
 #[test]
@@ -167,9 +155,9 @@ fn the_padding_covers_the_slowest_clipper() {
     let mut worst = 0;
     for mode in [1.0, 2.0] {
         for os in [0.0, 1.0, 2.0] {
-            s.set_param(param::CLIP_MODE, mode);
-            s.set_param(param::OVERSAMPLING, os);
-            worst = worst.max(s.clip_latency());
+            s.set(param::CLIP_MODE, mode);
+            s.set(param::OVERSAMPLING, os);
+            worst = worst.max(s.plugin.clip_latency());
         }
     }
     assert_eq!(worst, CLIP_WORST);
@@ -179,8 +167,8 @@ fn the_padding_covers_the_slowest_clipper() {
 #[test]
 fn dither_lands_on_the_grid() {
     let mut s = fresh();
-    s.set_param(param::DITHER, 2.0);
-    s.set_param(param::NOISE_SHAPING, 1.0);
+    s.set(param::DITHER, 2.0);
+    s.set(param::NOISE_SHAPING, 1.0);
     let tone = sine(0.3, 1000.0);
     let out = run(&mut s, 4800, |n| (tone(n), tone(n)));
     for v in &out[0] {
@@ -192,12 +180,12 @@ fn dither_lands_on_the_grid() {
 #[test]
 fn silence_and_extremes_stay_finite() {
     let mut s = fresh();
-    s.set_param(param::DRIVE, 24.0);
-    s.set_param(param::CEILING, -12.0);
-    s.set_param(param::RELEASE, 1.0);
-    s.set_param(param::LOOKAHEAD, 1.0);
-    s.set_param(param::CLIP_MODE, 2.0);
-    s.set_param(param::OVERSAMPLING, 2.0);
+    s.set(param::DRIVE, 24.0);
+    s.set(param::CEILING, -12.0);
+    s.set(param::RELEASE, 1.0);
+    s.set(param::LOOKAHEAD, 1.0);
+    s.set(param::CLIP_MODE, 2.0);
+    s.set(param::OVERSAMPLING, 2.0);
     let square = |n: usize| if (n / 7) % 2 == 0 { 1.0 } else { -1.0 };
     let out = run(&mut s, 48000, |n| if n < 24000 { (square(n), -square(n)) } else { (0.0, 0.0) });
     for c in 0..CHANNELS {
@@ -210,11 +198,10 @@ fn silence_and_extremes_stay_finite() {
 #[test]
 fn readings_report_the_reduction() {
     let mut s = fresh();
-    s.set_param(param::DRIVE, 12.0);
+    s.set(param::DRIVE, 12.0);
     let tone = sine(0.5, 1000.0);
     run(&mut s, 48000, |n| (tone(n), tone(n)));
-    s.take_readings();
-    let r = s.readings;
+    let r = s.read().to_vec();
     // 0.5 driven by 12 dB is about +6 dB; held to -1 dB is about 7 dB of reduction.
     let gr = 20.0 * r[reading::GAIN_LEFT].log10();
     assert!((gr + 7.0).abs() < 0.5, "{gr}");

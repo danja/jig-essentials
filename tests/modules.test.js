@@ -4,7 +4,7 @@
 // until init builds it; when a static's initial value is not all zeros, the
 // whole of it is written into the module's data section, zeros included, and
 // the module grows by the size of its buffers (JigLimit went to 175 KB this
-// way; crates/jig-dsp/src/cell.rs explains). Nothing here should need more
+// way; the Plugin trait in crates/jig-dsp/src/plugin.rs explains). Nothing here should need more
 // than a few kilobytes of initialised data.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'

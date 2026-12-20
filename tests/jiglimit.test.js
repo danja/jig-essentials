@@ -16,7 +16,8 @@ const dir = resolve(import.meta.dirname, '../plugins/jiglimit')
 const wasmPath = resolve(dir, 'jiglimit.wasm')
 const skip = !existsSync(wasmPath) && 'run plugins/jiglimit/build.sh'
 const profile = JSON.parse(await readFile(resolve(dir, 'profile.json'), 'utf8'))
-const lib = await readFile(resolve(dir, 'src/lib.rs'), 'utf8')
+const params = await readFile(resolve(dir, 'src/params.rs'), 'utf8')
+const view = await readFile(resolve(dir, 'ui/view.js'), 'utf8')
 const ui = await readFile(resolve(dir, 'ui/index.html'), 'utf8')
 const ports = [...profile.ports].sort((a, b) => a.paramIndex - b.paramIndex)
 const RATE = 48000
@@ -26,8 +27,8 @@ test('processor, profile and module agree on the parameters and their defaults',
   assert.equal(name, profile.registeredName)
   assert.deepEqual(cls.parameterDescriptors.map(d => [d.name, d.defaultValue, d.minValue, d.maxValue]),
     ports.map(p => [p.symbol, p.default, p.minimum, p.maximum]))
-  assert.deepEqual(rustTable(lib, 'param').map(p => [p.name, p.index]), ports.map(p => [p.symbol, p.paramIndex]))
-  const defaults = JSON.parse(lib.match(/const DEFAULTS: \[f32; param::COUNT\] = (\[[^\]]*\]);/)[1])
+  assert.deepEqual(rustTable(params, 'param').map(p => [p.name, p.index]), ports.map(p => [p.symbol, p.paramIndex]))
+  const defaults = [...params.match(/pub const PORTS[^=]*= \[([\s\S]*?)\n\];/)[1].matchAll(/\[(-?[\d.]+),/g)].map(m => Number(m[1]))
   assert.deepEqual(defaults, ports.map(p => p.default))
 })
 
@@ -43,10 +44,13 @@ test('every scale point is a value the module acts on', () => {
 })
 
 test('the editor reads the readings in the order the module writes them', () => {
-  const written = rustTable(lib, 'reading')
+  const written = rustTable(params, 'reading')
   assert.deepEqual(written.map(r => r.index), written.map((_, i) => i), 'contiguous from zero')
-  const read = JSON.parse(ui.match(/const READINGS = (\[[\s\S]*?\])/)[1].replace(/'/g, '"'))
+  const read = JSON.parse(ui.match(/const READINGS = (\[[^\]]*\])/)[1])
   assert.deepEqual(read, written.map(r => r.name))
+  for (const name of [...view.matchAll(/reading(?:: |\()'(\w+)'/g)].map(m => m[1])) {
+    assert.ok(read.includes(name), `the editor reads ${name}, which the module does not write`)
+  }
 })
 
 /** Instantiate the real processor on the built module. */

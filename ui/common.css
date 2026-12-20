@@ -12,9 +12,14 @@ svg text { fill:var(--dim); font:11px system-ui, sans-serif; }
 .track { height:12px; border-radius:6px; background:var(--well); overflow:hidden; position:relative; }
 .track i { position:absolute; top:0; bottom:0; width:0; background:var(--accent); }
 .track i.cut { right:0; background:var(--cut); }
+.track i.warn { background:var(--cut); }
 .track i.over { background:var(--over); }
 .label, .waiting, .hint { color:var(--dim); }
 .hint { font-size:14px; }
+dl { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:4px 16px; margin:0; }
+dt { color:var(--dim); }
+dd { margin:0; min-width:0; overflow-wrap:anywhere; font-family:ui-monospace, monospace; }
+.note { font-family:system-ui, sans-serif; color:var(--dim); }
 .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; }
 button, select, input[type=number] { font:16px system-ui, sans-serif; min-height:44px; padding:0 12px; color:var(--fg); background:#242a33; border:1px solid var(--line); border-radius:6px; }
 button[aria-pressed=true] { background:#1f4f96; border-color:#7fb3ff; }

@@ -52,29 +52,29 @@
     jig:location <jigmeter.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-qHZyBpKkAS4zQf8xWVckz/3J5tkFVh9Mj8883ts1TxcuB2KM4/OWJ4Wl2atiIfie" .
+    jig:integrity "sha384-7jdg33tA++8pEZigAbD+MA0P0bSR0xtPRQrdn3wtCoH1bakhj/8SZZYkMLVEcuGm" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigmeter-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigmeter" ;
-    jig:integrity "sha384-vNXJcS45OqRhWvhSDKj9bAX5FH+yVHlVTtwcGqmAWs0YmX7u3r6jo9xJrrkOE7ap" .
+    jig:integrity "sha384-R77h3lLHI50z0YTQdnf3LS6KHiFv8uaDrsJY0Usuy1rJ1FtE9/RLGW7KlvZAzE35" .
 
 <#ui>
     a jig:UserInterface ;
     jig:location <ui/index.html> ;
     jig:mediaType "text/html" ;
-    jig:integrity "sha384-vw1cJPFfszyrUuQgZR08H2Eo+XcVmPF0LjxtBMtid/YjO3C/dtNHR3mG9A7a6Iqz" .
+    jig:integrity "sha384-9/yx4oNDgCoVp50RWbo2Jd4UtRC+xRq1FMY1WroQyw6pblq2NtrwlBI6OEn4MG0E" .
 
 <#reset>
     a lv2:InputPort , lv2:ControlPort ;
     lv2:symbol "reset" ; lv2:name "Reset" ;
     lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
     jig:paramIndex 0 ;
-    rdfs:comment "Flip either way to start measuring again: integrated loudness, range and the held maximums restart." ;
+    rdfs:comment "Press to start measuring again: integrated loudness, range and the held maximums restart." ;
     pprops:displayPriority 100 ;
-    lv2:portProperty lv2:toggled .
+    lv2:portProperty pprops:trigger .
 
 <#target>
     a lv2:InputPort , lv2:ControlPort ;
@@ -82,7 +82,7 @@
     lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 3 ;
     jig:paramIndex 1 ;
     rdfs:comment "The integrated loudness you are aiming for. The editor shows how far the programme is from it." ;
-    pprops:displayPriority 90 ;
+    pprops:displayPriority 99 ;
     lv2:portProperty lv2:enumeration ;
     lv2:scalePoint
         <#target-0> ,
