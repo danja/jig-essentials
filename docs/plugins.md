@@ -28,7 +28,8 @@ Most plugins here need the same building blocks. Build them once, in a crate und
 - Parameter smoothing.
 - Envelope followers: peak, RMS, with attack/release and hold.
 - Oversampler: 2x, 4x, 8x polyphase half-band, with reported latency.
-- ADAA (first and second order) for memoryless nonlinearities: tanh, hard clip, fold.
+- First-order ADAA for memoryless nonlinearities: tanh, hard clip, fold. Second-order ADAA
+  is not implemented; see the decision under Decisions.
 - Lookahead delay line and true-peak (ITU-R BS.1770 4x) detector.
 - K-weighting and gated loudness integration (BS.1770-4 / EBU R128).
 - FFT, windowing and overlap-add for spectral plugins.
@@ -50,10 +51,30 @@ for memoryless shapers and is not a substitute for oversampling where there is f
 memory; use both where they combine. A plugin whose oversampling changes its latency reports
 the new latency so the host can compensate (see `lookahead` in JigDAW).
 
+**Accepted exceptions (decided 2026-12-21).** The four-way control is required where a
+nonlinearity runs at the audio rate and nothing else meets its aliasing target. These plugins
+are accepted as they stand; a new nonlinear plugin follows the control unless it records an
+exception here with a measurement.
+
+| Plugin | Why it differs |
+|---|---|
+| JigLimit | clipper offers 1x / 2x / 4x, where 1x means Off; 8x adds no measurable benefit at its ceiling |
+| JigFilter | labels the base rate 1x rather than Off, with 2x / 4x / 8x above it |
+| JigDistort | offers 2x / 4x / 8x, with no base-rate mode; its shaper is ADAA-protected |
+| JigBass | first-order ADAA holds shaper aliasing below −70 dB at the tested drive; no control |
+| JigTrans, JigVoc | fixed internal factor / ADAA drive; exposing it would change the model's timing or formant path |
+| JigDistort crush and feedback paths | run at base rate by design: quantisation noise is broadband, not fold-back harmonics |
+
 ### Latency
 
 Lookahead dynamics, linear-phase filtering and FFT processing introduce latency. It is
 reported, never hidden, and a zero-latency mode is offered where the algorithm allows one.
+**Accepted exceptions (decided 2026-12-21):** JigEQ offers Zero latency and Linear phase;
+JigGate's lookahead reaches 0 ms. JigLimit's lookahead is 1–10 ms because a ceiling limiter
+needs it. JigDenoise, JigHarmony and JigPitch report a fixed 2047-frame analysis latency and
+JigTune 480; JigBass reports a fixed 37-frame shaper delay and JigDistort / JigFilter 39 from
+their oversampling defaults. None of these can offer zero latency without changing the
+algorithm, so reporting and host compensation are what the contract requires of them.
 
 ### Sidechain
 
@@ -88,9 +109,14 @@ Each plugin has:
 
 ### CI and documentation
 
-GitHub Actions builds and tests every plugin when a version tag is pushed. Documentation is
-written alongside each plugin in markdown and published to GitHub Pages by a CI action. Each
-plugin's page covers purpose, controls, I/O, latency and a signal-flow diagram.
+`.github/workflows/release.yml` runs on `v*` tags and on demand: it checks out `jigdaw`
+beside this repository, installs both sets of dependencies, builds, validates and tests every
+plugin, builds the site, and deploys it to GitHub Pages. Documentation is written alongside
+each plugin in `design.md`; `bin/build-site.js` publishes the public part of that manual, or
+the profile's controls where there is no manual. Pages cover purpose, controls, I/O and
+latency where the manual has them; signal-flow diagrams exist only in manuals that include
+them. Pages publishes a mirror at `danja.github.io/jig-essentials/`; publication to
+`strandz.it/jig-essentials/` remains manual via `deploy/`.
 
 ## Decisions
 
@@ -112,6 +138,11 @@ Taken as defaults on 2026-12-14; revisit any of them by editing this section.
 - **Build order.** Simplest first, so the shared crate grows under real use: JigUtil, then
   JigMeter (shares nothing nonlinear but needs the K-weighting and true-peak code JigLimit
   will reuse), then JigEQ, JigComp, JigLimit, and onward through Core.
+- **Second-order ADAA.** Not wanted for this collection (decided 2026-12-21). First-order ADAA
+  already holds JigBass's shaper below −70 dB aliasing, and the plugins that need more use
+  oversampling; a second-order term would add state and cost without a measured target it is
+  the only way to meet. Reopen only with a measurement that first-order ADAA plus the available
+  oversampling cannot meet.
 
 ## Status
 

@@ -66,7 +66,7 @@
     a jig:UserInterface ;
     jig:location <ui/index.html> ;
     jig:mediaType "text/html" ;
-    jig:integrity "sha384-XhjJTC8ecIX1RlBq1O5pIYniZOCQI9gstcQqocNk8prve58wGa7U44A6ntykkKS7" .
+    jig:integrity "sha384-1MqTC1zR4pzt+OKp6y7zfBqrtVrF2hfg01+4nAatKnnFpFc0Lg0q43zh1jpIjCPU" .
 
 <#sample>
     a jig:Resource ;

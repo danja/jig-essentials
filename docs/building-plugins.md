@@ -257,18 +257,21 @@ let mut s = instance::<Tilt>();          // zeroed, then init(48000)
 s.set(param::ANGLE, 0.5);
 let y = s.run(48000, |n| { let x = noise(1)(n); [x, x, 0.0, 0.0] });
 assert!(db(rms(&y[0][24000..])) < 0.0);
+assert!(null_test(&mut instance::<Tilt>(), 0.0));
+assert!(stability(&mut instance::<Tilt>(), &PORTS));
 ```
 
-Every plugin needs these tests:
+Every plugin needs these tests; the crate supplies the shared measurements so a plugin
+only adds its own tolerances and mode-specific cases:
 
-| Test | What it proves |
-|---|---|
-| Default is transparent | At defaults the output equals the input: bit for bit, or within a stated tolerance if the design says why it cannot be exact |
-| Stability | Silence, full-scale noise and the extremes of every port give finite output with a bounded peak |
-| Each port is heard | Moving each port changes the output in the direction its comment says |
-| Measured specification | Response curves, gain-reduction curves, THD, aliasing, and latency, as `design.md` lists them, checked against tolerances |
-| Latency is true | An impulse comes out exactly `latency()` frames later, at every setting that changes latency |
-| Block size does not matter | The same input in blocks of 1, 37 and 128 frames gives the same output |
+| Test | Helper | What it proves |
+|---|---|---|
+| Default is transparent | `null_test` / `null_error` | At defaults the output equals the input: bit for bit, or within a stated tolerance if the design says why it cannot be exact |
+| Stability | `stability(instance, &PORTS)` | Silence, full-scale noise and the extremes of every port give finite output with a bounded peak |
+| Each port is heard | `run` | Moving each port changes the output in the direction its comment says |
+| Measured specification | `response`, `thd`, `aliasing` | Response curves, gain-reduction curves, THD and aliasing, as `design.md` lists them, checked against tolerances |
+| Latency is true | `latency_is(instance, frames)` | An impulse comes out at `latency()` frames, at every setting that changes latency |
+| Block size does not matter | `run` | The same input in blocks of 1, 37 and 128 frames gives the same output |
 
 Run `cargo test -p jigtilt` and expect `test result: ok`.
 

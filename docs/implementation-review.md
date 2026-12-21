@@ -1,6 +1,10 @@
 <!-- docs/implementation-review.md -->
 # Plugin implementation review, 2026-12-21
 
+The findings and coverage table below are a historical snapshot. The current state is the
+Status table in [the backlog](plugins.md); the follow-ups that have landed are recorded in
+the next section.
+
 All 40 entries have substantive audio or MIDI processing and behaviour-specific Rust tests.
 “Built” in the [backlog](plugins.md) establishes less than full plan coverage. Most design
 documents now describe the shipped version, including scope decisions. I compared those

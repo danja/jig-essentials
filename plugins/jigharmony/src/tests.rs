@@ -4,8 +4,6 @@ use super::*;
 use jig_dsp::plugin::testing::*;
 use jig_dsp::plugin::Instance;
 
-const RATE: f32 = 48000.0;
-
 /// One voice only, in its own channel: the dry voice off, humanise off.
 fn solo(mode: f32) -> Box<Instance<JigHarmony>> {
     let mut s = instance::<JigHarmony>();

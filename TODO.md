@@ -1,0 +1,123 @@
+<!-- TODO.md -->
+# TODO
+
+Derived from `docs/*`, `docs/implementation-review.md` and a source audit on 2026-12-21.
+Baseline at that date: `npm run build`, `npm run validate` and `npm test` all pass; all 40
+plugins have profiles, processors and Rust tests; no `TODO`/`FIXME` markers remain in
+hand-written code. Do not treat a passing headless render as proof of a documented feature.
+
+Order: release gates and correctness first, then shared infrastructure, then product features.
+Tick an item only when the change is built, validated and tested, and update the relevant
+documents in the same pass.
+
+## 0. Baseline verification — done
+
+- [x] `npm run build` succeeds for all 40 plugins.
+- [x] `npm run validate` succeeds for all profiles and processors.
+- [x] `npm test` succeeds: 124 shared Rust tests, 310 Node tests, all plugin crates.
+- [x] Fetched and inspected branches; merged `jigmeter-jiglimit` into local `main`.
+      Local `main` is 7 commits ahead of `origin/main` and has not been pushed.
+
+## 1. Release gates and documentation truth
+
+- [x] **Decide CI/ publication.** `.github/workflows/release.yml` runs on `v*` tags and on
+      demand: it checks out `jigdaw` beside this repo, installs both, builds, validates and
+      tests every plugin, builds the site and deploys it to GitHub Pages. `docs/plugins.md`
+      and `README.md` state that Pages is a mirror; `strandz.it` remains a manual release.
+- [x] **Refresh stale docs.** `docs/common-dsp.md`, `docs/common-ui.md` and
+      `docs/implementation-review.md` now describe the 40-plugin repo, mark the state /
+      MIDI out / readings extensions as done and point at `TODO.md` for what remains.
+- [x] **Align authoring docs.** `AGENTS.md` now says 9 plugin-specific Node suites so far
+      and lists the site, build-all and validate-all commands.
+- [x] **Check generated artefacts directly.** `tests/generated.test.js` now verifies the
+      digests in every `profile.ttl` against the built files as well as regenerating the
+      generator's four outputs.
+- [x] **Fix compiler warnings** from the clean baseline: removed the unused `RATE`
+      constants and the unnecessary parentheses. `npm test` is warning-free.
+
+## 2. Shared DSP test helpers
+
+`docs/common-dsp.md:71-89` and `docs/building-plugins.md:262-273` require these once,
+not per plugin. `crates/jig-dsp/src/plugin.rs` currently offers `instance`, `run`,
+`sine`, `noise`, `amplitude`, `db`, `rms`, `peak` and song helpers only.
+
+- [x] `null_test(instance, tolerance)` — defaults pass noise within a tolerance after
+      `latency()`; `null_error` reports the worst difference.
+- [x] `stability(instance, ports)` — generated `PORTS` extremes, silence and full-scale
+      noise stay finite and bounded by 1e6.
+- [x] `response(instance, hz)` — lifted from JigEQ's tests into the crate.
+- [x] `thd(instance, hz, level)` — lifted from JigFilter's tests.
+- [x] `aliasing(instance, hz)` — non-harmonic energy over 100 periods; JigBass now calls it.
+- [x] `latency_is(instance, frames)` — impulse-response window centred on the report.
+- [x] Updated `docs/common-dsp.md` and `docs/building-plugins.md` with the shared helpers.
+
+## 3. Shared UI and accessibility
+
+- [x] Add collection-wide editor checks in `tests/editors.test.js`: focusable nodes are
+      named, views change parameters only through `jig.set`, drags are bracketed by
+      `jig.begin` / `jig.end`, and generated editors inline the current runtime. An
+      axe-core browser pass stays a manual release audit: no browser dependency in `npm test`.
+- [x] `ui/common.js`: `ports` are read from `init.profile` with the inlined `PORTS` fallback,
+      and `reducedMotion()` / `onReducedMotion()` expose `prefers-reduced-motion`
+      (`docs/common-ui.md` section 4).
+- [ ] Lift shared components out of the existing views: `held`, `figures`, `freqGraph`,
+      `spectrumLayer`, `handle`, `transferCurve`; then the remaining planned ones
+      (`envelopeEditor`, `correlation`/`goniometer`, `pitchDisplay`, `waveform`,
+      `stepGrid`, `keyboard`/`scaleChooser`).
+- [x] Create `ui/curves.js` from JigEQ's `bandGain` and JigComp's `gainAt`; the generator
+      inlines it into every editor. `tests/curves.test.js` holds its constants against the
+      Rust and its maths directly; the two plugin tests check it against the modules.
+
+## 4. Cross-cutting DSP policy decisions
+
+- [x] Recorded accepted oversampling exceptions in `docs/plugins.md` (JigLimit 1x/2x/4x,
+      JigFilter's 1x label, JigDistort's 2x/4x/8x, JigBass/JigTrans/JigVoc fixed or ADAA paths,
+      crush and feedback at base rate). It is no longer a universal release gate.
+- [x] Recorded zero-latency exceptions in `docs/plugins.md`: which plugins offer it, and
+      why the FFT, linear-phase and fixed-delay ones cannot.
+- [x] Decided against second-order ADAA; first-order plus oversampling meets the measured
+      aliasing targets. Recorded in `docs/plugins.md` Decisions and the shared-DSP bullet.
+
+## 5. Plugin-level work still named in the Status table
+
+These are deliberate scope gaps, not hidden code defects. Work them one plugin at a time.
+
+- [ ] JigMeter and JigStereo: goniometer, which needs sample data streamed to the editor.
+- [ ] JigLimit: auto-release and gain-reduction history.
+- [ ] JigEQ: dynamic bands in linear phase; accurate linear-phase low cut below ~40 Hz.
+- [ ] JigComp: lookahead and sidechain filter.
+- [ ] JigGlue: gain-reduction history.
+- [ ] JigDelay: looper and tap tempo.
+- [ ] JigVerb: shimmer and other effects; decay plot.
+- [ ] JigDistort: transfer-curve editor.
+- [ ] JigFilter: response-curve editor.
+- [ ] JigMod: LFO shape display.
+- [ ] JigHarmony: keyboard display.
+- [ ] JigVoc: strip editor.
+- [ ] JigTune: pitch-trace editor.
+- [ ] JigSynth: dedicated synth layout.
+- [ ] JigDrum: pad editor, per-voice controls and outputs (needs multi-output support).
+- [ ] JigSampler: multi-zone sample mapping.
+- [ ] JigGM: redistributable GM bank; the built-in fallback is not 128 distinct timbres.
+- [ ] JigBeatGen: grid editing and hit locks.
+- [ ] JigArp: per-step rests.
+- [ ] JigBassGen: next-chord lookahead for walking bass.
+- [ ] JigMelGen: contour selection and call/response phrases.
+- [ ] JigChordGen: incoming roots in progression mode.
+- [ ] JigDuck: freehand curves.
+
+## 6. Documentation per plugin
+
+- [ ] Five built plugins have no `design.md` manual: JigEQ, JigComp, JigLimit, JigMeter,
+      JigUtil (`site.test.js` passes because the site builder falls back to profile
+      controls). Write the manuals or record the exception.
+- [ ] After each feature in section 5, update `plugins/<name>/design.md` and that
+      plugin's row in `docs/plugins.md`.
+
+## 7. Definition of done for an item
+
+- [ ] `npm run build`, `npm run validate` and `npm test` pass with output.
+- [ ] Generated files were rebuilt, never hand-edited.
+- [ ] The manual, `docs/plugins.md` and any shared-doc status table reflect the change.
+- [ ] New or changed behaviour has a deterministic offline test.
+- [ ] Any mistake is logged at the top of `MISTAKES.md`.

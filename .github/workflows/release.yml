@@ -1,0 +1,91 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  JIGDAW: ${{ github.workspace }}/jigdaw
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out jig-essentials
+        uses: actions/checkout@v4
+        with:
+          path: jig-essentials
+
+      - name: Check out jigdaw
+        uses: actions/checkout@v4
+        with:
+          repository: danja/jigdaw
+          ref: main
+          path: jigdaw
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Install jigdaw dependencies
+        working-directory: jigdaw
+        run: npm ci
+
+      - name: Install jig-essentials dependencies
+        working-directory: jig-essentials
+        run: npm ci
+
+      - name: Build every plugin
+        working-directory: jig-essentials
+        run: npm run build
+
+      - name: Validate every profile and processor
+        working-directory: jig-essentials
+        run: npm run validate
+
+      - name: Test every plugin
+        working-directory: jig-essentials
+        run: npm test
+
+      - name: Build the site
+        working-directory: jig-essentials
+        run: |
+          mkdir -p "$RUNNER_TEMP/release"
+          npm run site -- "$RUNNER_TEMP/release/jig-essentials"
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/release/jig-essentials
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -11,17 +11,17 @@ its own.
 
 ## 1. Where things stand
 
-All five plugins are built the same way (since 2026-12-20): each is a `plugin.js` and a
-`src/lib.rs` implementing `jig_dsp::Plugin`, and `bin/generate.js` makes the profile, the
-Rust tables, the processor and the editor. `tests/generated.test.js` fails if any generated
-file is stale. Before that date, JigUtil, JigMeter and JigLimit wrote their own exports,
-buffers and processors, and JigComp had a generator of its own (`ports.js`).
+All 40 plugins are built the same way: each is a `plugin.js` and a `src/lib.rs`
+implementing `jig_dsp::Plugin`, and `bin/generate.js` makes the profile, the Rust tables,
+the processor and the editor. `tests/generated.test.js` fails if any generated file is
+stale, and `tests/site.test.js` checks the digests in each profile against the built files.
+The original five plugins used hand-written exports until 2026-12-20; their history is
+recorded in `docs/implementation-review.md`.
 
 Loose ends that remain:
 
-- `bin/new-plugin.sh` names `docs/building-plugins.md`, which does not exist yet.
 - JigMeter's interval peaks and JigUtil's matrix are their own, not stages. A second user
-  of either (JigStereo, for one) is the time to lift them out.
+  of either is the time to lift them out.
 
 ## 2. Anatomy of a plugin
 
@@ -56,37 +56,34 @@ rather than calling it again. `set_param`,
 `asset_buffer` and `asset_loaded` cover everything the ABI offers. `Io` has four input
 channels (main 0–1, key 2–3), two outputs, and a MIDI out queue. `BLOCK` is 128.
 
-Extensions the designs call for (decided 2026-12-20, provisionally), to add when their
-first plugin is built:
+Extensions the designs called for are now in place, except multi-output plugins:
 
-- **State** (JigDenoise first, then JigDuck's drawn curve): `save_state` and `load_state`
-  over a fixed, versioned buffer, for what is neither a port nor an asset. Contract section
-  8 requires state from any earlier version to load.
-- **More outputs** (JigDrum): `Io` grows output channels, and the processor template and
-  `plugin.js` gain an outputs count. The format already allows `jig:audioOutputs` above 1.
-- **MIDI out from an effect** (JigTune): a `midiOut: true` option in `bin/generate.js`,
-  declaring `jig:MidiOut` as `vocabs/shapes.ttl` requires.
-- **More readings** (JigSpect): `MAX_READINGS` rises from 128 to 256.
+- **State** — exists. `Plugin::save_state` and `load_state` use a fixed, versioned buffer;
+  JigDenoise is the first user. Contract section 8 requires older state to load.
+- **MIDI out from an effect** — exists. `midiOut: true` in `bin/generate.js` declares
+  `jig:MidiOut`, and JigTune emits its detected pitch.
+- **More readings** — exists. `MAX_READINGS` is 256, used by JigSpect.
+- **More outputs** — still to write. `Io` has two audio outputs; JigDrum's per-voice outputs
+  need the processor template and `plugin.js` to carry an outputs count. The format already
+  allows `jig:audioOutputs` above 1.
 
 ### 2.2 Testing support (partial)
 
 `plugin::testing` (behind the `testing` feature) gives a heap `Instance`, `run`, `sine`,
-`noise`, `amplitude` and `db`. Every plugin's tests need the same measurements as well, as
-set out in `docs/plugins.md` under Tests. Write them once here:
+`noise`, `amplitude`, `db`, `rms`, `peak`, the song helpers and the shared measurements
+below. The collection-wide Node binding test lives in `tests/generated.test.js`: every
+plugin's profile, Rust table, processor and editor carry the same ports. JigEQ's response,
+JigFilter's THD and JigBass's aliasing now call the shared helpers rather than keeping
+their own copies.
 
 | Helper | Checks | Status |
 |---|---|---|
-| `null_test(instance, tolerance)` | defaults pass noise bit-identically, or within a stated tolerance | to write |
-| `stability(instance)` | every port at its minimum and maximum, silence and full-scale noise: no NaN, no infinity, bounded output, no denormal stall | to write |
-| `response(instance, hz)` | steady-state gain of a sine, by correlation over whole cycles | exists inside JigEQ's tests; move |
-| `thd(instance, hz, level)` | harmonic distortion of a sine | to write |
-| `aliasing(instance, hz)` | energy at non-harmonic bins for a 10 kHz input | to write |
-| `latency_is(instance, frames)` | an impulse arrives at the reported latency | to write |
-
-On the Node side, `tests/jigeq.test.js` is the model: ports bound across profile, Rust,
-processor and editor, readings bound to the editor, and the real processor driven with the
-built module. Factor its first two tests into one parametrised test over every plugin with a
-`plugin.js`. That is the missing `tests/generated.test.js`.
+| `null_test(instance, tolerance)` | defaults pass noise bit-identically, or within a stated tolerance, after `latency()` | exists; `null_error` returns the worst difference |
+| `stability(instance, ports)` | every port in the generated `PORTS` table at its minimum and maximum, with silence and full-scale noise: no NaN, no infinity, bounded output | exists; bound is 1e6 so resonance may ring |
+| `response(instance, hz)` | steady-state gain of a sine in dB, by correlation over whole cycles | exists |
+| `thd(instance, hz, level)` | RMS of harmonics 2–6 over the fundamental | exists |
+| `aliasing(instance, hz)` | non-harmonic energy in dB for 100 periods of a tone | exists; JigBass calls it at 97 Hz |
+| `latency_is(instance, frames)` | the loudest impulse-response window is centred on the expected frames | exists |
 
 ## 3. Conventions every module keeps
 
@@ -332,24 +329,20 @@ sine at the current drive. The plugin then hears drive as character rather than 
 
 ## 6. Migration
 
-In order. Each step leaves every test passing and every profile validating.
+Each step left every test passing and every profile validating.
 
 1. Done: `SMOOTH_MS` and `CHUNK` are crate constants, and JigUtil moved from 10 ms to the
-   shared 20 ms. Still to do: move `response` and friends into `plugin::testing`, and add
-   `null_test` and `stability`.
+   shared 20 ms. The shared measurement helpers are still to write (section 2.2).
 2. Done: JigUtil, JigMeter and JigLimit are on `Plugin` and `plugin.js`, with their tests
    running through `Instance`. `StateCell` is gone from the crate.
 3. Done: JigComp's `ports.js` is now its `plugin.js`.
 4. Done: Output, Mix, Stereo frame, Key, Link and Peak are in `jig_dsp::stage` and
-   `bin/stages.js`. JigComp, JigEQ and JigLimit use them with bit-identical output, checked
-   by hashing a render made before and after. Still to do: each remaining stage, when its
-   first plugin needs it.
+   `bin/stages.js`, with bit-identical output checked by hashing a render before and after.
+   Further stages move across when their second plugin needs them.
 5. Done: `docs/building-plugins.md` is the step-by-step guide, `bin/new-plugin.sh` starts a
    plugin that builds and passes its test, and every planned plugin has a folder holding its
    `design.md`.
-5. **Build forward.** For each new plugin, write the blocks it lacks in the crate first, with
-   their own tests, and then the plugin (the rule in `docs/plugins.md`). The next few in the
-   backlog need:
 
-| Plugin | Needs that do not exist yet |
-|---|---|
+Build forward: for each new plugin, write the blocks it lacks in the crate first, with their
+own tests, and then the plugin (the rule in `docs/plugins.md`). The remaining shared work is
+tracked in `TODO.md`.

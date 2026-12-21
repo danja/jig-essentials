@@ -262,6 +262,196 @@ pub mod testing {
     pub fn peak(y: &[f32]) -> f32 {
         y.iter().fold(0.0, |m, v| m.max(v.abs()))
     }
+
+    /// Worst difference from a delayed noise input at the defaults.
+    ///
+    /// A transparent plugin with latency must line up after `latency()` frames;
+    /// 0 means bit-identical, which is what a default pass-through promises.
+    pub fn null_error<P: Plugin>(i: &mut Instance<P>, frames: usize) -> f32 {
+        let latency = i.plugin.latency() as usize;
+        i.run(BLOCK * 8, |_| [0.0; 4]);
+        let x = noise(1);
+        let y = i.run(latency + frames, |n| [x(n), x(n), 0.0, 0.0]);
+        let mut worst: f32 = 0.0;
+        for channel in &y[..2] {
+            for n in 0..frames {
+                worst = worst.max((channel[n + latency] - x(n)).abs());
+            }
+        }
+        worst
+    }
+
+    /// Whether the defaults pass noise within `tolerance` after their latency.
+    pub fn null_test<P: Plugin>(i: &mut Instance<P>, tolerance: f32) -> bool {
+        null_error(i, 8192) <= tolerance
+    }
+
+    /// Whether silence and full-scale noise stay finite and bounded at every
+    /// port's minimum and maximum. `ports` is the generated `PORTS` table:
+    /// `[default, min, max]` for each port, in parameter order.
+    ///
+    /// The bound is deliberately generous. A resonant filter may ring well
+    /// above 0 dBFS; what matters here is that it does not diverge.
+    pub fn stability<P: Plugin>(i: &mut Instance<P>, ports: &[[f32; 3]]) -> bool {
+        const BOUND: f32 = 1.0e6;
+        for (index, port) in ports.iter().enumerate() {
+            for value in [port[1], port[2]] {
+                *i = *instance::<P>();
+                i.set(index as u32, value);
+                let x = noise(index as u32 + 7);
+                let quiet = i.run(BLOCK * 4, |_| [0.0; 4]);
+                let loud = i.run(BLOCK * 16, |n| [x(n), -x(n), x(n), x(n)]);
+                for y in quiet.iter().chain(loud.iter()) {
+                    if !y.iter().all(|v| v.is_finite()) || peak(y) > BOUND {
+                        return false;
+                    }
+                }
+            }
+        }
+        true
+    }
+
+    /// Steady-state gain in dB of a sine at `hz`, measured after the settling
+    /// half of a two-second render.
+    pub fn response<P: Plugin>(i: &mut Instance<P>, hz: f32) -> f32 {
+        let x = sine(0.25, hz);
+        i.run(24000, |_| [0.0; 4]);
+        let y = i.run(48000, |n| [x(n), x(n), 0.0, 0.0]);
+        db(amplitude(&y[0], 24000, hz) / 0.25)
+    }
+
+    /// Harmonic distortion, as the RMS of harmonics 2–6 over the fundamental.
+    pub fn thd<P: Plugin>(i: &mut Instance<P>, hz: f32, level: f32) -> f32 {
+        let x = sine(level, hz);
+        i.run(24000, |_| [0.0; 4]);
+        let y = i.run(96000, |n| [x(n), x(n), 0.0, 0.0]);
+        let tail = &y[0][48000..];
+        let fundamental = amplitude(tail, 0, hz);
+        if fundamental <= 1.0e-9 {
+            return f32::INFINITY;
+        }
+        let harmonics = (2..=6)
+            .map(|k| amplitude(tail, 0, hz * k as f32).powi(2))
+            .sum::<f32>()
+            .sqrt();
+        harmonics / fundamental
+    }
+
+    /// Non-harmonic energy for a 100-period tone, in dB relative to its
+    /// harmonics. Aliasing and other artefacts are what is left after every
+    /// exact harmonic has been projected out.
+    pub fn aliasing<P: Plugin>(i: &mut Instance<P>, hz: f32) -> f32 {
+        let hz64 = hz as f64;
+        let len = ((100.0 * RATE as f64 / hz64).round() as usize).max(16).min(96000);
+        let x = sine(0.9, hz);
+        let warm = RATE as usize;
+        let rendered = i.run(warm + len, |n| [x(n), x(n), 0.0, 0.0]);
+        let y = &rendered[0][warm..];
+        let mut residual = y.to_vec();
+        let mut harmonic_energy = 0.0f64;
+        for k in 1.. {
+            let f = hz64 * k as f64;
+            if f > 23000.0 {
+                break;
+            }
+            let w = 2.0 * std::f64::consts::PI * f / RATE as f64;
+            let (mut a, mut b) = (0.0f64, 0.0f64);
+            for (n, &v) in y.iter().enumerate() {
+                let phase = w * n as f64;
+                a += v as f64 * phase.cos();
+                b += v as f64 * phase.sin();
+            }
+            a *= 2.0 / len as f64;
+            b *= 2.0 / len as f64;
+            harmonic_energy += 0.5 * (a * a + b * b);
+            for (n, r) in residual.iter_mut().enumerate() {
+                let phase = w * n as f64;
+                *r -= (a * phase.cos() + b * phase.sin()) as f32;
+            }
+        }
+        if harmonic_energy <= 0.0 {
+            return f32::INFINITY;
+        }
+        let rest = residual.iter().map(|v| (*v as f64).powi(2)).sum::<f64>() / len as f64;
+        10.0 * (rest / harmonic_energy).log10() as f32
+    }
+
+    /// Whether the loudest 64-frame window of the impulse response is centred
+    /// on the latency the plugin reports. Callers pass the same value they
+    /// expect from `latency()`, so a wrong report fails as well as a wrong
+    /// signal path.
+    pub fn latency_is<P: Plugin>(i: &mut Instance<P>, frames: u32) -> bool {
+        if i.plugin.latency() != frames {
+            return false;
+        }
+        let latency = frames as usize;
+        const WINDOW: usize = 64;
+        i.run(BLOCK * 8, |_| [0.0; 4]);
+        let y = i.run(4096 + latency, |n| [if n == 0 { 1.0 } else { 0.0 }; 4]);
+        if y[0].len() < latency + WINDOW * 2 {
+            return false;
+        }
+        let mut best = (0usize, 0.0f32);
+        for start in 0..=latency + WINDOW * 2 {
+            let p = peak(&y[0][start..start + WINDOW]);
+            if p > best.1 {
+                best = (start, p);
+            }
+        }
+        best.1 > 1.0e-4 && (best.0 + WINDOW / 2).abs_diff(latency) <= WINDOW
+    }
+}
+
+#[cfg(test)]
+mod helper_tests {
+    use super::testing::*;
+    use super::*;
+
+    /// A known delay: every helper has an answer that can be written down.
+    struct Delay {
+        line: [f32; 256],
+        at: usize,
+        delay: usize,
+    }
+
+    unsafe impl Plugin for Delay {
+        fn init(&mut self, _rate: f32) {
+            *self = Self { line: [0.0; 256], at: 0, delay: 32 };
+        }
+
+        fn set_param(&mut self, index: u32, value: f32) {
+            if index == 0 && value.is_finite() {
+                self.delay = (value as usize).min(255);
+            }
+        }
+
+        fn process(&mut self, io: &mut Io, frames: usize) {
+            for k in 0..frames {
+                self.line[self.at] = io.input[0][k];
+                let read = (self.at + 256 - self.delay % 256) % 256;
+                let y = self.line[read];
+                io.output[0][k] = y;
+                io.output[1][k] = y;
+                self.at = (self.at + 1) % 256;
+            }
+        }
+
+        fn latency(&self) -> u32 {
+            self.delay as u32
+        }
+    }
+
+    #[test]
+    fn the_helpers_measure_a_known_delay() {
+        let ports = [[32.0, 0.0, 64.0]];
+        assert!(null_test(&mut instance::<Delay>(), 0.0));
+        assert!(stability(&mut instance::<Delay>(), &ports));
+        assert!(response(&mut instance::<Delay>(), 1000.0).abs() < 0.01);
+        assert!(thd(&mut instance::<Delay>(), 1000.0, 0.5) < 0.001);
+        assert!(aliasing(&mut instance::<Delay>(), 10000.0) < -60.0);
+        assert!(latency_is(&mut instance::<Delay>(), 32));
+        assert!(!latency_is(&mut instance::<Delay>(), 33));
+    }
 }
 
 /// The jig:Abi1 exports of a module whose state is `$plugin`, with the extra

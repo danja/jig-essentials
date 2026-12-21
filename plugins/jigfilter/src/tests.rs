@@ -10,12 +10,6 @@ fn fresh() -> Box<Instance<JigFilter>> {
     instance::<JigFilter>()
 }
 
-fn gain_at(s: &mut Instance<JigFilter>, hz: f32) -> f32 {
-    let x = sine(0.05, hz);
-    let y = s.run(48000, |n| [x(n), x(n), 0.0, 0.0]);
-    db(amplitude(&y[0], 24000, hz) / 0.05)
-}
-
 #[test]
 fn the_latency_is_constant_and_the_dry_path_is_aligned() {
     for oversampling in [0.0, 1.0, 2.0, 3.0] {
@@ -36,9 +30,9 @@ fn the_ladder_is_12_db_down_at_the_cutoff_with_no_resonance() {
     s.set(param::RESONANCE, 0.0);
     s.set(param::CUTOFF, 1000.0);
     s.run(48000, |_| [0.0; 4]);
-    let g = gain_at(&mut s, 1000.0);
+    let g = response(&mut s, 1000.0);
     assert!((g + 12.0).abs() < 1.0, "{g}");
-    assert!(gain_at(&mut s, 100.0).abs() < 0.5);
+    assert!(response(&mut s, 100.0).abs() < 0.5);
 }
 
 #[test]
@@ -65,7 +59,7 @@ fn the_svf_has_four_types_and_two_slopes() {
         s.set(param::RESONANCE, 0.0);
         s.set(param::CUTOFF, 1000.0);
         s.run(24000, |_| [0.0; 4]);
-        [gain_at(&mut s, 125.0), gain_at(&mut s, 1000.0), gain_at(&mut s, 8000.0)]
+        [response(&mut s, 125.0), response(&mut s, 1000.0), response(&mut s, 8000.0)]
     };
     let low = types(0.0, 0.0);
     assert!(low[0].abs() < 0.5 && (low[1] + 3.0).abs() < 1.0 && low[2] < -30.0, "{low:?}");
@@ -138,18 +132,17 @@ fn a_synced_lfo_is_locked_to_the_beat_across_blocks_and_jumps() {
 
 #[test]
 fn drive_is_clean_at_zero_and_saturates_above() {
-    let thd = |drive: f32| {
+    let distortion = |drive: f32| {
         let mut s = fresh();
         s.set(param::RESONANCE, 0.0);
         s.set(param::CUTOFF, 8000.0);
         s.set(param::DRIVE, drive);
-        let x = sine(0.5, 500.0);
-        let y = s.run(96000, |n| [x(n), x(n), 0.0, 0.0])[0].clone();
-        let y = &y[48000..];
-        (2..6).map(|k| amplitude(y, 0, 500.0 * k as f32).powi(2)).sum::<f32>().sqrt() / amplitude(y, 0, 500.0)
+        thd(&mut s, 500.0, 0.5)
     };
-    assert!(thd(0.0) < 0.002, "{}", thd(0.0));
-    assert!(thd(18.0) > 0.01, "{}", thd(18.0));
+    let clean = distortion(0.0);
+    let dirty = distortion(18.0);
+    assert!(clean < 0.002, "{clean}");
+    assert!(dirty > 0.01, "{dirty}");
 }
 
 #[test]

@@ -10,7 +10,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { loadProcessor, rustTable } from './support.js'
+import { loadCurves, loadProcessor, rustTable } from './support.js'
 
 const dir = resolve(import.meta.dirname, '../plugins/jigeq')
 const wasmPath = resolve(dir, 'jigeq.wasm')
@@ -35,19 +35,20 @@ test('profile, Rust table, processor and editor carry the same ports', async () 
     ports.map(p => [p.symbol, p.default, p.minimum, p.maximum]))
 })
 
-test('the editor reads the readings the module writes, and mirrors its slopes', () => {
+test('the editor reads the readings the module writes, and mirrors its slopes', async () => {
   const read = JSON.parse(ui.match(/const READINGS = (\[[^\]]*\])/)[1])
   assert.deepEqual(read, rustTable(params, 'reading').map(p => p.name))
+  const { source } = await loadCurves()
   const orders = s => s.match(/ORDERS(?:: \[usize; \d+\])? = (\[[^\]]*\])/)[1]
-  assert.deepEqual(JSON.parse(orders(view)), JSON.parse(orders(lib)))
+  assert.deepEqual(JSON.parse(orders(source)), JSON.parse(orders(lib)))
+  assert.ok(ui.includes(source.trim()), 'ui/index.html does not inline ui/curves.js')
   assert.ok(ui.includes(view.trim()), 'ui/index.html is stale: run plugins/jigeq/build.sh')
 })
 
-/** The editor's own bandGain, evaluated against a settings object. */
-function editorCurve (settings) {
-  const source = view.match(/function bandGain [\s\S]*?\n}\n/)[0]
-  const make = new Function('ORDERS', 'value', `${source}; return bandGain`)
-  return make(JSON.parse(view.match(/const ORDERS = (\[[^\]]*\])/)[1]), (_, key) => settings[key])
+/** The shared bandGain, evaluated against a settings object. */
+async function editorCurve (settings) {
+  const { bandGain } = await loadCurves()
+  return (band, hz) => bandGain(band, hz, (_, key) => settings[key])
 }
 
 async function start () {
@@ -101,7 +102,7 @@ test('the curve the editor draws is the one the module plays', { skip }, async (
     const changes = { b3_on: 1 }
     for (const [key, v] of Object.entries(settings)) changes[`b3_${key}`] = v
     const parameters = parametersWith(changes)
-    const drawn = editorCurve(settings)
+    const drawn = await editorCurve(settings)
     for (const hz of [60, 200, 700, 1500, 3000, 6000, 12000]) {
       const expected = drawn(3, hz)
       if (expected < -30) continue

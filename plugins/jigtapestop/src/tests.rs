@@ -130,7 +130,7 @@ fn midi_and_transport_triggers() {
     };
     assert_eq!(render(128), render(64));
     let y = render(128);
-    assert!(y[3840..].iter().zip((3840..).map(|n| (0.4 * (2.0 * core::f32::consts::PI * 330.0 * n as f32 / RATE).sin()))).any(|(a, b)| (a - b).abs() > 0.01));
+    assert!(y[3840..].iter().zip((3840..).map(|n| 0.4 * (2.0 * core::f32::consts::PI * 330.0 * n as f32 / RATE).sin())).any(|(a, b)| (a - b).abs() > 0.01));
 }
 
 #[test]

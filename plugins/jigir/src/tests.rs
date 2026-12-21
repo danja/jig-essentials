@@ -5,8 +5,6 @@ use jig_dsp::plugin::testing::*;
 use jig_dsp::plugin::Instance;
 use jig_dsp::wav::make;
 
-const RATE: f32 = 48000.0;
-
 fn fresh() -> Box<Instance<JigIR>> {
     instance::<JigIR>()
 }

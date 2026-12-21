@@ -2,6 +2,13 @@
 
 Newest first. What happened, root cause, prevention.
 
+## 2026-12-21: ambiguous accumulator in a new test helper
+
+`null_error` would not compile: `let mut worst = 0.0` had no type before the first
+`max` call. Root cause was relying on inference from a method argument instead of
+typing the accumulator. Give literal accumulators an explicit `f32` (or `f64`)
+when their first use is a generic method, and compile the crate before moving on.
+
 ## 2026-12-21: changes missed between worklet calls
 
 Loop wraps inside a render segment were missed, fractional MIDI edges could be sent

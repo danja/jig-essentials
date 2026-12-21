@@ -3,6 +3,7 @@
 // Shared by the plugin tests: load a processor file into a stub
 // AudioWorkletGlobalScope, read a Rust index table, and a seeded noise source.
 import { readFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
 
 /**
  * Evaluate a processor source with the worklet globals it expects, and return
@@ -41,6 +42,17 @@ export function noise (seed) {
     state = (state * 1103515245 + 12345) & 0x7fffffff
     return (state / 0x3fffffff) - 1
   }
+}
+
+/**
+ * Evaluate ui/curves.js without a DOM. The functions are pure: a caller passes
+ * `get(band, key)` for the settings, so a test can hold them against the Rust.
+ * `source` is returned too, for checking that a generated editor inlined it.
+ */
+export async function loadCurves () {
+  const source = await readFile(resolve(import.meta.dirname, '../ui/curves.js'), 'utf8')
+  const curves = new Function('jig', `${source}; return curves`)(undefined)
+  return { source, ...curves }
 }
 
 /**

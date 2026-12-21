@@ -9,7 +9,6 @@ const H = 260
 const RANGE = 27
 const SAMPLE_POINTS = 150
 const KINDS = PORTS.find(p => p.symbol === 'b1_type').scalePoints.map(p => p.label)
-const ORDERS = [1, 2, 3, 4, 6, 8]
 const x = hz => W * Math.log10(hz / 20) / 3
 const hzAt = px => 20 * 10 ** (3 * px / W)
 const y = db => H / 2 - db / RANGE * H / 2
@@ -17,33 +16,8 @@ const value = (band, key) => jig.params[`b${band}_${key}`]
 let chosen = 1
 let switching = false
 
-/** A band's gain in dB at `hz`: the analogue curves of jig-dsp eq.rs, which
- * the digital ones are matched to. */
-function bandGain (band, hz, extra = 0) {
-  const w = hz / value(band, 'freq')
-  const q = value(band, 'q')
-  const a = 10 ** ((value(band, 'gain') + extra) / 40)
-  const root = Math.sqrt(a)
-  const power = (n, d) => {
-    const at = c => (c[0] - c[2] * w * w) ** 2 + (c[1] * w) ** 2
-    return 10 * Math.log10(Math.max(at(n) / at(d), 1e-12))
-  }
-  const type = Math.round(value(band, 'type'))
-  if (type === 0) return power([1, a / q, 1], [1, 1 / (a * q), 1])
-  if (type === 1) return power([a * a, a * root / q, a], [1, root / q, a])
-  if (type === 2) return power([a, a * root / q, a * a], [a, root / q, 1])
-  if (type === 5) return power([1, 0, 1], [1, 1 / q, 1])
-  if (type === 6) return power([0, 1 / q, 0], [1, 1 / q, 1])
-  const order = ORDERS[Math.round(value(band, 'slope'))]
-  const low = type === 3
-  let sum = 0
-  for (let k = 0; k < Math.floor(order / 2); k++) {
-    const damping = 2 * Math.sin(Math.PI * (2 * k + 1) / (2 * order)) * (k === 0 ? Math.SQRT1_2 / q : 1)
-    sum += power(low ? [0, 0, 1] : [1, 0, 0], [1, damping, 1])
-  }
-  if (order % 2 === 1) sum += power(low ? [0, 1, 0] : [1, 0, 0], [1, 1, 0])
-  return sum
-}
+// The curve itself lives in ui/curves.js with the other mirrored maths.
+const bandGain = (band, hz, extra = 0) => jig.curves.bandGain(band, hz, value, extra)
 
 const grid = []
 for (const hz of [50, 100, 200, 500, 1000, 2000, 5000, 10000]) {

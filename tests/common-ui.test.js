@@ -16,25 +16,30 @@ const PORTS = [
   { symbol: 'freq', default: 1000, minimum: 20, maximum: 20000 }
 ]
 
-function frame () {
+function frame (profile) {
   const sent = []
   const listeners = {}
   const parent = { postMessage: (message, origin) => sent.push({ message, origin }) }
   const element = () => ({ hidden: false, append () {}, addEventListener () {}, setAttribute () {} })
-  const window = { addEventListener: (type, f) => { listeners[type] = f } }
+  const media = { matches: false, addEventListener: (type, f) => { media.listener = f } }
+  const window = { addEventListener: (type, f) => { listeners[type] = f }, matchMedia: () => media }
   const document = {
     getElementById: element,
     documentElement: { getBoundingClientRect: () => ({ height: 100 }) },
     body: { scrollWidth: 300 }
   }
   class ResizeObserver { observe () {} }
+  // The runtime splices its ports when init arrives, so each frame needs its
+  // own table; sharing the module-level one leaks a profile between tests.
+  const ports = PORTS.map(p => ({ ...p }))
   const jig = new Function('PORTS', 'READINGS', 'parent', 'window', 'document', 'ResizeObserver',
-    `${source}; return jig`)(PORTS, [], parent, window, document, ResizeObserver)
+    `${source}; return jig`)(ports, [], parent, window, document, ResizeObserver)
   jig.start()
   const fromHost = data => listeners.message({ source: parent, origin: HOST, data })
-  fromHost({ type: 'init', parameters: { gain: 3 } })
+  fromHost({ type: 'init', parameters: { gain: 3 }, profile })
   const after = sent.length
-  return { jig, fromHost, listeners, sent: () => sent.slice(after).map(s => (assert.equal(s.origin, HOST), s.message)) }
+  return { jig, fromHost, listeners, media, ports,
+    sent: () => sent.slice(after).map(s => (assert.equal(s.origin, HOST), s.message)) }
 }
 
 test('set asks the host and changes nothing until the host answers', () => {
@@ -91,4 +96,29 @@ test('trigger and relay send their own message types', () => {
   jig.trigger('reset')
   jig.relay({ learn: true })
   assert.deepEqual(sent(), [{ type: 'trigger', symbol: 'reset' }, { type: 'plugin', payload: { learn: true } }])
+})
+
+test('init profile replaces the inlined ports in place', () => {
+  const profile = { port: [
+    { symbol: 'gain', name: 'Gain', minimum: -12, maximum: 12, default: 0 },
+    { symbol: 'freq', name: 'Frequency', minimum: 100, maximum: 1000, default: 200,
+      scalePoint: [{ label: 'Low', value: 100 }] }
+  ] }
+  const { jig, ports, sent } = frame(profile)
+  assert.equal(ports, jig.ports, 'views and the runtime share one table')
+  assert.equal(ports[0].maximum, 12)
+  assert.equal(ports[1].scalePoints[0].label, 'Low')
+  jig.set('gain', 20)
+  assert.deepEqual(sent(), [{ type: 'parameter', symbol: 'gain', value: 12 }])
+})
+
+test('reduced motion is readable and announced', () => {
+  const { jig, media } = frame()
+  const seen = []
+  jig.onReducedMotion(value => seen.push(value))
+  assert.equal(jig.reducedMotion(), false)
+  media.matches = true
+  media.listener({ matches: true })
+  assert.equal(jig.reducedMotion(), true)
+  assert.deepEqual(seen, [true])
 })

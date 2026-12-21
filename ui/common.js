@@ -15,6 +15,37 @@ const jig = (() => {
   const onReadings = []
   const $ = id => document.getElementById(id)
 
+  // The host's profile is the source of truth once init arrives. Mutate the
+  // inlined array and object, rather than rebinding them, so a view holding a
+  // reference sees the same ports the runtime does.
+  const portsFrom = profile => {
+    const list = profile?.port
+    if (!Array.isArray(list)) return
+    const next = list.map(p => ({
+      symbol: p.symbol,
+      name: p.name ?? p.symbol,
+      default: Number(p.default),
+      minimum: Number(p.minimum),
+      maximum: Number(p.maximum),
+      unit: p.unit,
+      scalePoints: (p.scalePoint ?? p.scalePoints ?? []).map(s => ({ label: s.label, value: Number(s.value) }))
+    })).filter(p => typeof p.symbol === 'string' && [p.default, p.minimum, p.maximum].every(Number.isFinite))
+    if (!next.length) return
+    PORTS.splice(0, PORTS.length, ...next)
+    for (const symbol of Object.keys(params)) delete params[symbol]
+    for (const p of PORTS) params[p.symbol] = p.default
+  }
+
+  // Animated displays ask this instead of deciding for themselves. MatchMedia
+  // is optional in the stub host used by tests.
+  const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+  const motionListeners = []
+  const reducedMotion = () => Boolean(motionQuery?.matches)
+  const onReducedMotion = f => motionListeners.push(f)
+  motionQuery?.addEventListener?.('change', event => {
+    for (const f of motionListeners) f(event.matches)
+  })
+
   const open = new Set()
 
   function send (message) { if (host) parent.postMessage(message, host) }
@@ -112,9 +143,10 @@ const jig = (() => {
       if (host === null) {
         if (message?.type !== 'init') return
         host = event.origin
+        portsFrom(message.profile)
         for (const p of PORTS) {
-          const value = Number(message.parameters?.[p.symbol] ?? NaN)
-          if (Number.isFinite(value)) params[p.symbol] = value
+          const value = Number(message.parameters?.[p.symbol] ?? p.default)
+          params[p.symbol] = Number.isFinite(value) ? value : p.default
         }
         $('waiting').hidden = true
         $('view').hidden = false
@@ -137,5 +169,6 @@ const jig = (() => {
     parent.postMessage({ type: 'ready' }, '*')
   }
 
-  return { params, set, begin, end, trigger, relay, reading, onParam, onReadings, $, el, svg, meters, fixed, minus, db, hz, start }
+  return { params, ports: PORTS, set, begin, end, trigger, relay, reading, onParam, onReadings,
+    reducedMotion, onReducedMotion, $, el, svg, meters, fixed, minus, db, hz, start }
 })()

@@ -12,33 +12,13 @@
 const BAND_COUNT = 4
 // The band parameters the curve is drawn from.
 const BAND_KEYS = ['threshold', 'ratio', 'knee', 'makeup', 'lower_mode', 'lower_threshold', 'lower_ratio']
-// Mirrors jig-dsp dynamics.rs: the caps on the lower stage.
-const MAX_BOOST_DB = 24
-const MAX_CUT_DB = -80
 const LOWEST_DB = -80
 const METER_RANGE_DB = 24
 
 const p = (b, key) => jig.params[`b${b}_${key}`]
 
-/** The band's static curve, as jig-dsp GainComputer::gain computes it. */
-function gainAt (b, level) {
-  const x = Math.max(level, -120)
-  const slope = 1 / Math.max(p(b, 'ratio'), 1) - 1
-  const over = x - p(b, 'threshold')
-  const knee = p(b, 'knee')
-  const half = knee / 2
-  let gain = 0
-  if (knee > 0 && over > -half && over < half) gain = slope * (over + half) ** 2 / (2 * knee)
-  else if (over >= half) gain = slope * over
-  const under = p(b, 'lower_threshold') - x
-  if (under > 0) {
-    const r = Math.max(p(b, 'lower_ratio'), 1)
-    const mode = Math.round(p(b, 'lower_mode'))
-    if (mode === 1) gain += Math.max(-under * (r - 1), MAX_CUT_DB)
-    if (mode === 2) gain += Math.min(under * (1 - 1 / r), MAX_BOOST_DB)
-  }
-  return gain + p(b, 'makeup')
-}
+// The curve and its caps live in ui/curves.js with the other mirrored maths.
+const gainAt = (b, level) => jig.curves.gainAt(b, level, p)
 
 function edges () {
   const n = Math.round(jig.params.bands)

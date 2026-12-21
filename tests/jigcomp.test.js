@@ -11,7 +11,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { loadProcessor, rustTable } from './support.js'
+import { loadCurves, loadProcessor, rustTable } from './support.js'
 
 const dir = resolve(import.meta.dirname, '../plugins/jigcomp')
 const wasmPath = resolve(dir, 'jigcomp.wasm')
@@ -52,17 +52,19 @@ test('the editor reads the readings the module writes', () => {
   for (const name of ['input_peak', 'output_peak', 'sidechain']) assert.ok(read.includes(name))
 })
 
-test('the editor draws with the parameters and caps the module uses', () => {
+test('the editor draws with the parameters and caps the module uses', async () => {
   const keys = JSON.parse(view.match(/const BAND_KEYS = (\[[^\]]*\])/)[1].replace(/'/g, '"'))
   const symbols = new Set(ports.map(p => p.symbol))
   for (let b = 1; b <= BAND_COUNT; b++) {
     for (const key of keys) assert.ok(symbols.has(`b${b}_${key}`), `b${b}_${key}`)
   }
-  for (const name of ['MAX_BOOST_DB', 'MAX_CUT_DB']) {
+  const { source, MAX_BOOST_DB, MAX_CUT_DB } = await loadCurves()
+  for (const [name, js] of [['MAX_BOOST_DB', MAX_BOOST_DB], ['MAX_CUT_DB', MAX_CUT_DB]]) {
     const rust = Number(dynamics.match(new RegExp(`pub const ${name}: f32 = (-?[\\d.]+);`))[1])
-    const js = Number(view.match(new RegExp(`const ${name} = (-?[\\d.]+)`))[1])
     assert.equal(js, rust, name)
   }
+  assert.ok(ui.includes(source.trim()), 'ui/index.html does not inline ui/curves.js')
+  assert.ok(ui.includes(view.trim()), 'ui/index.html is stale: run plugins/jigcomp/build.sh')
 })
 
 async function start () {

@@ -69,7 +69,7 @@ plugins/<name>/
 crates/jig-dsp/    the shared DSP: blocks, stages, the Plugin trait, test helpers
 bin/               generate.js, build-plugin.sh, new-plugin.sh, stages.js
 ui/                common.js and common.css, the shared editor runtime
-tests/             Node tests: one per plugin, plus checks across all of them
+tests/             Node tests: cross-plugin checks, plus suites for 9 plugins so far
 ```
 
 A folder holding only `design.md` is a planned plugin. Start its code with
@@ -111,11 +111,13 @@ A folder holding only `design.md` is a planned plugin. Start its code with
 ## Commands
 
 ```sh
-npm run build                        # build every plugin
-bash plugins/<name>/build.sh         # build one
+npm run build                        # build every plugin (bin/build-all.sh)
+bash bin/build-plugin.sh <name>      # build one plugin
 npm run validate                     # SHACL, real-time check, headless render, every plugin
 npm test                             # cargo test --workspace, then node --test tests/
 cargo test -p <name>                 # one plugin's Rust tests
+npm run site -- <empty-directory>    # build the published collection
+bash bin/validate-all.sh             # same validation as npm run validate
 ```
 
 To check one profile by hand:

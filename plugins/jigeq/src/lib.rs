@@ -339,12 +339,6 @@ mod tests {
         i.set((FIRST + band * STRIDE + offset) as u32, value);
     }
 
-    fn response(i: &mut jig_dsp::plugin::Instance<Eq>, hz: f32) -> f32 {
-        let x = sine(0.25, hz);
-        let y = i.run(48000, |n| [x(n), x(n), 0.0, 0.0]);
-        db(amplitude(&y[0], 24000, hz) / 0.25)
-    }
-
     #[test]
     fn untouched_it_is_bit_transparent() {
         let mut i = instance::<Eq>();

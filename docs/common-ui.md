@@ -10,17 +10,12 @@ The governing rules are JigDAW's: contract section 9, `messaging.md` section 2, 
 
 ## 1. Where things stand
 
-| | JigUtil | JigMeter | JigLimit | JigComp | JigEQ |
-|---|---|---|---|---|---|
-| Editor | none (panel) | `jig:ui`, meters | `jig:ui`, meters | `jig:ui`, curves and meters | `jig:ui`, graph |
-| Built from `ui/common.js` and `common.css` | — | yes | yes | yes, with `view.css` | yes |
+The generated panel is still the default. Eleven plugins have a hand-written `ui/view.js`;
+thirteen more use the generated meters-only editor. Every editor is inlined by
+`bin/generate.js` after `ui/common.js` and `ui/common.css`, so the profile digest covers
+everything the page runs. The remaining editor gaps are tracked in `TODO.md`.
 
-Since 2026-12-20 every editor is a `ui/view.js` (and optionally a `ui/view.css`) that
-`bin/generate.js` inlines after the shared runtime and styles. The three editors that used
-to be hand-written pages were ported as they stood, so their figures, notes and controls are
-unchanged.
-
-Defects found in the survey:
+Defects fixed in the survey:
 
 - **Optimistic rendering** (fixed 2026-12-20). `jig.set` wrote the requested value into
   `params` and redrew, where `messaging.md` section 2.3 requires rendering from the
@@ -28,9 +23,10 @@ Defects found in the survey:
 - **No gestures** (fixed 2026-12-20). JigEQ's handles dragged without `gesture`
   `begin`/`end`, so a drag recorded as hundreds of automation edits. `jig.begin` and
   `jig.end` now bracket it. `tests/common-ui.test.js` holds both fixes.
-- **Mirrored maths.** JigEQ's `bandGain` copies `eq.rs`, and JigComp's `gainAt` copies
-  `dynamics.rs`, each tested inside its own plugin's test. They belong in one shared module
-  that is tested against the crate once (section 5).
+- **Mirrored maths** (fixed 2026-12-21). `bandGain` and `gainAt` now live in `ui/curves.js`,
+  inlined into every editor by `bin/generate.js`. `tests/curves.test.js` holds the constants
+  against the Rust once; the two plugin tests drive the shared functions through the real
+  module instead of carrying drifting copies.
 
 ## 2. Choosing an interface
 
@@ -108,8 +104,9 @@ port visibility, these comments become its conditions.
 into one `ui/index.html`, so the profile's digest covers everything that runs. `view.js` is
 the only hand-written part of an editor. It never deals with the handshake.
 
-The `jig` object: `params`, `set`, `begin`, `end`, `trigger`, `relay`, `reading`,
-`onParam`, `onReadings`, `$`, `el`, `svg`, `meters`, `fixed`, `minus`, `db`, `hz`, `start`.
+The `jig` object: `params`, `ports`, `set`, `begin`, `end`, `trigger`, `relay`, `reading`,
+`onParam`, `onReadings`, `reducedMotion`, `onReducedMotion`, `$`, `el`, `svg`, `meters`,
+`fixed`, `minus`, `db`, `hz`, `start`.
 
 - `set(symbol, value)` asks the host. `params` and the view change only on the echoed
   `parameter` (messaging.md 2.3).
@@ -118,13 +115,11 @@ The `jig` object: `params`, `set`, `begin`, `end`, `trigger`, `relay`, `reading`
   Keyboard steps are discrete edits and are not bracketed.
 - `trigger(symbol)` presses a trigger port (contract 5.6).
 - `relay(payload)` sends an opaque payload to the processor.
-
-Still to add:
-
-| Change | Why |
-|---|---|
-| Ports from `init.profile`, falling back to the inlined `PORTS` | one source of truth at run time |
-| `prefersReducedMotion` | animated displays (strobe, goniometer) |
+- `ports` is the inlined `PORTS` table until `init` arrives, then the host's profile ports
+  mapped into the same array and object. Views keep the reference they were given.
+- `reducedMotion()` and `onReducedMotion(fn)` expose `prefers-reduced-motion`; animated
+  displays must check the first or subscribe to the second. `tests/common-ui.test.js` covers
+  both with a stub host.
 
 ## 5. Components
 
@@ -149,11 +144,11 @@ further work.
 | `stepGrid` | lanes of steps, current step | to write | BeatGen, Arp, PMix, BassGen |
 | `keyboard`, `scaleChooser` | keys held or chosen, scale degrees | to write | Harmony, ChordGen, MelGen, Tune, Arp |
 
-Components that draw a curve from parameters use **`ui/curves.js`**: the analogue EQ
+Components that draw a curve from parameters use **`ui/curves.js`** (exists): the analogue EQ
 prototypes from `eq.rs`, the `GainComputer` curve from `dynamics.rs`, and later the SVF and
-ladder responses. One Node test evaluates each function against the Rust (through a small
-test export or a table the crate writes), so a change to the DSP that the editor does not
-follow fails once, in one place.
+ladder responses. Both functions are pure — a caller passes `get(band, key)` for the settings —
+and `jig.curves` exposes them to a view. `tests/curves.test.js` checks the constants against
+the Rust and the maths directly; JigEQ and JigComp hold the curves against their built modules.
 
 ## 6. Visual design
 
@@ -236,13 +231,18 @@ Per plugin, in its Node test (`tests/jigeq.test.js` is the model):
 - any curve the editor draws matches the built module's measured response (until
   `ui/curves.js` makes this one shared test).
 
-Collection-wide, to write:
+Collection-wide, in `tests/editors.test.js`:
 
-- an axe-core pass over each generated editor in a headless browser, with a stub host that
-  sends `init` and some readings;
-- a keyboard walk that tabs through every focusable element and checks each has a name;
-- a check that no view sets a parameter except through `jig.set`, and brackets every drag
-  with `jig.begin` and `jig.end`.
+- every focusable node in a view has `aria-label` or `aria-labelledby`;
+- no view posts to the host, assigns `jig.params`, or sends a `parameter` message — all
+  changes go through `jig.set`;
+- every drag opens with `jig.begin` and closes with `jig.end` on release;
+- every generated editor inlines the current `common.js` and `curves.js`.
+
+Still manual: an axe-core pass over each editor in a headless browser, with a stub host that
+sends `init` and some readings. The project has no browser test dependency, so the rules that
+can be checked from source run on every build and the visual and ARIA-role audit stays a
+deliberate release-time check.
 
 ## 9. Migration
 
@@ -251,8 +251,9 @@ Collection-wide, to write:
 2. Done: JigMeter, JigLimit and JigComp are `view.js` files on `common.js`. `jig.meters`
    gained `unit`, `ceiling`, `over` and `linear` to carry them. Still to do: lift the `held`,
    `figures` and `transferCurve` pieces out of those views into components.
-3. Lift `freqGraph`, `spectrumLayer` and `handle` out of JigEQ's view. Add gestures to the
-   handles.
-4. Create `ui/curves.js` from JigEQ's `bandGain` and JigComp's `gainAt`, with one test
-   against the crate.
-5. Add the axe-core and keyboard checks to `npm test`.
+3. Lift `held`, `figures` and `transferCurve` out of the Meter, Limit and Comp views, and
+   `freqGraph`, `spectrumLayer` and `handle` out of JigEQ's view (section 5).
+4. Done: `ui/curves.js` holds `bandGain` and `gainAt`; `tests/curves.test.js` checks them
+   against the crate and the plugin tests check them against the modules.
+5. Done: `tests/editors.test.js` runs the source-level name, `jig.set`, gesture and inlining
+   checks in `npm test`. The axe-core pass remains a manual release audit.

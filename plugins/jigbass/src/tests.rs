@@ -89,34 +89,7 @@ fn the_shaper_does_not_alias() {
     s.set(param::HARMONICS, 100.0);
     s.set(param::DRIVE, 24.0);
     s.set(param::CHARACTER, 0.0);
-    let hz = 97.0f64;
-    let x = sine(0.9, hz as f32);
-    let periods = 100.0;
-    let len = (periods * 48000.0 / hz).round() as usize;
-    let y = s.run(48000 + len, |n| [x(n), x(n), 0.0, 0.0])[0][48000..].to_vec();
-    // Take out every harmonic (projecting at its exact frequency), and what is left is aliasing and error.
-    let mut residual = y.clone();
-    let mut harmonic_energy = 0.0f64;
-    for k in 1..=240 {
-        let f = hz * k as f64;
-        if f > 23000.0 {
-            break;
-        }
-        let w = 2.0 * std::f64::consts::PI * f / 48000.0;
-        let (mut a, mut b) = (0.0f64, 0.0f64);
-        for (n, v) in y.iter().enumerate() {
-            a += *v as f64 * (w * n as f64).cos();
-            b += *v as f64 * (w * n as f64).sin();
-        }
-        a *= 2.0 / len as f64;
-        b *= 2.0 / len as f64;
-        harmonic_energy += 0.5 * (a * a + b * b);
-        for (n, r) in residual.iter_mut().enumerate() {
-            *r -= (a * (w * n as f64).cos() + b * (w * n as f64).sin()) as f32;
-        }
-    }
-    let rest = residual.iter().map(|v| (*v as f64).powi(2)).sum::<f64>() / len as f64;
-    let ratio = 10.0 * (rest / harmonic_energy).log10();
+    let ratio = aliasing(&mut s, 97.0);
     assert!(ratio < -70.0, "{ratio} dB");
 }
 

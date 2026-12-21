@@ -4,8 +4,6 @@ use super::*;
 use jig_dsp::plugin::testing::*;
 use jig_dsp::plugin::Instance;
 
-const RATE: f32 = 48000.0;
-
 fn fresh(instrument: usize) -> Box<Instance<JigKeys>> {
     let mut s = instance::<JigKeys>();
     s.set(param::INSTRUMENT, instrument as f32);

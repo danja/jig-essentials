@@ -4,8 +4,6 @@ use super::*;
 use jig_dsp::plugin::testing::*;
 use jig_dsp::plugin::Instance;
 
-const RATE: f32 = 48000.0;
-
 fn fresh() -> Box<Instance<JigString>> {
     let mut s = instance::<JigString>();
     s.set(param::BODY, 0.0);
