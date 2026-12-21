@@ -51,14 +51,14 @@
     jig:location <jigstereo.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-bjfHSqD0D+QbKPlBou1XcIEDRpzXR6/9YHl7OCUuoGb9U/eWBr9d1JhSaCirY/gN" .
+    jig:integrity "sha384-Ak5P4z0K2KzvgxMsPMtPXotqbEHtU00UxZ2BzbZ02TZuyywrjs9kuKWO6xJjwIWY" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigstereo-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigstereo" ;
-    jig:integrity "sha384-cnGccbiB6IFyyW94Rac0tSFTcDSwrVYucaWaehMRy1DpPsaallT2UL4EzYgYJvNC" .
+    jig:integrity "sha384-4crHiGD3Km1R7N9T1r34B6i0KTBtdkXpECov67eANJLdQJh3M+XNlD3VjsjM9Lba" .
 
 <#ui>
     a jig:UserInterface ;

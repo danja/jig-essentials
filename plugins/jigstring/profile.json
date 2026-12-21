@@ -1,0 +1,186 @@
+{
+  "iri": "https://strandz.it/jig-essentials/plugins/jigstring/",
+  "label": "JigString",
+  "comment": "Strings made from physics: plucked (guitar, harp, koto), bowed (violin, cello) and hammered (dulcimer, piano-like), each through a resonating body. Modelled strings respond to how they are played: a harder pluck is brighter, and a slower bow is softer.",
+  "vendor": "danja",
+  "developer": "http://danny.ayers.name",
+  "version": "0.1.0",
+  "registeredName": "jigstring",
+  "roles": [
+    "trn:Instrument",
+    "trn:AudioInstrument"
+  ],
+  "accepts": [
+    "trn:Midi"
+  ],
+  "produces": [
+    "trn:Audio"
+  ],
+  "format": "trn:Jig",
+  "licenceId": "MIT",
+  "requires": [
+    "jig:MidiEvents"
+  ],
+  "prefers": [],
+  "shape": {
+    "audioInputs": 0,
+    "audioOutputs": 1,
+    "outputChannels": 2,
+    "renderQuantum": 128,
+    "latencyFrames": 0,
+    "tailFrames": 480000,
+    "stateless": true
+  },
+  "resources": {
+    "module": "jigstring.wasm",
+    "processor": "jigstring-processor.js"
+  },
+  "abi": "jig:Abi1",
+  "ports": [
+    {
+      "symbol": "excitation",
+      "name": "Excitation",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 2,
+      "displayPriority": 100,
+      "scalePoints": [
+        {
+          "label": "Pluck",
+          "value": 0
+        },
+        {
+          "label": "Bow",
+          "value": 1
+        },
+        {
+          "label": "Hammer",
+          "value": 2
+        }
+      ],
+      "paramIndex": 0
+    },
+    {
+      "symbol": "body",
+      "name": "Body",
+      "default": 1,
+      "minimum": 0,
+      "maximum": 5,
+      "displayPriority": 99,
+      "scalePoints": [
+        {
+          "label": "None",
+          "value": 0
+        },
+        {
+          "label": "Guitar",
+          "value": 1
+        },
+        {
+          "label": "Violin",
+          "value": 2
+        },
+        {
+          "label": "Cello",
+          "value": 3
+        },
+        {
+          "label": "Harp",
+          "value": 4
+        },
+        {
+          "label": "Box",
+          "value": 5
+        }
+      ],
+      "comment": "The resonator the string drives.",
+      "paramIndex": 1
+    },
+    {
+      "symbol": "position",
+      "name": "Position",
+      "default": 15,
+      "minimum": 2,
+      "maximum": 50,
+      "unit": "pc",
+      "displayPriority": 98,
+      "comment": "Where the string is plucked, bowed or struck, from the bridge: nearer the bridge is thinner and brighter.",
+      "paramIndex": 2
+    },
+    {
+      "symbol": "brightness",
+      "name": "Brightness",
+      "default": 50,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 97,
+      "comment": "How slowly the highs decay.",
+      "paramIndex": 3
+    },
+    {
+      "symbol": "decay",
+      "name": "Decay",
+      "default": 100,
+      "minimum": 10,
+      "maximum": 400,
+      "unit": "pc",
+      "logarithmic": true,
+      "displayPriority": 96,
+      "paramIndex": 4
+    },
+    {
+      "symbol": "stiffness",
+      "name": "Stiffness",
+      "default": 10,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 95,
+      "comment": "Inharmonicity, as in piano strings: the upper partials go sharp.",
+      "paramIndex": 5
+    },
+    {
+      "symbol": "bow_pressure",
+      "name": "Bow pressure",
+      "default": 50,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 94,
+      "comment": "For Bow. The mod wheel and channel pressure add to it.",
+      "paramIndex": 6
+    },
+    {
+      "symbol": "damping",
+      "name": "Damping",
+      "default": 30,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 93,
+      "comment": "How fast a released note stops: 100% is under a tenth of a second.",
+      "paramIndex": 7
+    },
+    {
+      "symbol": "voices",
+      "name": "Voices",
+      "default": 8,
+      "minimum": 1,
+      "maximum": 16,
+      "displayPriority": 92,
+      "paramIndex": 8
+    },
+    {
+      "symbol": "output",
+      "name": "Output",
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "Gain after everything else.",
+      "displayPriority": 30,
+      "paramIndex": 9
+    }
+  ]
+}

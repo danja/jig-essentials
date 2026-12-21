@@ -1,0 +1,262 @@
+{
+  "iri": "https://strandz.it/jig-essentials/plugins/jigbassgen/",
+  "label": "JigBassGen",
+  "comment": "Writes a bassline as MIDI that follows the chords: held on MIDI in, or a progression in the key you choose. Pick a style and how busy it should be; every note is a root, a chord tone or a note of the scale, and the same seed always plays the same line.",
+  "vendor": "danja",
+  "developer": "http://danny.ayers.name",
+  "version": "0.1.0",
+  "registeredName": "jigbassgen",
+  "roles": [
+    "trn:MidiGenerator"
+  ],
+  "accepts": [
+    "trn:Midi"
+  ],
+  "produces": [
+    "trn:Midi"
+  ],
+  "cautions": [
+    "It plays only while the host transport plays. With Harmony from MIDI in, a chord change takes effect from the next step."
+  ],
+  "format": "trn:Jig",
+  "licenceId": "MIT",
+  "requires": [
+    "jig:MidiEvents",
+    "jig:MidiOut",
+    "trn:HostTransport"
+  ],
+  "prefers": [],
+  "shape": {
+    "audioInputs": 0,
+    "audioOutputs": 0,
+    "renderQuantum": 128,
+    "latencyFrames": 0
+  },
+  "resources": {
+    "module": "jigbassgen.wasm",
+    "processor": "jigbassgen-processor.js"
+  },
+  "abi": "jig:Abi1",
+  "ports": [
+    {
+      "symbol": "style",
+      "name": "Style",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 5,
+      "displayPriority": 100,
+      "scalePoints": [
+        {
+          "label": "Root",
+          "value": 0
+        },
+        {
+          "label": "Octaves",
+          "value": 1
+        },
+        {
+          "label": "Walking",
+          "value": 2
+        },
+        {
+          "label": "Funk",
+          "value": 3
+        },
+        {
+          "label": "Acid",
+          "value": 4
+        },
+        {
+          "label": "Arpeggio",
+          "value": 5
+        }
+      ],
+      "paramIndex": 0
+    },
+    {
+      "symbol": "harmony",
+      "name": "Harmony from",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 95,
+      "scalePoints": [
+        {
+          "label": "MIDI in",
+          "value": 0
+        },
+        {
+          "label": "Key",
+          "value": 1
+        }
+      ],
+      "comment": "MIDI in: the chord held on MIDI in (the lowest key is the root). With none held, or with Key, it plays a four-chord progression of the key.",
+      "paramIndex": 1
+    },
+    {
+      "symbol": "key",
+      "name": "Key",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 11,
+      "displayPriority": 90,
+      "scalePoints": [
+        {
+          "label": "C",
+          "value": 0
+        },
+        {
+          "label": "C♯",
+          "value": 1
+        },
+        {
+          "label": "D",
+          "value": 2
+        },
+        {
+          "label": "D♯",
+          "value": 3
+        },
+        {
+          "label": "E",
+          "value": 4
+        },
+        {
+          "label": "F",
+          "value": 5
+        },
+        {
+          "label": "F♯",
+          "value": 6
+        },
+        {
+          "label": "G",
+          "value": 7
+        },
+        {
+          "label": "G♯",
+          "value": 8
+        },
+        {
+          "label": "A",
+          "value": 9
+        },
+        {
+          "label": "A♯",
+          "value": 10
+        },
+        {
+          "label": "B",
+          "value": 11
+        }
+      ],
+      "paramIndex": 2
+    },
+    {
+      "symbol": "scale",
+      "name": "Scale",
+      "default": 1,
+      "minimum": 0,
+      "maximum": 5,
+      "displayPriority": 85,
+      "scalePoints": [
+        {
+          "label": "Major",
+          "value": 0
+        },
+        {
+          "label": "Minor",
+          "value": 1
+        },
+        {
+          "label": "Dorian",
+          "value": 2
+        },
+        {
+          "label": "Mixolydian",
+          "value": 3
+        },
+        {
+          "label": "Pentatonic",
+          "value": 4
+        },
+        {
+          "label": "Blues",
+          "value": 5
+        }
+      ],
+      "paramIndex": 3
+    },
+    {
+      "symbol": "density",
+      "name": "Density",
+      "default": 50,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 80,
+      "comment": "How many of the style's notes play. At 0 it is silent.",
+      "paramIndex": 4
+    },
+    {
+      "symbol": "octave",
+      "name": "Octave",
+      "default": 1,
+      "minimum": 0,
+      "maximum": 3,
+      "displayPriority": 75,
+      "comment": "The octave of the roots: 1 puts them between C1 and C2.",
+      "paramIndex": 5
+    },
+    {
+      "symbol": "gate",
+      "name": "Gate",
+      "default": 80,
+      "minimum": 10,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 70,
+      "comment": "Note length as a share of the step.",
+      "paramIndex": 6
+    },
+    {
+      "symbol": "swing",
+      "name": "Swing",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 75,
+      "unit": "pc",
+      "displayPriority": 65,
+      "paramIndex": 7
+    },
+    {
+      "symbol": "seed",
+      "name": "Seed",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 65535,
+      "displayPriority": 60,
+      "paramIndex": 8
+    },
+    {
+      "symbol": "reroll",
+      "name": "Reroll",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "trigger": true,
+      "displayPriority": 55,
+      "comment": "Picks a new line. The project remembers how many times you did.",
+      "paramIndex": 9
+    },
+    {
+      "symbol": "channel",
+      "name": "Channel",
+      "default": 2,
+      "minimum": 1,
+      "maximum": 16,
+      "displayPriority": 50,
+      "paramIndex": 10
+    }
+  ]
+}

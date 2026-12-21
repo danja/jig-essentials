@@ -1,0 +1,310 @@
+{
+  "iri": "https://strandz.it/jig-essentials/plugins/jigchordgen/",
+  "label": "JigChordGen",
+  "comment": "Plays chords as MIDI, in time with the song. In Progression mode it writes a chord progression in a key and plays it; in Voice mode it plays a chord of the key on whatever note you hold. Chords are voiced so the notes move as little as possible from one to the next.",
+  "vendor": "danja",
+  "developer": "http://danny.ayers.name",
+  "version": "0.1.0",
+  "registeredName": "jigchordgen",
+  "roles": [
+    "trn:MidiGenerator"
+  ],
+  "accepts": [
+    "trn:Midi"
+  ],
+  "produces": [
+    "trn:Midi"
+  ],
+  "cautions": [
+    "It plays only while the host transport plays. Every note of every chord is a note of the scale."
+  ],
+  "format": "trn:Jig",
+  "licenceId": "MIT",
+  "requires": [
+    "jig:MidiEvents",
+    "jig:MidiOut",
+    "trn:HostTransport"
+  ],
+  "prefers": [],
+  "shape": {
+    "audioInputs": 0,
+    "audioOutputs": 0,
+    "renderQuantum": 128,
+    "latencyFrames": 0
+  },
+  "resources": {
+    "module": "jigchordgen.wasm",
+    "processor": "jigchordgen-processor.js"
+  },
+  "abi": "jig:Abi1",
+  "ports": [
+    {
+      "symbol": "mode",
+      "name": "Mode",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 100,
+      "scalePoints": [
+        {
+          "label": "Progression",
+          "value": 0
+        },
+        {
+          "label": "Voice",
+          "value": 1
+        }
+      ],
+      "comment": "Progression: writes the chords. Voice: plays a chord of the key on the lowest key you hold.",
+      "paramIndex": 0
+    },
+    {
+      "symbol": "key",
+      "name": "Key",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 11,
+      "displayPriority": 95,
+      "scalePoints": [
+        {
+          "label": "C",
+          "value": 0
+        },
+        {
+          "label": "C♯",
+          "value": 1
+        },
+        {
+          "label": "D",
+          "value": 2
+        },
+        {
+          "label": "D♯",
+          "value": 3
+        },
+        {
+          "label": "E",
+          "value": 4
+        },
+        {
+          "label": "F",
+          "value": 5
+        },
+        {
+          "label": "F♯",
+          "value": 6
+        },
+        {
+          "label": "G",
+          "value": 7
+        },
+        {
+          "label": "G♯",
+          "value": 8
+        },
+        {
+          "label": "A",
+          "value": 9
+        },
+        {
+          "label": "A♯",
+          "value": 10
+        },
+        {
+          "label": "B",
+          "value": 11
+        }
+      ],
+      "paramIndex": 1
+    },
+    {
+      "symbol": "scale",
+      "name": "Scale",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 4,
+      "displayPriority": 90,
+      "scalePoints": [
+        {
+          "label": "Major",
+          "value": 0
+        },
+        {
+          "label": "Minor",
+          "value": 1
+        },
+        {
+          "label": "Dorian",
+          "value": 2
+        },
+        {
+          "label": "Mixolydian",
+          "value": 3
+        },
+        {
+          "label": "Harmonic minor",
+          "value": 4
+        }
+      ],
+      "paramIndex": 2
+    },
+    {
+      "symbol": "length",
+      "name": "Chord length",
+      "default": 1,
+      "minimum": 0,
+      "maximum": 2,
+      "displayPriority": 85,
+      "scalePoints": [
+        {
+          "label": "1/2 bar",
+          "value": 0
+        },
+        {
+          "label": "1 bar",
+          "value": 1
+        },
+        {
+          "label": "2 bars",
+          "value": 2
+        }
+      ],
+      "comment": "Progression: how long each chord lasts.",
+      "paramIndex": 3
+    },
+    {
+      "symbol": "adventure",
+      "name": "Adventure",
+      "default": 50,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 80,
+      "comment": "0% keeps to common progressions and ends each phrase of four chords on the tonic; higher wanders further.",
+      "paramIndex": 4
+    },
+    {
+      "symbol": "complexity",
+      "name": "Complexity",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 2,
+      "displayPriority": 75,
+      "scalePoints": [
+        {
+          "label": "Triads",
+          "value": 0
+        },
+        {
+          "label": "Sevenths",
+          "value": 1
+        },
+        {
+          "label": "Extended",
+          "value": 2
+        }
+      ],
+      "paramIndex": 5
+    },
+    {
+      "symbol": "voice_leading",
+      "name": "Voice leading",
+      "default": 70,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 70,
+      "comment": "How often a chord takes the inversion that moves its notes least from the last. Otherwise it is in root position.",
+      "paramIndex": 6
+    },
+    {
+      "symbol": "spread",
+      "name": "Spread",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 2,
+      "displayPriority": 65,
+      "scalePoints": [
+        {
+          "label": "Close",
+          "value": 0
+        },
+        {
+          "label": "Open",
+          "value": 1
+        },
+        {
+          "label": "Drop 2",
+          "value": 2
+        }
+      ],
+      "paramIndex": 7
+    },
+    {
+      "symbol": "low",
+      "name": "Low note",
+      "default": 48,
+      "minimum": 36,
+      "maximum": 72,
+      "displayPriority": 60,
+      "comment": "The lowest note of any chord (48 is C3).",
+      "paramIndex": 8
+    },
+    {
+      "symbol": "rhythm",
+      "name": "Rhythm",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 3,
+      "displayPriority": 55,
+      "scalePoints": [
+        {
+          "label": "Held",
+          "value": 0
+        },
+        {
+          "label": "Quarters",
+          "value": 1
+        },
+        {
+          "label": "Eighths",
+          "value": 2
+        },
+        {
+          "label": "Stabs",
+          "value": 3
+        }
+      ],
+      "paramIndex": 9
+    },
+    {
+      "symbol": "seed",
+      "name": "Seed",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 65535,
+      "displayPriority": 50,
+      "paramIndex": 10
+    },
+    {
+      "symbol": "reroll",
+      "name": "Reroll",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "trigger": true,
+      "displayPriority": 45,
+      "comment": "Picks a new progression. The project remembers how many times you did.",
+      "paramIndex": 11
+    },
+    {
+      "symbol": "channel",
+      "name": "Channel",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 16,
+      "displayPriority": 40,
+      "paramIndex": 12
+    }
+  ]
+}

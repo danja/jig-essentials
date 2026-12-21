@@ -1,0 +1,184 @@
+{
+  "iri": "https://strandz.it/jig-essentials/plugins/jigbeatgen/",
+  "label": "JigBeatGen",
+  "comment": "Writes drum patterns as MIDI, in time with the song, for any drum instrument. Choose a style and how busy it should be, and it plays a pattern that varies from bar to bar. The variations are seeded, so the same project always plays the same beat.",
+  "vendor": "danja",
+  "developer": "http://danny.ayers.name",
+  "version": "0.1.0",
+  "registeredName": "jigbeatgen",
+  "roles": [
+    "trn:MidiGenerator"
+  ],
+  "accepts": [
+    "trn:Midi"
+  ],
+  "produces": [
+    "trn:Midi"
+  ],
+  "cautions": [
+    "It plays only while the host transport plays, and it writes General MIDI drum notes."
+  ],
+  "format": "trn:Jig",
+  "licenceId": "MIT",
+  "requires": [
+    "jig:MidiEvents",
+    "jig:MidiOut",
+    "trn:HostTransport"
+  ],
+  "prefers": [],
+  "shape": {
+    "audioInputs": 0,
+    "audioOutputs": 0,
+    "renderQuantum": 128,
+    "latencyFrames": 0
+  },
+  "resources": {
+    "module": "jigbeatgen.wasm",
+    "processor": "jigbeatgen-processor.js"
+  },
+  "abi": "jig:Abi1",
+  "ports": [
+    {
+      "symbol": "style",
+      "name": "Style",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 6,
+      "displayPriority": 100,
+      "scalePoints": [
+        {
+          "label": "Rock",
+          "value": 0
+        },
+        {
+          "label": "Funk",
+          "value": 1
+        },
+        {
+          "label": "House",
+          "value": 2
+        },
+        {
+          "label": "Techno",
+          "value": 3
+        },
+        {
+          "label": "Hip-hop",
+          "value": 4
+        },
+        {
+          "label": "Breakbeat",
+          "value": 5
+        },
+        {
+          "label": "Latin",
+          "value": 6
+        }
+      ],
+      "paramIndex": 0
+    },
+    {
+      "symbol": "density",
+      "name": "Density",
+      "default": 50,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 95,
+      "comment": "How many hits. At 0 it is silent; from 50% the style's core pattern always plays.",
+      "paramIndex": 1
+    },
+    {
+      "symbol": "variation",
+      "name": "Variation",
+      "default": 25,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 90,
+      "comment": "How much each bar differs from the pattern.",
+      "paramIndex": 2
+    },
+    {
+      "symbol": "fill",
+      "name": "Fill",
+      "default": 2,
+      "minimum": 0,
+      "maximum": 3,
+      "displayPriority": 85,
+      "scalePoints": [
+        {
+          "label": "Off",
+          "value": 0
+        },
+        {
+          "label": "Every 4 bars",
+          "value": 1
+        },
+        {
+          "label": "Every 8 bars",
+          "value": 2
+        },
+        {
+          "label": "Every 16 bars",
+          "value": 3
+        }
+      ],
+      "comment": "A drum fill in the last beat of the last bar of each phrase, and a crash after it.",
+      "paramIndex": 3
+    },
+    {
+      "symbol": "swing",
+      "name": "Swing",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 75,
+      "unit": "pc",
+      "displayPriority": 80,
+      "comment": "Delays the off-beat sixteenths. 66% is a triplet feel.",
+      "paramIndex": 4
+    },
+    {
+      "symbol": "humanise",
+      "name": "Humanise",
+      "default": 10,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 75,
+      "comment": "Varies how hard each hit is.",
+      "paramIndex": 5
+    },
+    {
+      "symbol": "seed",
+      "name": "Seed",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 65535,
+      "displayPriority": 70,
+      "comment": "The pattern's identity: the same seed plays the same beat.",
+      "paramIndex": 6
+    },
+    {
+      "symbol": "reroll",
+      "name": "Reroll",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "trigger": true,
+      "displayPriority": 65,
+      "comment": "Picks a new pattern. The project remembers how many times you did.",
+      "paramIndex": 7
+    },
+    {
+      "symbol": "channel",
+      "name": "Channel",
+      "default": 10,
+      "minimum": 1,
+      "maximum": 16,
+      "displayPriority": 60,
+      "comment": "The MIDI channel it writes on. General MIDI drums are on 10.",
+      "paramIndex": 8
+    }
+  ]
+}

@@ -33,4 +33,7 @@ pub const PORTS: [[f32; 3]; param::COUNT] = [
 
 pub mod reading {
     pub const GAIN: usize = 0;
+    pub const DURATION_MS: usize = 1;
+    pub const SPAN_MS: usize = 2;
+    pub const ELAPSED_MS: usize = 3;
 }

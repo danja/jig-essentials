@@ -1,7 +1,6 @@
 # JigTune: Pitch Correction
 
-> **Status: design (2026-12-20).** Nothing is built yet. Everything above "Building notes"
-> becomes the manual when it is. "Building notes" is for whoever builds it.
+> **Status: built (2026-12-20).** Everything above "Building notes" is the manual.
 
 ## What it is for
 
@@ -24,9 +23,8 @@ pitch it detects can also be sent out as MIDI, to drive other plugins.
 | Key | `key` | C to B | C | |
 | Scale | `scale` | Chromatic, Major, Minor, Dorian, Mixolydian, Harmonic minor, Pentatonic, Blues | Major | |
 | Speed | `speed` | 0 to 400 ms | 40 ms | How fast a note is pulled to pitch. 0 is instant |
-| Humanise | `humanise` | 0 to 100% | 0% | Lets sustained notes keep some of their natural movement |
+| Humanise | `humanise` | 0 to 100% | 0% | Lets a held note keep its natural movement (vibrato) while its centre is pulled to pitch |
 | Amount | `amount` | 0 to 100% | 100% | How far towards the target each note is pulled |
-| Formants | `formants` | Off, On | On | |
 | Tracking | `tracking` | Low voice, High voice, Instrument | High voice | Sets the detector's range |
 | Mix | `mix` | 0 to 100% | 100% | Shared Mix stage |
 | Output | `output` | −24 to +24 dB | 0 dB | Shared Output stage |
@@ -35,21 +33,21 @@ pitch it detects can also be sent out as MIDI, to drive other plugins.
 
 - Stereo in (detected from the mono sum, and both channels corrected the same), stereo out.
 - MIDI in for the MIDI target. MIDI out carries the detected note: a note-on when a voiced note starts or changes, and a note-off when it ends.
-- Latency equals JigPitch's Live mode, about 10 ms, and is reported.
+- Latency is JigPitch's Live mode: 10 ms, 480 frames at 48 kHz, reported.
 
 ## How it works
 
 ```
 in → mono sum → pitch detector → voiced? → nearest target note → glide (Speed, Humanise)
-   → shift ratio → JigPitch engine (Live) → mix → output → out L/R
+   → shift ratio → LiveShifter, window = 2 × a whole number of periods → mix → output → out L/R
 ```
 
 Unvoiced sound (breaths, consonants) passes through unshifted.
 
 ## Editor
 
-A scrolling trace of the detected pitch and the corrected pitch over a note grid, with text
-for the current note and its offset in cents.
+Meters only: the pitch heard in Hz and the correction in cents. Not yet: a scrolling trace
+of the heard and the corrected pitch over a note grid.
 
 ---
 
@@ -59,18 +57,20 @@ for the current note and its offset in cents.
 
 | Need | Where | Status |
 |---|---|---|
-| Pitch detector, PSOLA shifter | `pitch`, `shift` | to write (JigPitch first) |
-| Key and scale model | `scale` | to write |
-| MIDI state | `midi` | to write |
+| Pitch detector, delay-line shifter | `pitch::Yin`, `shift::LiveShifter` | exist; the shifter gained `set_window` |
+| Key and scale model | `scale` | exists; gained Chromatic and Blues |
+| MIDI state | in the plugin | a held-note table, and MIDI out through `Io.midi.send` |
 | Mix, Output | `stage` | exist |
 
 ### Tests and specifications
 
 - At Amount 0 the output is the input delayed by the latency.
-- A sung note 40 cents flat, at Speed 0, comes out within 3 cents of the target.
-- Speed T: correction reaches 63% at T, ±10%.
-- A sine glide across a semitone in Chromatic at Speed 0 comes out as stepped notes.
-- Unvoiced noise passes unshifted.
+- A sine 40 cents flat or 35 cents sharp of A, at Speed 0 in Chromatic, comes out within 3 cents of A. In C major, 70.2 (a little sharp of A♯, not in the scale) goes to B within 4 cents. A held MIDI note is the target within 4 cents, and with none held nothing is pulled.
+- Speed T: correction reaches about 63% at T (between 52% and 75% in the test, which also counts the detector's own lag).
+- With Amount 0, or with sound that has no pitch, the output is the input delayed by 480 frames, bit for bit. Mix 0 is the aligned original.
+- A glide up a semitone in Chromatic at Speed 0 stays on A at the start and on A♯ at the end, within 5 cents each.
+- MIDI out: one note-on (A3) for a steady sine; a note-off and a note-on when it moves to A♯; a note-off 50 ms after it stops; nothing for noise.
+- Unvoiced noise passes unshifted (above).
 
 ### Reference
 
@@ -81,3 +81,20 @@ for the current note and its offset in cents.
 Best guesses, to revisit. Each was an open question.
 
 - MIDI out from an effect is allowed by the format: a plugin that produces MIDI as well as audio must declare `trn:requires jig:MidiOut` (`vocabs/shapes.ttl`). Building JigTune adds a `midiOut: true` option to `bin/generate.js` for effects. It sends a note-on when a voiced note starts or changes, and a note-off when it ends.
+- Built as designed, with one control dropped. Formants: the Live shifter does not preserve
+  them, and the correction is usually well under a semitone, where it makes no audible
+  difference. A control nobody can use is left out (AGENTS.md). If a larger correction ever
+  needs it, the vocoder in JigPitch's Quality mode is the engine to switch to, at 43 ms of latency.
+- Shifting is pitch-synchronous in the sense that matters: the window is set to twice a whole
+  number of the voice's periods, so the delay line's two taps are in step and do not comb. The
+  window may change by 0.005 samples per sample, so a fast vibrato shifts the window a little
+  behind the voice. The latency is therefore 480 frames to within about 1 ms while a voice is
+  corrected; it is exact at Amount 0 and for unpitched sound.
+- Humanise blends the pitch that is corrected from the instant pitch (0%) to its average over
+  about 150 ms (100%): with the average, vibrato is left in and the centre is pulled to the note.
+- The MIDI note is the nearest semitone to the pitch heard, velocity 100. It changes when the
+  pitch is 0.65 of a semitone from the sounding note.
+- Tracking sets the range of pitches it accepts: Low voice 60–350 Hz, High voice 100–1100 Hz,
+  Instrument 47–2000 Hz.
+- JigTune is the first plugin with MIDI out as an effect: `midiOut: true` in plugin.js adds
+  `jig:MidiOut` to the profile and produces Audio and MIDI (bin/generate.js).

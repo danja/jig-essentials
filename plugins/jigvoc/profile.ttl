@@ -51,14 +51,14 @@
     jig:location <jigvoc.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-EaHpCiT7CX2cwjQ1CWQnybDJmxiXmSHz/KNedYPNguK8c2JJBaseYJ7Zh0XNI61N" .
+    jig:integrity "sha384-IOpxDm/5AuybX1SE1aUJlqSxziSM761v4FoFvacCxllGOMs6InaUzWx8orj3eDdO" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigvoc-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigvoc" ;
-    jig:integrity "sha384-HVkweDQ7mrs/x8EBGNAvK/NAaiIZi8VahZEE3pE+34KbHlxQVIcQal8iencjZNrt" .
+    jig:integrity "sha384-K5F/a3RBAaTnceg3QU8drB772f8c2v1/cmE5LQ0zriA6xY0gzdyNLye+MjFsfSjx" .
 
 <#ui>
     a jig:UserInterface ;

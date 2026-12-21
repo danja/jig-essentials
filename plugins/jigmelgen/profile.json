@@ -1,0 +1,269 @@
+{
+  "iri": "https://strandz.it/jig-essentials/plugins/jigmelgen/",
+  "label": "JigMelGen",
+  "comment": "Writes a melody as MIDI, in a key and scale, in phrases that come back and answer themselves: a short motif of rhythm and contour, repeated and varied, with strong beats on chord tones and a cadence at the end of each phrase. The same seed always plays the same melody.",
+  "vendor": "danja",
+  "developer": "http://danny.ayers.name",
+  "version": "0.1.0",
+  "registeredName": "jigmelgen",
+  "roles": [
+    "trn:MidiGenerator"
+  ],
+  "accepts": [
+    "trn:Midi"
+  ],
+  "produces": [
+    "trn:Midi"
+  ],
+  "cautions": [
+    "It plays only while the host transport plays."
+  ],
+  "format": "trn:Jig",
+  "licenceId": "MIT",
+  "requires": [
+    "jig:MidiEvents",
+    "jig:MidiOut",
+    "trn:HostTransport"
+  ],
+  "prefers": [],
+  "shape": {
+    "audioInputs": 0,
+    "audioOutputs": 0,
+    "renderQuantum": 128,
+    "latencyFrames": 0
+  },
+  "resources": {
+    "module": "jigmelgen.wasm",
+    "processor": "jigmelgen-processor.js"
+  },
+  "abi": "jig:Abi1",
+  "ports": [
+    {
+      "symbol": "key",
+      "name": "Key",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 11,
+      "displayPriority": 100,
+      "scalePoints": [
+        {
+          "label": "C",
+          "value": 0
+        },
+        {
+          "label": "C♯",
+          "value": 1
+        },
+        {
+          "label": "D",
+          "value": 2
+        },
+        {
+          "label": "D♯",
+          "value": 3
+        },
+        {
+          "label": "E",
+          "value": 4
+        },
+        {
+          "label": "F",
+          "value": 5
+        },
+        {
+          "label": "F♯",
+          "value": 6
+        },
+        {
+          "label": "G",
+          "value": 7
+        },
+        {
+          "label": "G♯",
+          "value": 8
+        },
+        {
+          "label": "A",
+          "value": 9
+        },
+        {
+          "label": "A♯",
+          "value": 10
+        },
+        {
+          "label": "B",
+          "value": 11
+        }
+      ],
+      "paramIndex": 0
+    },
+    {
+      "symbol": "scale",
+      "name": "Scale",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 6,
+      "displayPriority": 95,
+      "scalePoints": [
+        {
+          "label": "Major",
+          "value": 0
+        },
+        {
+          "label": "Minor",
+          "value": 1
+        },
+        {
+          "label": "Dorian",
+          "value": 2
+        },
+        {
+          "label": "Mixolydian",
+          "value": 3
+        },
+        {
+          "label": "Pentatonic",
+          "value": 4
+        },
+        {
+          "label": "Blues",
+          "value": 5
+        },
+        {
+          "label": "Harmonic minor",
+          "value": 6
+        }
+      ],
+      "paramIndex": 1
+    },
+    {
+      "symbol": "harmony",
+      "name": "Harmony from",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 90,
+      "scalePoints": [
+        {
+          "label": "Key",
+          "value": 0
+        },
+        {
+          "label": "MIDI in",
+          "value": 1
+        }
+      ],
+      "comment": "MIDI in: strong beats favour the tones of the chord held on MIDI in. Key (and MIDI in with nothing held): those of a four-chord progression of the key.",
+      "paramIndex": 2
+    },
+    {
+      "symbol": "low",
+      "name": "Low note",
+      "default": 60,
+      "minimum": 24,
+      "maximum": 96,
+      "displayPriority": 85,
+      "comment": "The lowest note it plays (60 is middle C).",
+      "paramIndex": 3
+    },
+    {
+      "symbol": "high",
+      "name": "High note",
+      "default": 84,
+      "minimum": 24,
+      "maximum": 96,
+      "displayPriority": 80,
+      "comment": "The highest note it plays.",
+      "paramIndex": 4
+    },
+    {
+      "symbol": "density",
+      "name": "Density",
+      "default": 50,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 75,
+      "comment": "How many notes. At 0 it is silent.",
+      "paramIndex": 5
+    },
+    {
+      "symbol": "repetition",
+      "name": "Repetition",
+      "default": 50,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 70,
+      "comment": "How often a motif comes back. At 100% every bar of a phrase has the same rhythm.",
+      "paramIndex": 6
+    },
+    {
+      "symbol": "leap",
+      "name": "Leap",
+      "default": 30,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 65,
+      "comment": "How often the line jumps rather than steps.",
+      "paramIndex": 7
+    },
+    {
+      "symbol": "phrase",
+      "name": "Phrase",
+      "default": 2,
+      "minimum": 0,
+      "maximum": 3,
+      "displayPriority": 60,
+      "scalePoints": [
+        {
+          "label": "1 bar",
+          "value": 0
+        },
+        {
+          "label": "2 bars",
+          "value": 1
+        },
+        {
+          "label": "4 bars",
+          "value": 2
+        },
+        {
+          "label": "8 bars",
+          "value": 3
+        }
+      ],
+      "paramIndex": 8
+    },
+    {
+      "symbol": "seed",
+      "name": "Seed",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 65535,
+      "displayPriority": 55,
+      "paramIndex": 9
+    },
+    {
+      "symbol": "reroll",
+      "name": "Reroll",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "trigger": true,
+      "displayPriority": 50,
+      "comment": "Picks a new melody. The project remembers how many times you did.",
+      "paramIndex": 10
+    },
+    {
+      "symbol": "channel",
+      "name": "Channel",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 16,
+      "displayPriority": 45,
+      "paramIndex": 11
+    }
+  ]
+}

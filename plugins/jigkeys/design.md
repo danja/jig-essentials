@@ -1,7 +1,7 @@
 # JigKeys: Organ and Electric Piano
 
-> **Status: design (2026-12-20).** Nothing is built yet. Everything above "Building notes"
-> becomes the manual when it is. "Building notes" is for whoever builds it.
+> **Status: built (2026-12-20).** Everything above "Building notes" is the manual.
+> "Building notes" is for whoever builds it next.
 
 ## What it is for
 
@@ -51,8 +51,7 @@ Pianos: per-voice tine/reed model (modal pair + pickup nonlinearity)
 
 ## Editor
 
-Drawbars drawn as drawbars, with each one a keyboard-operable slider with its footage and
-value as text. Later, a rotary speed indicator.
+The host's generated panel for now: the nine drawbars are nine sliders in console order (the 8 positions are 3 dB steps, shown as numbers). Drawbars drawn as drawbars, and a rotary speed indicator (the horn and drum speeds are readings), are not built.
 
 ---
 
@@ -62,22 +61,22 @@ value as text. Later, a rotary speed indicator.
 
 | Need | Where | Status |
 |---|---|---|
-| Tonewheel bank (sine table, fixed wheels) | `osc` | to write |
-| Scanner vibrato (delay-line chain) | `delay` | to write |
-| Modal pair for tines and reeds | `physical` | to write (JigPerc) |
-| Rotary (LR4 crossover, modulated delays) | `crossover`, `delay`, `lfo` | crossover exists |
-| Saturation stage | `stage` | to write (JigDistort) |
-| Voice allocator, MIDI | `voice`, `midi` | to write |
+| Tonewheel bank (sine table, fixed wheels) | in the plugin | 128 always-turning phases, one for each equal-tempered note, a 2048-point table (built in `init`, linear interpolation, −118 dB) |
+| Scanner vibrato | `delay::FractionalDelay` | exists: one swinging delay at 6.9 Hz, not a nine-stage chain |
+| Modal pair for tines and reeds | `modal::Modal<4>` | exists: four modes each |
+| Rotary (LR4 crossover, modulated delays) | `rotary.rs` in the plugin | uses `Crossover` and `FractionalDelay`; becomes a shared block if a second plugin wants it |
+| Saturation stage | `shaper::Clipper` | exists: the soft ADAA clipper, as JigDistort's |
+| Voice allocator, MIDI | `voice::{Voices, Midi}` | exists |
 | Output | `stage` | exists |
 
 ### Tests and specifications
 
-- Organ: a key with only the 8' drawbar at 8 sounds the key's fundamental, within the
-  tonewheel ratios' known error (under 1 cent).
-- Each drawbar step is 3 dB, ±0.3 dB.
-- Percussion fires on the first key of a legato run and not on the next.
-- Rotary Fast: horn rotation 6.7 Hz ±0.2 after the speed-up time.
-- Tine piano: note 69 is 440 Hz ±2 cents, and velocity changes brightness as well as level.
+- Organ: a key with only the 8' drawbar at 8 is a sine at the key's pitch within 1 cent at six notes from 36 to 96, level 0.1 (both sides together). Each drawbar is its own harmonic in tonewheel tuning (16' is −12 semitones, 5 1/3' is +7, and so on to 1' at +36), within 1 cent.
+- Each drawbar step is 3 dB, ±0.3 dB, for all eight steps; position 0 is silent.
+- Percussion fires on the first key of a legato run and not on the next (the percussion's 2nd harmonic is over 5 times louder at a fresh run); fast and slow decays differ by over 4 times at 0.3 s. Key click adds over 5 times the attack's high-frequency energy.
+- Rotary Fast: horn rotation 6.7 Hz ±0.2 and drum 5.8 Hz ±0.2 after the speed-up (15 s); the horn is ahead of the drum on the way; the mod wheel makes Fast slow; and the envelope of a high note is modulated at 6.7 Hz (that line is over 3 times those at 3 and 10 Hz).
+- All three pianos: note 69 is 440 Hz ±2 cents, and velocity changes brightness (over 1.3 times) as well as level; Tone brightens; the pedal holds a felt note over 20 times as loud as the damper does; the tremolo makes the envelope dip at its rate; vibrato and chorus move the 440 Hz line and differ from each other, with V1 shallower than V3.
+- Everything stays finite and under 1 with Drive at 24 dB, the rotary fast, the chorus on, and 20 notes held; every voice is free 12 s after its release.
 
 ### Reference
 
@@ -89,3 +88,17 @@ value as text. Later, a rotary speed indicator.
 Best guesses, to revisit. Each was an open question.
 
 - One plugin, as `docs/plugins.md` lists it. Controls for one instrument family begin their comment with it ("Organ: ...", "Pianos: ..."), following the collection's convention for mode-specific ports (`docs/common-ui.md` section 3). Splitting into an organ and an electric piano stays an option if the panel proves confusing.
+
+### Decisions (2026-12-20)
+
+- The organ's tonewheels are 128 phases that never stop, one for each equal-tempered note; a key reads nine of them, at the drawbars' footages in semitones (−12, 7, 0, 12, 19, 24, 28, 31 and 36). The 5 1/3', 2 2/3', 1 3/5' and 1 1/3' are therefore the equal-tempered fifth, and so on, as on the real instrument (a fifth 2 cents flat, a third 14 cents sharp). A harmonic above 8 kHz folds down an octave, as on the real instrument's top wheels. The wheels start in spread, fixed phases so every render is the same.
+- A key has a 3 ms attack and a 15 ms release, so it does not click by itself; the click is a separate burst of differenced noise, scaled by Key click, which fades by 0.5% a sample.
+- Drawbars are eight 3 dB steps (position 8 is 0 dB). The level of a key is 0.1 of the sum, so 888000000 reaches about 0.3; a chord is soft-limited.
+- Percussion uses the 4' or the 2 2/3' wheel of each key, on the first key of a run (no other key held), and is global: one envelope, which every key sounding hears while it lasts. The percussion is not taken from the 1' drawbar when it is on, as on a real Hammond, because that makes the 1' behave differently from the others.
+- The scanner is a single swinging delay of up to 0.5 ms each side at 6.9 Hz (V1, V2, V3 are 0.15, 0.3 and 0.5 ms), and the chorus mixes it half and half with the dry sound. The real scanner has nine taps and its own character; this one is a vibrato and a chorus.
+- Each piano is four modes struck by a unit-area pulse and then bent by the pickup: m + 2 b m², b depending on the model and the blow, the DC of which is high-passed away. The tine's modes are a clamped rod's (1, 6.27, 17.55, 34.4), the reed's are plausible rather than measured, and the felt piano's are nearly harmonic with a slight stretch. The pitch of a mode falls with the note and the time falls with it (6 s at middle C for the tine).
+- A note-off puts the damper on a piano string (the modes die 14 times as fast); the pedal holds the damper off. An organ ignores the pedal.
+- Drive is the soft ADAA clipper from JigDistort at 1 with the signal multiplied by the drive and the result by its square root's reciprocal. It is not oversampled; the ADAA takes the edge off the aliasing.
+- The rotary: a split at 800 Hz by the LR4 crossover, the horn turning at 0.8 or 6.7 Hz (inertia 0.7 s), the drum at 0.67 or 5.8 (inertia 2.5 s), two microphones a quarter turn apart, each reading the delay (0.35 and 0.4 ms swing) and an amplitude swing (45% and 30%). Off is a 30 ms cross-fade to the dry sound.
+- The mod wheel on channel 1 flips Slow and Fast. Sixteen voices only: a chord of more than sixteen keys takes the oldest, and the organ's 91 keys are not all available at once.
+- Not built: drawbars drawn as drawbars, the generated panel being used instead.

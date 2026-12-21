@@ -1,7 +1,7 @@
 # JigGM: General MIDI Instruments
 
-> **Status: design (2026-12-20).** Nothing is built yet. Everything above "Building notes"
-> becomes the manual when it is. "Building notes" is for whoever builds it.
+> **Status: built (2026-12-20).** Everything above "Building notes" is the manual.
+> "Building notes" is for whoever builds it next.
 
 ## What it is for
 
@@ -22,19 +22,19 @@ hear a whole arrangement, and a sketchpad before choosing dedicated instruments.
 | Control | Symbol | Range | Default | What it does |
 |---|---|---|---|---|
 | Volume | `output` | −24 to +24 dB | 0 dB | Shared Output stage |
-| Polyphony | `polyphony` | 16, 32, 64, 128 voices | 64 | The most notes sounding at once. Older notes are released first |
-| Reverb | `reverb` | 0 to 100% | 30% | Scales each channel's GM reverb send (CC 91) |
-| Chorus | `chorus` | 0 to 100% | 30% | Scales each channel's GM chorus send (CC 93) |
-| Tuning | `tuning` | 415 to 466 Hz | 440 Hz | Pitch of A4 |
+| Polyphony | `polyphony` | 16, 32, 64, 128 voices | 32 | The most voices sounding at once (a note can use several). The oldest is faded out in 5 ms |
+| Reverb | `reverb` | 0 to 100% | 30% | Scales each channel's GM reverb send (CC 91; 40 until a channel sets it) |
+| Chorus | `chorus` | 0 to 100% | 30% | Scales each channel's GM chorus send (CC 93; 0 until a channel sets it) |
+| Tuning | `tuning` | 415 to 466 Hz | 440 Hz | Pitch of A4 (it moves every note, in the bank or not) |
 
-Everything else is controlled from MIDI, as General MIDI defines: Program Change, volume
-(CC 7), expression (CC 11), pan (CC 10), sustain (CC 64), modulation (CC 1), pitch bend and
-its range (RPN 0), and Reset All Controllers.
+Everything else is controlled from MIDI, as General MIDI defines: Program Change, bank select (CC 0, the MSB), volume (CC 7) and expression (CC 11) with a square law, pan (CC 10), sustain (CC 64), modulation (CC 1, a 5 Hz vibrato of up to half a semitone), pitch bend and its range (RPN 0), the reverb and chorus sends (CC 91, 93), All Sound Off (120), Reset All Controllers (121) and All Notes Off (123).
 
 ## Inputs, outputs and latency
 
 - MIDI in, stereo out. No audio in. No latency.
-- The bank is a `jig:asset` (`.sf2`), and is saved with the project.
+- The bank is a `jig:asset` (`.sf2`, up to 24 MB), and is saved with the project. The plugin ships `default.sf2`, a valid bank with no presets, so the built-in sounds play. A program that a loaded bank lacks plays the built-in sound for it.
+- The bank is read where it was loaded and is not copied, so a file that is refused leaves the built-in sounds, not the previous bank.
+- Not understood: SF3, 24-bit sample extensions, modulators, the SoundFont's LFOs and modulation envelope, reverb and chorus send generators (the MIDI controllers set the sends), and sample links (a stereo pair plays as two panned zones, as the format makes them).
 
 ## How it works
 
@@ -57,27 +57,28 @@ activity.
 
 | Need | Where | Status |
 |---|---|---|
-| Voice allocator | `voice` | to write; every instrument uses it |
-| MIDI channel state (controllers, RPN, bend) | `midi` | to write |
-| Sample playback with interpolation and loop crossfade | `sample` | to write |
-| SF2 parser (RIFF, presets, instruments, zones, generators) | new `sf2` module | to write |
-| SVF (SF2 filter) | `svf` | to write |
-| ADSR / DAHDSR | `envelope` | to write |
-| A simple reverb and chorus | `reverb`, `delay`, `lfo` | to write (shared with JigVerb and JigMod) |
-| Output | `stage` | exists |
+| Voice allocator | in the plugin | `voice::Voices` holds one voice for a note and a note here can start several (one for each zone), so JigGM keeps its own 160 slots, 128 and the ones fading |
+| MIDI channel state (controllers, RPN, bend) | `voice::Midi` | exists; program, bank, pan, sends and pedal are the plugin's |
+| Sample playback with interpolation and loop | `sample_voice` in the plugin | 4-point Hermite; a loop wraps by its length (a SoundFont's loops are made to join, so no cross-fade) |
+| SF2 parser (RIFF, presets, instruments, zones, generators) | `sf2.rs` in the plugin | reads the records in place, every index checked; generators: sample offsets, loops, root, tuning, scale, pan, attenuation, filter, volume envelope with key scaling, exclusive class, key and velocity ranges, preset offsets |
+| SVF (SF2 filter) | `filter::Svf` | exists: a 2-pole low-pass at the bank's cutoff and Q (not modulated) |
+| ADSR / DAHDSR | in the plugin | a delay, attack (linear), hold, decay (exponential, 100 dB per the time) to the sustain, release |
+| A simple reverb and chorus | `effects.rs` in the plugin | a Schroeder room (8 combs, 4 all-passes a side) and a two-voice chorus; not shared with JigVerb and JigMod, which are better |
+| Output | `Output` | exists |
 
 The bank's memory is preallocated for the largest bank the plugin accepts. Parsing happens in
 `asset_loaded`, which must not allocate.
 
 ### Tests and specifications
 
-- A note-on produces sound within one block. A note-off releases it.
-- Program Change switches the channel's sound. Channel 10 plays the drum map.
-- Polyphony P: the (P+1)th note steals the oldest voice without a click (a fade of 5 ms or
-  more).
-- Pitch: note 69 at Tuning 440 measures 440 Hz ±1 cent, for a test bank with a sine sample.
-- Sustain (CC 64) holds notes past note-off.
-- A malformed SF2 is refused, and the previous bank keeps playing.
+- A note plays at its pitch (note 69 at 440 Hz, a fifth, Tuning 432 and a bend of two semitones) within 1 cent (3 for the bend); the note-off lets it go over the bank's release, 50 dB down at half of it (±4).
+- Program Change switches the channel's sound (a 440 Hz and a 880 Hz sample, within 1 cent); channel 10 plays the bank-128 preset whatever its program. Zones are chosen by key and velocity range; two layers start two voices; the zone's pan places each; a preset's generators offset the instrument's (an octave and 10 dB) and a global zone applies to all. Attack, decay, sustain, attenuation (200 cB is 20 dB), coarse tune and a low-pass each do what they say.
+- Polyphony 16: the 17th voice fades the oldest in 5 ms (it is still there 2 ms on and gone by 12 ms), and the count stays at 16; 128 holds at 128.
+- With no bank, all 128 programs and all drum keys 27 to 87 sound, stay under 1, and end; the pipe programs follow the key (within 25 cents; a noisy tone). A program a bank lacks, and the empty `default.sf2`, play the built-in sound.
+- Volume (CC 7) and expression (CC 11) at 64 are a quarter of the amplitude; pan (CC 10) at 0 is the left only; the reverb send leaves a tail more than 10 times the size of none, and scales with the port; the chorus send likewise.
+- The closed hat cuts off the open hat; a snare plays through its note-off; the real `TimGM6mb.sf2`, if installed, loads (over 100 presets), plays a piano at 440 Hz within 25 cents, and sounds eight programs and the drum kit.
+- Sustain (CC 64) holds notes past note-off, and releasing it lets them go.
+- A malformed SF2 (not a RIFF, cut short, wrong form type, empty, over 24 MB, a table of the wrong size) is refused; 200 files with three random bytes changed each never crash and never make a sample that is not finite or over 1.
 
 ### Reference
 
@@ -91,3 +92,8 @@ Best guesses, to revisit. Each was an open question.
 - No bank ships in the first version. A built-in fallback, a small synthesised set with one simple voice for each of the 16 GM families plus a synthesised drum map, is built at init. The plugin makes sound with no file, and `check-plugin` can render it. Loading an SF2 replaces it.
 - A redistributable bank stays a decision for later (see Decisions in `docs/plugins.md`). FluidR3_GM is reported to be MIT-licensed, but that must be checked, and at about 140 MB it is a download to suggest rather than a default to ship.
 - SF2 only. SF3 needs a Vorbis decoder in the module, which waits until someone asks for it.
+- Built as planned, with these choices. Its sounds are what a SoundFont gives. The built-in sounds are sketches: sixteen tones, one for each family, differing slightly by program, and 40-odd drum voices; they are for hearing the arrangement and for testing, not for a record.
+- The default is 32 voices, not 64: a bank's notes use two or three zones each. Voice for voice the cost is a Hermite read, a filter and an envelope.
+- The level: a sample at full scale at velocity 127 sounds at 0.55; the sum goes through the soft limiter used by the other instruments.
+- Velocity is the square law the format asks (the amplitude goes as velocity squared), and the attenuation generator is in centibels at face value, without the 0.4 factor some players apply.
+- Not built: the channel list editor, SF3, modulators and the bank's LFOs, and a second bank that keeps the first when it is refused (the cost would be a second 24 MB buffer).

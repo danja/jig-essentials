@@ -15,10 +15,11 @@ const PARAMS = [
   { name: 'target', defaultValue: 0, minValue: 0, maxValue: 3 }
 ]
 const NAMES = PARAMS.map(p => p.name)
-const OPTIONS = {"audioIn":true,"sidechain":false,"midi":false,"midiOut":false,"transport":false,"readings":12,"asset":null,"tailFrames":0}
+const OPTIONS = {"audioIn":true,"sidechain":false,"midi":false,"midiOut":false,"transport":false,"readings":12,"asset":null,"state":false,"tailFrames":0}
 const REQUIRED_EXPORTS = ['memory', 'jig_init', 'jig_max_frames', 'jig_input_ptr', 'jig_output_ptr', 'jig_set_param',
   'jig_process', 'jig_latency', 'jig_set_sidechain_active', 'jig_transport', 'jig_midi', 'jig_midi_out_count',
-  'jig_midi_out_ptr', 'jig_take_readings', 'jig_readings_ptr', 'jig_asset_ptr', 'jig_asset_loaded']
+  'jig_midi_out_ptr', 'jig_take_readings', 'jig_readings_ptr', 'jig_asset_ptr', 'jig_asset_loaded',
+  'jig_state_ptr', 'jig_state_save', 'jig_state_load']
 const SNAPSHOTS_PER_SECOND = 10
 const QUEUE_CAPACITY = 512
 const OUTBOX_CAPACITY = 256
@@ -62,7 +63,7 @@ class Processor extends AudioWorkletProcessor {
         }
         return
       case 'stateRequest':
-        this.port.postMessage({ type: 'state', token: message.token, state: this.assets })
+        this.port.postMessage({ type: 'state', token: message.token, state: OPTIONS.state ? { ...this.assets, state: this.saveState() } : this.assets })
         return
       case 'dispose': this.ready = false
     }
@@ -75,6 +76,10 @@ class Processor extends AudioWorkletProcessor {
       if (OPTIONS.asset) {
         const bytes = message.state?.[OPTIONS.asset] ?? message.assets?.[OPTIONS.asset]
         if (bytes?.byteLength > 0) this.loadAsset(OPTIONS.asset, bytes)
+      }
+      if (OPTIONS.state) {
+        const bytes = message.state?.state
+        if (bytes?.byteLength > 0) this.loadState(bytes)
       }
       this.ready = true
       this.port.postMessage({ type: 'ready', latencyFrames: this.latency, tailFrames: OPTIONS.tailFrames })
@@ -122,6 +127,19 @@ class Processor extends AudioWorkletProcessor {
     if (this.exports.jig_asset_loaded(data.length) === 0) return false
     this.assets[key] = data.slice().buffer
     return true
+  }
+
+  /** The module's own state as bytes, for a stateRequest (contract section 8). */
+  saveState () {
+    const length = this.exports.jig_state_save()
+    return new Uint8Array(this.exports.memory.buffer, this.exports.jig_state_ptr(), length).slice().buffer
+  }
+
+  /** Hand the module state saved by it, possibly by an earlier version; false if refused. */
+  loadState (bytes) {
+    const data = new Uint8Array(bytes)
+    new Uint8Array(this.exports.memory.buffer, this.exports.jig_state_ptr(), Math.min(data.length, 8192)).set(data.subarray(0, 8192))
+    return this.exports.jig_state_load(Math.min(data.length, 8192)) !== 0
   }
 
   /** Into the preallocated queue, kept in frame order; a full queue refuses. */

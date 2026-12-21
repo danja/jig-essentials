@@ -1,0 +1,166 @@
+{
+  "iri": "https://strandz.it/jig-essentials/plugins/jigspect/",
+  "label": "JigSpect",
+  "comment": "Shows the frequency content of a signal as it plays, so you can see what you are hearing: which frequencies are building up, where a resonance is, how two tracks overlap. A second signal on the sidechain can be overlaid for comparison. The sound passes through untouched.",
+  "vendor": "danja",
+  "developer": "http://danny.ayers.name",
+  "version": "0.1.0",
+  "registeredName": "jigspect",
+  "roles": [
+    "trn:AudioEffect"
+  ],
+  "accepts": [
+    "trn:Audio"
+  ],
+  "produces": [
+    "trn:Audio"
+  ],
+  "format": "trn:Jig",
+  "licenceId": "MIT",
+  "requires": [],
+  "prefers": [],
+  "shape": {
+    "audioInputs": 2,
+    "sidechainInput": 1,
+    "inputChannels": 2,
+    "audioOutputs": 1,
+    "outputChannels": 2,
+    "renderQuantum": 128,
+    "latencyFrames": 0,
+    "stateless": true
+  },
+  "resources": {
+    "module": "jigspect.wasm",
+    "processor": "jigspect-processor.js",
+    "ui": "ui/index.html"
+  },
+  "abi": "jig:Abi1",
+  "ports": [
+    {
+      "symbol": "resolution",
+      "name": "Resolution",
+      "default": 2,
+      "minimum": 0,
+      "maximum": 3,
+      "displayPriority": 100,
+      "scalePoints": [
+        {
+          "label": "2048",
+          "value": 0
+        },
+        {
+          "label": "4096",
+          "value": 1
+        },
+        {
+          "label": "8192",
+          "value": 2
+        },
+        {
+          "label": "16384",
+          "value": 3
+        }
+      ],
+      "comment": "FFT size: more is finer in frequency and slower in time.",
+      "paramIndex": 0
+    },
+    {
+      "symbol": "averaging",
+      "name": "Averaging",
+      "default": 50,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 99,
+      "comment": "Smoothing over time.",
+      "paramIndex": 1
+    },
+    {
+      "symbol": "slope",
+      "name": "Slope",
+      "default": 4.5,
+      "minimum": 0,
+      "maximum": 6,
+      "unit": "db",
+      "displayPriority": 98,
+      "comment": "Tilts the display about 1 kHz, in dB per octave, so a balanced mix reads roughly flat. 4.5 is the usual.",
+      "paramIndex": 2
+    },
+    {
+      "symbol": "range",
+      "name": "Range",
+      "default": 1,
+      "minimum": 0,
+      "maximum": 2,
+      "displayPriority": 97,
+      "scalePoints": [
+        {
+          "label": "60 dB",
+          "value": 0
+        },
+        {
+          "label": "90 dB",
+          "value": 1
+        },
+        {
+          "label": "120 dB",
+          "value": 2
+        }
+      ],
+      "comment": "Height of the display.",
+      "paramIndex": 3
+    },
+    {
+      "symbol": "peak_hold",
+      "name": "Peak hold",
+      "default": 1,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 96,
+      "scalePoints": [
+        {
+          "label": "Off",
+          "value": 0
+        },
+        {
+          "label": "On",
+          "value": 1
+        }
+      ],
+      "comment": "Draws a line at the highest each band has reached.",
+      "paramIndex": 4
+    },
+    {
+      "symbol": "channel",
+      "name": "Channel",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 4,
+      "displayPriority": 95,
+      "scalePoints": [
+        {
+          "label": "Sum",
+          "value": 0
+        },
+        {
+          "label": "Left",
+          "value": 1
+        },
+        {
+          "label": "Right",
+          "value": 2
+        },
+        {
+          "label": "Mid",
+          "value": 3
+        },
+        {
+          "label": "Side",
+          "value": 4
+        }
+      ],
+      "comment": "Which signal is analysed.",
+      "paramIndex": 5
+    }
+  ]
+}

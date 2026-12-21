@@ -1,0 +1,190 @@
+{
+  "iri": "https://strandz.it/jig-essentials/plugins/jigperc/",
+  "label": "JigPerc",
+  "comment": "Struck instruments made from physics rather than recordings: marimba, vibraphone, glass, bells, gongs, steel plates and drums. Choose a material and a shape, then where and how hard it is struck. Because it is modelled, every note is slightly different, as a real one is.",
+  "vendor": "danja",
+  "developer": "http://danny.ayers.name",
+  "version": "0.1.0",
+  "registeredName": "jigperc",
+  "roles": [
+    "trn:Instrument",
+    "trn:AudioInstrument"
+  ],
+  "accepts": [
+    "trn:Midi"
+  ],
+  "produces": [
+    "trn:Audio"
+  ],
+  "format": "trn:Jig",
+  "licenceId": "MIT",
+  "requires": [
+    "jig:MidiEvents"
+  ],
+  "prefers": [],
+  "shape": {
+    "audioInputs": 0,
+    "audioOutputs": 1,
+    "outputChannels": 2,
+    "renderQuantum": 128,
+    "latencyFrames": 0,
+    "tailFrames": 480000,
+    "stateless": true
+  },
+  "resources": {
+    "module": "jigperc.wasm",
+    "processor": "jigperc-processor.js"
+  },
+  "abi": "jig:Abi1",
+  "ports": [
+    {
+      "symbol": "object",
+      "name": "Object",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 3,
+      "displayPriority": 100,
+      "scalePoints": [
+        {
+          "label": "Bar",
+          "value": 0
+        },
+        {
+          "label": "Plate",
+          "value": 1
+        },
+        {
+          "label": "Membrane",
+          "value": 2
+        },
+        {
+          "label": "Bell",
+          "value": 3
+        }
+      ],
+      "comment": "Sets the pattern of modes.",
+      "paramIndex": 0
+    },
+    {
+      "symbol": "material",
+      "name": "Material",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 3,
+      "displayPriority": 99,
+      "scalePoints": [
+        {
+          "label": "Wood",
+          "value": 0
+        },
+        {
+          "label": "Metal",
+          "value": 1
+        },
+        {
+          "label": "Glass",
+          "value": 2
+        },
+        {
+          "label": "Skin",
+          "value": 3
+        }
+      ],
+      "comment": "Sets damping, and how fast the highs die.",
+      "paramIndex": 1
+    },
+    {
+      "symbol": "decay",
+      "name": "Decay",
+      "default": 100,
+      "minimum": 10,
+      "maximum": 400,
+      "unit": "pc",
+      "logarithmic": true,
+      "displayPriority": 98,
+      "comment": "How long it rings, against what the material gives.",
+      "paramIndex": 2
+    },
+    {
+      "symbol": "position",
+      "name": "Position",
+      "default": 30,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 97,
+      "comment": "Where it is struck: nearer the edge is brighter, the centre rounder. At 50% a bar loses its even modes.",
+      "paramIndex": 3
+    },
+    {
+      "symbol": "mallet",
+      "name": "Mallet",
+      "default": 1,
+      "minimum": 0,
+      "maximum": 3,
+      "displayPriority": 96,
+      "scalePoints": [
+        {
+          "label": "Soft",
+          "value": 0
+        },
+        {
+          "label": "Medium",
+          "value": 1
+        },
+        {
+          "label": "Hard",
+          "value": 2
+        },
+        {
+          "label": "Stick",
+          "value": 3
+        }
+      ],
+      "comment": "The hardness of the strike: soft is warm, a stick is bright.",
+      "paramIndex": 4
+    },
+    {
+      "symbol": "resonator",
+      "name": "Resonator",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 95,
+      "comment": "A tube under each bar, as on a marimba: it strengthens and lengthens the fundamental.",
+      "paramIndex": 5
+    },
+    {
+      "symbol": "inharmonicity",
+      "name": "Inharmonicity",
+      "default": 0,
+      "minimum": -100,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 94,
+      "comment": "Moves the upper modes away from their ideal places: below zero toward a harmonic series, above it further out.",
+      "paramIndex": 6
+    },
+    {
+      "symbol": "voices",
+      "name": "Voices",
+      "default": 8,
+      "minimum": 1,
+      "maximum": 16,
+      "displayPriority": 93,
+      "paramIndex": 7
+    },
+    {
+      "symbol": "output",
+      "name": "Output",
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "Gain after everything else.",
+      "displayPriority": 30,
+      "paramIndex": 8
+    }
+  ]
+}

@@ -1,0 +1,128 @@
+{
+  "iri": "https://strandz.it/jig-essentials/plugins/jigbass/",
+  "label": "JigBass",
+  "comment": "Makes bass heard on small speakers that cannot reproduce it. It adds harmonics of the low notes, which the ear reads as the missing fundamental. It can also add a sub-octave for weight on big systems, and make everything below a chosen frequency mono.",
+  "vendor": "danja",
+  "developer": "http://danny.ayers.name",
+  "version": "0.1.0",
+  "registeredName": "jigbass",
+  "roles": [
+    "trn:AudioEffect"
+  ],
+  "accepts": [
+    "trn:Audio"
+  ],
+  "produces": [
+    "trn:Audio"
+  ],
+  "format": "trn:Jig",
+  "licenceId": "MIT",
+  "requires": [],
+  "prefers": [],
+  "shape": {
+    "audioInputs": 1,
+    "inputChannels": 2,
+    "audioOutputs": 1,
+    "outputChannels": 2,
+    "renderQuantum": 128,
+    "latencyFrames": 37,
+    "stateless": true
+  },
+  "resources": {
+    "module": "jigbass.wasm",
+    "processor": "jigbass-processor.js"
+  },
+  "abi": "jig:Abi1",
+  "ports": [
+    {
+      "symbol": "frequency",
+      "name": "Frequency",
+      "default": 100,
+      "minimum": 40,
+      "maximum": 250,
+      "unit": "hz",
+      "logarithmic": true,
+      "displayPriority": 100,
+      "comment": "The band the harmonics are made from: 80 to 120 Hz for most music.",
+      "paramIndex": 0
+    },
+    {
+      "symbol": "harmonics",
+      "name": "Harmonics",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 99,
+      "comment": "Level of the added harmonics. Raise it until the bass is clear on small speakers.",
+      "paramIndex": 1
+    },
+    {
+      "symbol": "character",
+      "name": "Character",
+      "default": 50,
+      "minimum": -100,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 98,
+      "comment": "Odd harmonics (−100%) are edgier; even harmonics (+100%) are warmer.",
+      "paramIndex": 2
+    },
+    {
+      "symbol": "drive",
+      "name": "Drive",
+      "default": 6,
+      "minimum": 0,
+      "maximum": 24,
+      "unit": "db",
+      "displayPriority": 90,
+      "comment": "How hard the harmonic generator is driven.",
+      "paramIndex": 3
+    },
+    {
+      "symbol": "sub",
+      "name": "Sub",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 85,
+      "comment": "An octave below the lowest note, for weight on a full-range system.",
+      "paramIndex": 4
+    },
+    {
+      "symbol": "mono_below",
+      "name": "Mono below",
+      "default": 20,
+      "minimum": 20,
+      "maximum": 300,
+      "unit": "hz",
+      "logarithmic": true,
+      "displayPriority": 80,
+      "comment": "Makes everything below this frequency mono. Off at 20 Hz.",
+      "paramIndex": 5
+    },
+    {
+      "symbol": "mix",
+      "name": "Mix",
+      "default": 100,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "comment": "Blend with the original. The original is aligned.",
+      "displayPriority": 60,
+      "paramIndex": 6
+    },
+    {
+      "symbol": "output",
+      "name": "Output",
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "Gain after everything else.",
+      "displayPriority": 20,
+      "paramIndex": 7
+    }
+  ]
+}

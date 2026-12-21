@@ -54,14 +54,14 @@
     jig:location <jigeq.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-wWa6Yq/kB2TRfzagy3u5dwtTcK0weBiM/MQYbYSVk7eIae+4YR5wBh9Ssx4njdKL" .
+    jig:integrity "sha384-vAm+rv8XPJClP0xXZ8kZWpde+RdHkEoG/gBOU2D38RR+EH6hcG6UTokE97OPB/+s" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigeq-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigeq" ;
-    jig:integrity "sha384-ENXxoznaPKX4hQCe8jTuBft6xT9G9SP6upLTcCK11gXN47ewRL1+HT5K63LKmpMz" .
+    jig:integrity "sha384-Dnrw+c43gpzz8TM7uJQAseMJ9wSsPA+GR2NaXU7NbCqkUNkKxMPgT4OfSFExxyaM" .
 
 <#ui>
     a jig:UserInterface ;

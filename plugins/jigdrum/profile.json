@@ -1,0 +1,414 @@
+{
+  "iri": "https://strandz.it/jig-essentials/plugins/jigdrum/",
+  "label": "JigDrum",
+  "comment": "A synthesised drum kit on the General MIDI drum map: kick, snare, hi-hats, toms, cymbals and percussion. Every voice is synthesised, so each can be tuned, shortened or reshaped without loading anything.",
+  "vendor": "danja",
+  "developer": "http://danny.ayers.name",
+  "version": "0.1.0",
+  "registeredName": "jigdrum",
+  "roles": [
+    "trn:Instrument",
+    "trn:AudioInstrument"
+  ],
+  "accepts": [
+    "trn:Midi"
+  ],
+  "produces": [
+    "trn:Audio"
+  ],
+  "format": "trn:Jig",
+  "licenceId": "MIT",
+  "requires": [
+    "jig:MidiEvents"
+  ],
+  "prefers": [],
+  "shape": {
+    "audioInputs": 0,
+    "audioOutputs": 1,
+    "outputChannels": 2,
+    "renderQuantum": 128,
+    "latencyFrames": 0,
+    "tailFrames": 192000,
+    "stateless": true
+  },
+  "resources": {
+    "module": "jigdrum.wasm",
+    "processor": "jigdrum-processor.js"
+  },
+  "abi": "jig:Abi1",
+  "ports": [
+    {
+      "symbol": "kit",
+      "name": "Kit",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 4,
+      "displayPriority": 100,
+      "scalePoints": [
+        {
+          "label": "Acoustic",
+          "value": 0
+        },
+        {
+          "label": "Electronic",
+          "value": 1
+        },
+        {
+          "label": "808",
+          "value": 2
+        },
+        {
+          "label": "909",
+          "value": 3
+        },
+        {
+          "label": "Brushes",
+          "value": 4
+        }
+      ],
+      "comment": "Sets every drum's engine and starting values.",
+      "paramIndex": 0
+    },
+    {
+      "symbol": "room",
+      "name": "Room",
+      "default": 15,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 98,
+      "comment": "A short ambience on the whole kit.",
+      "paramIndex": 1
+    },
+    {
+      "symbol": "drive",
+      "name": "Drive",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 24,
+      "unit": "db",
+      "displayPriority": 97,
+      "comment": "Saturation on the whole kit.",
+      "paramIndex": 2
+    },
+    {
+      "symbol": "kick_tune",
+      "name": "Kick tune",
+      "default": 0,
+      "minimum": -12,
+      "maximum": 12,
+      "unit": "semitone12TET",
+      "displayPriority": 95,
+      "comment": "The pitch of the kick drums (notes 35, 36).",
+      "paramIndex": 3
+    },
+    {
+      "symbol": "kick_decay",
+      "name": "Kick decay",
+      "default": 100,
+      "minimum": 10,
+      "maximum": 400,
+      "unit": "pc",
+      "logarithmic": true,
+      "displayPriority": 94,
+      "comment": "How long the kick drums (notes 35, 36) ring, as a percentage of the kit's own.",
+      "paramIndex": 4
+    },
+    {
+      "symbol": "kick_tone",
+      "name": "Kick tone",
+      "default": 0,
+      "minimum": -100,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 93,
+      "comment": "Darker to brighter: more or less click, snap or noise, by the drum.",
+      "paramIndex": 5
+    },
+    {
+      "symbol": "kick_level",
+      "name": "Kick level",
+      "default": 0,
+      "minimum": -60,
+      "maximum": 6,
+      "unit": "db",
+      "displayPriority": 92,
+      "paramIndex": 6
+    },
+    {
+      "symbol": "snare_tune",
+      "name": "Snare tune",
+      "default": 0,
+      "minimum": -12,
+      "maximum": 12,
+      "unit": "semitone12TET",
+      "displayPriority": 90,
+      "comment": "The pitch of the snares (38, 40).",
+      "paramIndex": 7
+    },
+    {
+      "symbol": "snare_decay",
+      "name": "Snare decay",
+      "default": 100,
+      "minimum": 10,
+      "maximum": 400,
+      "unit": "pc",
+      "logarithmic": true,
+      "displayPriority": 89,
+      "comment": "How long the snares (38, 40) ring, as a percentage of the kit's own.",
+      "paramIndex": 8
+    },
+    {
+      "symbol": "snare_tone",
+      "name": "Snare tone",
+      "default": 0,
+      "minimum": -100,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 88,
+      "comment": "Darker to brighter: more or less click, snap or noise, by the drum.",
+      "paramIndex": 9
+    },
+    {
+      "symbol": "snare_level",
+      "name": "Snare level",
+      "default": 0,
+      "minimum": -60,
+      "maximum": 6,
+      "unit": "db",
+      "displayPriority": 87,
+      "paramIndex": 10
+    },
+    {
+      "symbol": "hat_tune",
+      "name": "Hat tune",
+      "default": 0,
+      "minimum": -12,
+      "maximum": 12,
+      "unit": "semitone12TET",
+      "displayPriority": 85,
+      "comment": "The pitch of the closed and pedal hi-hats (42, 44).",
+      "paramIndex": 11
+    },
+    {
+      "symbol": "hat_decay",
+      "name": "Hat decay",
+      "default": 100,
+      "minimum": 10,
+      "maximum": 400,
+      "unit": "pc",
+      "logarithmic": true,
+      "displayPriority": 84,
+      "comment": "How long the closed and pedal hi-hats (42, 44) ring, as a percentage of the kit's own.",
+      "paramIndex": 12
+    },
+    {
+      "symbol": "hat_tone",
+      "name": "Hat tone",
+      "default": 0,
+      "minimum": -100,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 83,
+      "comment": "Darker to brighter: more or less click, snap or noise, by the drum.",
+      "paramIndex": 13
+    },
+    {
+      "symbol": "hat_level",
+      "name": "Hat level",
+      "default": 0,
+      "minimum": -60,
+      "maximum": 6,
+      "unit": "db",
+      "displayPriority": 82,
+      "paramIndex": 14
+    },
+    {
+      "symbol": "open_tune",
+      "name": "Open hat tune",
+      "default": 0,
+      "minimum": -12,
+      "maximum": 12,
+      "unit": "semitone12TET",
+      "displayPriority": 80,
+      "comment": "The pitch of the open hi-hat (46).",
+      "paramIndex": 15
+    },
+    {
+      "symbol": "open_decay",
+      "name": "Open hat decay",
+      "default": 100,
+      "minimum": 10,
+      "maximum": 400,
+      "unit": "pc",
+      "logarithmic": true,
+      "displayPriority": 79,
+      "comment": "How long the open hi-hat (46) ring, as a percentage of the kit's own.",
+      "paramIndex": 16
+    },
+    {
+      "symbol": "open_tone",
+      "name": "Open hat tone",
+      "default": 0,
+      "minimum": -100,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 78,
+      "comment": "Darker to brighter: more or less click, snap or noise, by the drum.",
+      "paramIndex": 17
+    },
+    {
+      "symbol": "open_level",
+      "name": "Open hat level",
+      "default": 0,
+      "minimum": -60,
+      "maximum": 6,
+      "unit": "db",
+      "displayPriority": 77,
+      "paramIndex": 18
+    },
+    {
+      "symbol": "toms_tune",
+      "name": "Toms tune",
+      "default": 0,
+      "minimum": -12,
+      "maximum": 12,
+      "unit": "semitone12TET",
+      "displayPriority": 75,
+      "comment": "The pitch of the toms (41, 43, 45, 47, 48, 50) and the bongos, congas and timbales (60 to 66).",
+      "paramIndex": 19
+    },
+    {
+      "symbol": "toms_decay",
+      "name": "Toms decay",
+      "default": 100,
+      "minimum": 10,
+      "maximum": 400,
+      "unit": "pc",
+      "logarithmic": true,
+      "displayPriority": 74,
+      "comment": "How long the toms (41, 43, 45, 47, 48, 50) and the bongos, congas and timbales (60 to 66) ring, as a percentage of the kit's own.",
+      "paramIndex": 20
+    },
+    {
+      "symbol": "toms_tone",
+      "name": "Toms tone",
+      "default": 0,
+      "minimum": -100,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 73,
+      "comment": "Darker to brighter: more or less click, snap or noise, by the drum.",
+      "paramIndex": 21
+    },
+    {
+      "symbol": "toms_level",
+      "name": "Toms level",
+      "default": 0,
+      "minimum": -60,
+      "maximum": 6,
+      "unit": "db",
+      "displayPriority": 72,
+      "paramIndex": 22
+    },
+    {
+      "symbol": "cym_tune",
+      "name": "Cymbals tune",
+      "default": 0,
+      "minimum": -12,
+      "maximum": 12,
+      "unit": "semitone12TET",
+      "displayPriority": 70,
+      "comment": "The pitch of the crashes, ride and Chinese and splash cymbals (49, 51 to 53, 55, 57, 59).",
+      "paramIndex": 23
+    },
+    {
+      "symbol": "cym_decay",
+      "name": "Cymbals decay",
+      "default": 100,
+      "minimum": 10,
+      "maximum": 400,
+      "unit": "pc",
+      "logarithmic": true,
+      "displayPriority": 69,
+      "comment": "How long the crashes, ride and Chinese and splash cymbals (49, 51 to 53, 55, 57, 59) ring, as a percentage of the kit's own.",
+      "paramIndex": 24
+    },
+    {
+      "symbol": "cym_tone",
+      "name": "Cymbals tone",
+      "default": 0,
+      "minimum": -100,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 68,
+      "comment": "Darker to brighter: more or less click, snap or noise, by the drum.",
+      "paramIndex": 25
+    },
+    {
+      "symbol": "cym_level",
+      "name": "Cymbals level",
+      "default": 0,
+      "minimum": -60,
+      "maximum": 6,
+      "unit": "db",
+      "displayPriority": 67,
+      "paramIndex": 26
+    },
+    {
+      "symbol": "perc_tune",
+      "name": "Percussion tune",
+      "default": 0,
+      "minimum": -12,
+      "maximum": 12,
+      "unit": "semitone12TET",
+      "displayPriority": 65,
+      "comment": "The pitch of the clap, rim, cowbell, agogos, tambourine, shakers, blocks, whistles and the rest.",
+      "paramIndex": 27
+    },
+    {
+      "symbol": "perc_decay",
+      "name": "Percussion decay",
+      "default": 100,
+      "minimum": 10,
+      "maximum": 400,
+      "unit": "pc",
+      "logarithmic": true,
+      "displayPriority": 64,
+      "comment": "How long the clap, rim, cowbell, agogos, tambourine, shakers, blocks, whistles and the rest ring, as a percentage of the kit's own.",
+      "paramIndex": 28
+    },
+    {
+      "symbol": "perc_tone",
+      "name": "Percussion tone",
+      "default": 0,
+      "minimum": -100,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 63,
+      "comment": "Darker to brighter: more or less click, snap or noise, by the drum.",
+      "paramIndex": 29
+    },
+    {
+      "symbol": "perc_level",
+      "name": "Percussion level",
+      "default": 0,
+      "minimum": -60,
+      "maximum": 6,
+      "unit": "db",
+      "displayPriority": 62,
+      "paramIndex": 30
+    },
+    {
+      "symbol": "output",
+      "name": "Output",
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "Gain after everything else.",
+      "displayPriority": 30,
+      "paramIndex": 31
+    }
+  ]
+}

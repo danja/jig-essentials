@@ -2,6 +2,14 @@
 
 Newest first. What happened, root cause, prevention.
 
+## 2026-12-21: overstating implementation coverage
+
+I described all 40 plugins as implemented before comparing them with the backlog.
+I relied on the Built rows and passing checks, which also cover intentionally reduced
+versions such as the single-sample JigSampler. Check each plan against the source and
+exercise the processor boundary before reporting feature coverage. Compare the final
+review table with the plugin folders, which caught a missing JigDenoise row this time.
+
 ## 2026-12-20: the libm tables bit again, and an auto-gain measured the wrong moment
 
 **What happened.** JigFilter's first build failed the data guard (4922 bytes) because I called

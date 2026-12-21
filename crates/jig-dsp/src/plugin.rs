@@ -4,7 +4,9 @@
 pub const BLOCK: usize = 128;
 /// MIDI messages one `process` call can send.
 pub const MIDI_OUT: usize = 128;
-pub const MAX_READINGS: usize = 128;
+/// The most a plugin can save with the project, in bytes.
+pub const STATE_BYTES: usize = 8192;
+pub const MAX_READINGS: usize = 256;
 
 /// Host transport at the first frame of a block.
 #[derive(Clone, Copy, Default, Debug)]
@@ -74,11 +76,22 @@ pub unsafe trait Plugin: 'static {
     fn asset_loaded(&mut self, _bytes: usize) -> bool {
         false
     }
+    /// What the plugin keeps besides its parameters, written into `out` (STATE_BYTES long) for
+    /// the host to save with the project; returns how many bytes. A plugin that has state
+    /// declares `state: true` in plugin.js, and versions what it writes (contract section 8).
+    fn save_state(&mut self, _out: &mut [u8]) -> usize {
+        0
+    }
+    /// What `save_state` wrote, possibly by an earlier version. False means it could not be used.
+    fn load_state(&mut self, _bytes: &[u8]) -> bool {
+        false
+    }
 }
 
 pub struct Instance<P> {
     pub io: Io,
     pub readings: [f32; MAX_READINGS],
+    pub state: [u8; STATE_BYTES],
     pub plugin: P,
 }
 
@@ -128,6 +141,12 @@ pub mod testing {
 
         /// Render `frames` of a four-channel signal; both output channels.
         pub fn run(&mut self, frames: usize, f: impl Fn(usize) -> [f32; 4]) -> [Vec<f32>; 2] {
+            self.run_midi(frames, f).0
+        }
+
+        /// As `run`, and the MIDI sent as (frame since the start of this call, status, data 1, data 2).
+        pub fn run_midi(&mut self, frames: usize, f: impl Fn(usize) -> [f32; 4]) -> ([Vec<f32>; 2], Vec<(usize, u8, u8, u8)>) {
+            let mut sent = Vec::new();
             let mut out = [Vec::with_capacity(frames), Vec::with_capacity(frames)];
             let mut n = 0;
             while n < frames {
@@ -143,14 +162,61 @@ pub mod testing {
                 for c in 0..2 {
                     out[c].extend_from_slice(&self.io.output[c][..block]);
                 }
+                for row in &self.io.midi.rows[..self.io.midi.count as usize] {
+                    sent.push((n + row[0] as usize, (row[1] >> 16) as u8, (row[1] >> 8) as u8 & 127, row[1] as u8 & 127));
+                }
                 n += block;
             }
-            out
+            (out, sent)
         }
 
         pub fn read(&mut self) -> &[f32] {
             self.plugin.read(&mut self.readings);
             &self.readings
+        }
+
+        /// As `run`, with the transport set before each block of `block` frames: the song is at `beat0` at the
+        /// first frame, at `bpm`.
+        pub fn run_song(&mut self, beat0: f64, bpm: f64, beats_per_bar: f64, frames: usize, block: usize, playing: bool, f: impl Fn(usize) -> [f32; 4]) -> [Vec<f32>; 2] {
+            let bpf = bpm / 60.0 / RATE as f64;
+            let mut out = [Vec::with_capacity(frames), Vec::with_capacity(frames)];
+            let mut n = 0;
+            while n < frames {
+                let size = block.clamp(1, BLOCK).min(frames - n);
+                for k in 0..size {
+                    let v = f(n + k);
+                    for c in 0..4 {
+                        self.io.input[c][k] = v[c];
+                    }
+                }
+                self.plugin.set_transport(&Transport { playing, beat: beat0 + n as f64 * bpf, beats_per_frame: bpf, beats_per_bar });
+                self.io.midi.count = 0;
+                self.plugin.process(&mut self.io, size);
+                for c in 0..2 {
+                    out[c].extend_from_slice(&self.io.output[c][..size]);
+                }
+                n += size;
+            }
+            out
+        }
+
+        /// Run a generator for `frames` of a song at `bpm` that is at `beat0` at the first frame, in blocks of `block`
+        /// (at most BLOCK), telling the plugin the transport before each. Returns the MIDI sent, as `run_midi` does.
+        pub fn song(&mut self, beat0: f64, bpm: f64, beats_per_bar: f64, frames: usize, block: usize, playing: bool) -> Vec<(usize, u8, u8, u8)> {
+            let bpf = bpm / 60.0 / RATE as f64;
+            let mut sent = Vec::new();
+            let mut n = 0;
+            while n < frames {
+                let size = block.clamp(1, BLOCK).min(frames - n);
+                self.plugin.set_transport(&Transport { playing, beat: beat0 + n as f64 * bpf, beats_per_frame: bpf, beats_per_bar });
+                self.io.midi.count = 0;
+                self.plugin.process(&mut self.io, size);
+                for row in &self.io.midi.rows[..self.io.midi.count as usize] {
+                    sent.push((n + row[0] as usize, (row[1] >> 16) as u8, (row[1] >> 8) as u8 & 127, row[1] as u8 & 127));
+                }
+                n += size;
+            }
+            sent
         }
     }
 
@@ -286,6 +352,20 @@ macro_rules! export_plugin {
             #[no_mangle]
             extern "C" fn jig_asset_loaded(bytes: u32) -> u32 {
                 it().plugin.asset_loaded(bytes as usize) as u32
+            }
+            #[no_mangle]
+            extern "C" fn jig_state_ptr() -> *mut u8 {
+                it().state.as_mut_ptr()
+            }
+            #[no_mangle]
+            extern "C" fn jig_state_save() -> u32 {
+                let i = it();
+                i.plugin.save_state(&mut i.state).min($crate::plugin::STATE_BYTES) as u32
+            }
+            #[no_mangle]
+            extern "C" fn jig_state_load(bytes: u32) -> u32 {
+                let i = it();
+                i.plugin.load_state(&i.state[..(bytes as usize).min($crate::plugin::STATE_BYTES)]) as u32
             }
         }
     };

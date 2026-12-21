@@ -20,17 +20,29 @@ pub struct LiveShifter<const N: usize> {
     line: FractionalDelay<N>,
     phase: f64,
     window: f64,
+    wanted: f64,
 }
+
+/// How fast the window may change, in samples per sample: quick enough to follow a
+/// voice's vibrato, slow enough that the pitch it adds while moving is a few cents.
+const WINDOW_SLEW: f64 = 0.005;
 
 impl<const N: usize> LiveShifter<N> {
     pub fn init(&mut self, rate: f32) {
         self.window = (LIVE_WINDOW_MS * 0.001 * rate) as f64;
+        self.wanted = self.window;
         self.reset();
     }
 
     pub fn reset(&mut self) {
         self.line.reset();
         self.phase = 0.5;
+    }
+
+    /// Ask for another window, in samples. When it is twice a whole number of periods of
+    /// the sound, the two taps are in step and nothing combs: JigTune does this.
+    pub fn set_window(&mut self, samples: f64) {
+        self.wanted = samples.clamp(64.0, FractionalDelay::<N>::max_delay() as f64);
     }
 
     /// Samples from input to output when the ratio is 1.
@@ -42,6 +54,7 @@ impl<const N: usize> LiveShifter<N> {
     #[inline]
     pub fn process(&mut self, x: f32, ratio: f64) -> f32 {
         self.line.push(x);
+        self.window += (self.wanted - self.window).clamp(-WINDOW_SLEW, WINDOW_SLEW);
         if libm::fabs(ratio - 1.0) < 1.0e-9 {
             // Settle back to the one-tap position, so that leaving ratio 1 is smooth.
             self.phase += (0.5 - self.phase) * 0.001;

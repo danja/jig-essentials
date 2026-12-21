@@ -1,0 +1,199 @@
+{
+  "iri": "https://strandz.it/jig-essentials/plugins/jigarp/",
+  "label": "JigArp",
+  "comment": "Turns held chords into rhythmic patterns of single notes, in time with the song. Hold a chord and it plays the notes in turn: up, down, in the order played, at random, or as repeated chords. Put it before an instrument.",
+  "vendor": "danja",
+  "developer": "http://danny.ayers.name",
+  "version": "0.1.0",
+  "registeredName": "jigarp",
+  "roles": [
+    "trn:MidiGenerator"
+  ],
+  "accepts": [
+    "trn:Midi"
+  ],
+  "produces": [
+    "trn:Midi"
+  ],
+  "cautions": [
+    "Steps fall on the song's beat grid, not when the chord was pressed. While the transport is stopped it runs on its own at the last tempo, so it can be played without pressing play."
+  ],
+  "format": "trn:Jig",
+  "licenceId": "MIT",
+  "requires": [
+    "jig:MidiEvents",
+    "jig:MidiOut",
+    "trn:HostTransport"
+  ],
+  "prefers": [],
+  "shape": {
+    "audioInputs": 0,
+    "audioOutputs": 0,
+    "renderQuantum": 128,
+    "latencyFrames": 0,
+    "stateless": true
+  },
+  "resources": {
+    "module": "jigarp.wasm",
+    "processor": "jigarp-processor.js"
+  },
+  "abi": "jig:Abi1",
+  "ports": [
+    {
+      "symbol": "pattern",
+      "name": "Pattern",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 6,
+      "displayPriority": 100,
+      "scalePoints": [
+        {
+          "label": "Up",
+          "value": 0
+        },
+        {
+          "label": "Down",
+          "value": 1
+        },
+        {
+          "label": "Up-down",
+          "value": 2
+        },
+        {
+          "label": "Down-up",
+          "value": 3
+        },
+        {
+          "label": "Order played",
+          "value": 4
+        },
+        {
+          "label": "Random",
+          "value": 5
+        },
+        {
+          "label": "Chord",
+          "value": 6
+        }
+      ],
+      "comment": "Up-down and Down-up do not repeat their end notes.",
+      "paramIndex": 0
+    },
+    {
+      "symbol": "rate",
+      "name": "Rate",
+      "default": 3,
+      "minimum": 0,
+      "maximum": 5,
+      "displayPriority": 95,
+      "scalePoints": [
+        {
+          "label": "1/4",
+          "value": 0
+        },
+        {
+          "label": "1/8",
+          "value": 1
+        },
+        {
+          "label": "1/8T",
+          "value": 2
+        },
+        {
+          "label": "1/16",
+          "value": 3
+        },
+        {
+          "label": "1/16T",
+          "value": 4
+        },
+        {
+          "label": "1/32",
+          "value": 5
+        }
+      ],
+      "paramIndex": 1
+    },
+    {
+      "symbol": "octaves",
+      "name": "Octaves",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 4,
+      "displayPriority": 90,
+      "comment": "Spreads the pattern over this many octaves.",
+      "paramIndex": 2
+    },
+    {
+      "symbol": "gate",
+      "name": "Gate",
+      "default": 75,
+      "minimum": 10,
+      "maximum": 200,
+      "unit": "pc",
+      "displayPriority": 85,
+      "comment": "Note length as a share of the step. Above 100% notes overlap.",
+      "paramIndex": 3
+    },
+    {
+      "symbol": "swing",
+      "name": "Swing",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 75,
+      "unit": "pc",
+      "displayPriority": 80,
+      "comment": "Delays every second step. 66% is a triplet feel.",
+      "paramIndex": 4
+    },
+    {
+      "symbol": "latch",
+      "name": "Latch",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 75,
+      "scalePoints": [
+        {
+          "label": "Off",
+          "value": 0
+        },
+        {
+          "label": "On",
+          "value": 1
+        }
+      ],
+      "comment": "Keeps playing after the keys are released, until a new chord.",
+      "paramIndex": 5
+    },
+    {
+      "symbol": "velocity",
+      "name": "Velocity",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 70,
+      "scalePoints": [
+        {
+          "label": "As played",
+          "value": 0
+        },
+        {
+          "label": "Fixed",
+          "value": 1
+        }
+      ],
+      "paramIndex": 6
+    },
+    {
+      "symbol": "seed",
+      "name": "Seed",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 65535,
+      "displayPriority": 65,
+      "comment": "For the Random pattern.",
+      "paramIndex": 7
+    }
+  ]
+}

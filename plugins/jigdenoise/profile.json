@@ -1,0 +1,136 @@
+{
+  "iri": "https://strandz.it/jig-essentials/plugins/jigdenoise/",
+  "label": "JigDenoise",
+  "comment": "Removes steady background noise (hiss, hum, air conditioning, fan noise) from speech and music, by learning what the noise sounds like and lowering it wherever it dominates. It is not a gate: it works during the notes as well as between them.",
+  "vendor": "danja",
+  "developer": "http://danny.ayers.name",
+  "version": "0.1.0",
+  "registeredName": "jigdenoise",
+  "roles": [
+    "trn:AudioEffect"
+  ],
+  "accepts": [
+    "trn:Audio"
+  ],
+  "produces": [
+    "trn:Audio"
+  ],
+  "cautions": [
+    "It adds 2047 frames of latency (43 ms at 48 kHz), which the host should compensate."
+  ],
+  "format": "trn:Jig",
+  "licenceId": "MIT",
+  "requires": [],
+  "prefers": [],
+  "shape": {
+    "audioInputs": 1,
+    "inputChannels": 2,
+    "audioOutputs": 1,
+    "outputChannels": 2,
+    "renderQuantum": 128,
+    "latencyFrames": 2047
+  },
+  "resources": {
+    "module": "jigdenoise.wasm",
+    "processor": "jigdenoise-processor.js",
+    "ui": "ui/index.html"
+  },
+  "abi": "jig:Abi1",
+  "ports": [
+    {
+      "symbol": "learn",
+      "name": "Learn",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "trigger": true,
+      "displayPriority": 100,
+      "comment": "Press while only the noise is playing: it listens for two seconds and keeps the noise profile, which is saved with the project.",
+      "paramIndex": 0
+    },
+    {
+      "symbol": "profile",
+      "name": "Profile",
+      "default": 1,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 95,
+      "scalePoints": [
+        {
+          "label": "Learned",
+          "value": 0
+        },
+        {
+          "label": "Adaptive",
+          "value": 1
+        }
+      ],
+      "comment": "Adaptive follows the noise floor continuously, for noise that changes.",
+      "paramIndex": 1
+    },
+    {
+      "symbol": "reduction",
+      "name": "Reduction",
+      "default": 12,
+      "minimum": 0,
+      "maximum": 40,
+      "unit": "db",
+      "displayPriority": 99,
+      "comment": "The most any frequency is lowered. 12 dB is a gentle start.",
+      "paramIndex": 2
+    },
+    {
+      "symbol": "threshold",
+      "name": "Threshold",
+      "default": 6,
+      "minimum": -10,
+      "maximum": 20,
+      "unit": "db",
+      "displayPriority": 90,
+      "comment": "How far above the noise a component must be to be kept.",
+      "paramIndex": 3
+    },
+    {
+      "symbol": "smoothing",
+      "name": "Smoothing",
+      "default": 50,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 85,
+      "comment": "Smoothing over time and frequency. More avoids watery \"musical noise\" but softens detail.",
+      "paramIndex": 4
+    },
+    {
+      "symbol": "residual",
+      "name": "Residual",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 80,
+      "scalePoints": [
+        {
+          "label": "Off",
+          "value": 0
+        },
+        {
+          "label": "On",
+          "value": 1
+        }
+      ],
+      "comment": "Plays what is removed instead of what is kept. If you hear the voice or instrument in it, lower Reduction or raise Smoothing.",
+      "paramIndex": 5
+    },
+    {
+      "symbol": "output",
+      "name": "Output",
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "Gain after everything else.",
+      "displayPriority": 20,
+      "paramIndex": 6
+    }
+  ]
+}

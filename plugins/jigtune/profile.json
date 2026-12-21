@@ -1,0 +1,250 @@
+{
+  "iri": "https://strandz.it/jig-essentials/plugins/jigtune/",
+  "label": "JigTune",
+  "comment": "Tunes a single voice or instrument to the nearest note of a key and scale, or to the notes you hold on a keyboard. It ranges from transparent correction to the hard-tuned effect. The pitch it hears is also sent out as MIDI, to drive other plugins.",
+  "vendor": "danja",
+  "developer": "http://danny.ayers.name",
+  "version": "0.1.0",
+  "registeredName": "jigtune",
+  "roles": [
+    "trn:AudioEffect"
+  ],
+  "accepts": [
+    "trn:Audio",
+    "trn:Midi"
+  ],
+  "produces": [
+    "trn:Audio",
+    "trn:Midi"
+  ],
+  "cautions": [
+    "It listens for one pitch at a time. Chords, and sound with no clear pitch, pass through unchanged."
+  ],
+  "format": "trn:Jig",
+  "licenceId": "MIT",
+  "requires": [
+    "jig:MidiEvents",
+    "jig:MidiOut"
+  ],
+  "prefers": [],
+  "shape": {
+    "audioInputs": 1,
+    "inputChannels": 2,
+    "audioOutputs": 1,
+    "outputChannels": 2,
+    "renderQuantum": 128,
+    "latencyFrames": 480,
+    "stateless": true
+  },
+  "resources": {
+    "module": "jigtune.wasm",
+    "processor": "jigtune-processor.js",
+    "ui": "ui/index.html"
+  },
+  "abi": "jig:Abi1",
+  "ports": [
+    {
+      "symbol": "target",
+      "name": "Target",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 100,
+      "scalePoints": [
+        {
+          "label": "Scale",
+          "value": 0
+        },
+        {
+          "label": "MIDI",
+          "value": 1
+        }
+      ],
+      "comment": "Where notes are pulled to: the key and scale below, or the notes you hold on a keyboard.",
+      "paramIndex": 0
+    },
+    {
+      "symbol": "key",
+      "name": "Key",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 11,
+      "displayPriority": 99,
+      "scalePoints": [
+        {
+          "label": "C",
+          "value": 0
+        },
+        {
+          "label": "C♯",
+          "value": 1
+        },
+        {
+          "label": "D",
+          "value": 2
+        },
+        {
+          "label": "E♭",
+          "value": 3
+        },
+        {
+          "label": "E",
+          "value": 4
+        },
+        {
+          "label": "F",
+          "value": 5
+        },
+        {
+          "label": "F♯",
+          "value": 6
+        },
+        {
+          "label": "G",
+          "value": 7
+        },
+        {
+          "label": "A♭",
+          "value": 8
+        },
+        {
+          "label": "A",
+          "value": 9
+        },
+        {
+          "label": "B♭",
+          "value": 10
+        },
+        {
+          "label": "B",
+          "value": 11
+        }
+      ],
+      "comment": "Scale target.",
+      "paramIndex": 1
+    },
+    {
+      "symbol": "scale",
+      "name": "Scale",
+      "default": 1,
+      "minimum": 0,
+      "maximum": 7,
+      "displayPriority": 98,
+      "scalePoints": [
+        {
+          "label": "Chromatic",
+          "value": 0
+        },
+        {
+          "label": "Major",
+          "value": 1
+        },
+        {
+          "label": "Minor",
+          "value": 2
+        },
+        {
+          "label": "Dorian",
+          "value": 3
+        },
+        {
+          "label": "Mixolydian",
+          "value": 4
+        },
+        {
+          "label": "Harmonic minor",
+          "value": 5
+        },
+        {
+          "label": "Pentatonic",
+          "value": 6
+        },
+        {
+          "label": "Blues",
+          "value": 7
+        }
+      ],
+      "comment": "Scale target.",
+      "paramIndex": 2
+    },
+    {
+      "symbol": "speed",
+      "name": "Speed",
+      "default": 40,
+      "minimum": 0,
+      "maximum": 400,
+      "unit": "ms",
+      "displayPriority": 95,
+      "comment": "How fast a note is pulled to pitch. 0 is instant, for the hard-tuned effect.",
+      "paramIndex": 3
+    },
+    {
+      "symbol": "humanise",
+      "name": "Humanise",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 90,
+      "comment": "Lets a held note keep some of its natural movement, such as vibrato, while its centre is pulled to pitch.",
+      "paramIndex": 4
+    },
+    {
+      "symbol": "amount",
+      "name": "Amount",
+      "default": 100,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 85,
+      "comment": "How far towards the target each note is pulled.",
+      "paramIndex": 5
+    },
+    {
+      "symbol": "tracking",
+      "name": "Tracking",
+      "default": 1,
+      "minimum": 0,
+      "maximum": 2,
+      "displayPriority": 70,
+      "scalePoints": [
+        {
+          "label": "Low voice",
+          "value": 0
+        },
+        {
+          "label": "High voice",
+          "value": 1
+        },
+        {
+          "label": "Instrument",
+          "value": 2
+        }
+      ],
+      "comment": "Sets the range of pitches it listens for.",
+      "paramIndex": 6
+    },
+    {
+      "symbol": "mix",
+      "name": "Mix",
+      "default": 100,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "comment": "Blend with the original. The original is aligned.",
+      "displayPriority": 60,
+      "paramIndex": 7
+    },
+    {
+      "symbol": "output",
+      "name": "Output",
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "Gain after everything else.",
+      "displayPriority": 20,
+      "paramIndex": 8
+    }
+  ]
+}

@@ -10,6 +10,46 @@ dependencies = [
 ]
 
 [[package]]
+name = "jigarp"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
+name = "jigbass"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
+name = "jigbassgen"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
+name = "jigbeatgen"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
+name = "jigchordgen"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
 name = "jigcomp"
 version = "0.1.0"
 dependencies = [
@@ -26,7 +66,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "jigdenoise"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
 name = "jigdistort"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
+name = "jigdrum"
 version = "0.1.0"
 dependencies = [
  "jig-dsp",
@@ -74,6 +130,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "jiggm"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
 name = "jigharmony"
 version = "0.1.0"
 dependencies = [
@@ -82,7 +146,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "jigir"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
+name = "jigkeys"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
 name = "jiglimit"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
+name = "jigmelgen"
 version = "0.1.0"
 dependencies = [
  "jig-dsp",
@@ -106,6 +194,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "jigperc"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
 name = "jigpitch"
 version = "0.1.0"
 dependencies = [
@@ -114,7 +210,47 @@ dependencies = [
 ]
 
 [[package]]
+name = "jigpmix"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
+name = "jigsampler"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
+name = "jigspect"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
 name = "jigstereo"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
+name = "jigstring"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
+name = "jigsynth"
 version = "0.1.0"
 dependencies = [
  "jig-dsp",
@@ -146,6 +282,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "jigtune"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
+name = "jigtuner"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
 name = "jigutil"
 version = "0.1.0"
 dependencies = [
@@ -163,6 +315,14 @@ dependencies = [
 
 [[package]]
 name = "jigvoc"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
+name = "jigwind"
 version = "0.1.0"
 dependencies = [
  "jig-dsp",

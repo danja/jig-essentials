@@ -1,0 +1,136 @@
+{
+  "iri": "https://strandz.it/jig-essentials/plugins/jigir/",
+  "label": "JigIR",
+  "comment": "Plays a sound through a recorded space or device: a real hall, a guitar cabinet, a vintage plate, or any sound used creatively as an impulse response. Load a WAV file of the impulse response, then shape it. Four built-in responses need no file.",
+  "vendor": "danja",
+  "developer": "http://danny.ayers.name",
+  "version": "0.1.0",
+  "registeredName": "jigir",
+  "roles": [
+    "trn:AudioEffect"
+  ],
+  "accepts": [
+    "trn:Audio"
+  ],
+  "produces": [
+    "trn:Audio"
+  ],
+  "cautions": [
+    "An impulse response can be up to about 4 seconds at 48 kHz; a longer one is refused."
+  ],
+  "format": "trn:Jig",
+  "licenceId": "MIT",
+  "requires": [],
+  "prefers": [],
+  "shape": {
+    "audioInputs": 1,
+    "inputChannels": 2,
+    "audioOutputs": 1,
+    "outputChannels": 2,
+    "renderQuantum": 128,
+    "latencyFrames": 0
+  },
+  "resources": {
+    "module": "jigir.wasm",
+    "processor": "jigir-processor.js",
+    "ui": "ui/index.html"
+  },
+  "abi": "jig:Abi1",
+  "assets": [
+    {
+      "key": "ir",
+      "file": "default.wav",
+      "mediaType": "audio/wav",
+      "maxBytes": 6000000,
+      "userReplaceable": true
+    }
+  ],
+  "ports": [
+    {
+      "symbol": "response",
+      "name": "Response",
+      "default": 2,
+      "minimum": 0,
+      "maximum": 4,
+      "displayPriority": 100,
+      "scalePoints": [
+        {
+          "label": "Small room",
+          "value": 0
+        },
+        {
+          "label": "Medium room",
+          "value": 1
+        },
+        {
+          "label": "Hall",
+          "value": 2
+        },
+        {
+          "label": "Plate",
+          "value": 3
+        },
+        {
+          "label": "Loaded file",
+          "value": 4
+        }
+      ],
+      "comment": "The built-in responses need no file. Loading a file selects it.",
+      "paramIndex": 0
+    },
+    {
+      "symbol": "predelay",
+      "name": "Pre-delay",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 250,
+      "unit": "ms",
+      "displayPriority": 90,
+      "paramIndex": 1
+    },
+    {
+      "symbol": "decay",
+      "name": "Decay",
+      "default": 100,
+      "minimum": 10,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 85,
+      "comment": "Fades the response's tail out earlier.",
+      "paramIndex": 2
+    },
+    {
+      "symbol": "stretch",
+      "name": "Stretch",
+      "default": 100,
+      "minimum": 50,
+      "maximum": 200,
+      "unit": "pc",
+      "displayPriority": 80,
+      "comment": "Resamples the response: longer and lower, or shorter and higher.",
+      "paramIndex": 3
+    },
+    {
+      "symbol": "mix",
+      "name": "Mix",
+      "default": 100,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "comment": "Blend with the dry sound. On a send, leave it at 100%.",
+      "displayPriority": 70,
+      "paramIndex": 4
+    },
+    {
+      "symbol": "output",
+      "name": "Output",
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "Gain after everything else.",
+      "displayPriority": 20,
+      "paramIndex": 5
+    }
+  ]
+}

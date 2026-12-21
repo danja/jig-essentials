@@ -60,6 +60,7 @@ struct JigDuck {
     mix: Mix,
     output: Output,
     last_gain: f32,
+    elapsed: f64,
 }
 
 /// How deep the dip is, 0 to 1, a fraction `p` of the way through it.
@@ -120,19 +121,24 @@ impl JigDuck {
         e * smoothstep((at / edge) as f32) * smoothstep(((length - at) / edge) as f32)
     }
 
-    fn dip(&self, n: usize) -> f32 {
+    fn dip(&mut self, n: usize) -> f32 {
         match self.source() {
             Source::Beat => {
                 if !self.transport.playing || self.transport.beats_per_frame <= 0.0 {
+                    self.elapsed = -1.0;
                     return 0.0;
                 }
                 let bpf = self.transport.beats_per_frame;
                 let pos = self.transport.beat + n as f64 * bpf - self.offset_ms as f64 * 0.001 * self.rate as f64 * bpf;
                 let division = DIVISIONS[self.division.min(4)];
                 let cycle = pos - libm::floor(pos / division) * division;
-                self.envelope(cycle / bpf, (self.length as f64 / 100.0) / bpf)
+                self.elapsed = cycle / bpf;
+                self.envelope(self.elapsed, (self.length as f64 / 100.0) / bpf)
             }
-            _ => self.envelope(self.since as f64, self.dip_frames as f64),
+            _ => {
+                self.elapsed = if self.since < self.dip_frames { self.since as f64 } else { -1.0 };
+                self.envelope(self.elapsed, self.dip_frames as f64)
+            }
         }
     }
 }
@@ -141,6 +147,7 @@ impl JigDuck {
 unsafe impl Plugin for JigDuck {
     fn init(&mut self, rate: f32) {
         self.rate = rate;
+        self.elapsed = -1.0;
         self.since = i64::MAX / 2;
         self.armed = true;
         self.key_decay = libm::expf(-1.0 / (KEY_RELEASE_MS * 0.001 * rate));
@@ -238,6 +245,23 @@ unsafe impl Plugin for JigDuck {
 
     fn read(&mut self, r: &mut [f32]) {
         r[reading::GAIN] = self.last_gain;
+        let ms = 1000.0 / self.rate as f64;
+        let beat = self.beat_frames();
+        let length = beat * self.length as f64 / 100.0;
+        // A triggered dip keeps its original duration through tempo and length changes.
+        let (duration, span) = if self.source() == Source::Beat {
+            (length, beat * DIVISIONS[self.division.min(4)])
+        } else {
+            let duration = if self.elapsed >= 0.0 || self.since < self.dip_frames {
+                self.dip_frames as f64
+            } else {
+                libm::floor(length).max(1.0)
+            };
+            (duration, duration)
+        };
+        r[reading::DURATION_MS] = (duration * ms) as f32;
+        r[reading::SPAN_MS] = (span * ms) as f32;
+        r[reading::ELAPSED_MS] = (self.elapsed * ms) as f32;
     }
 }
 

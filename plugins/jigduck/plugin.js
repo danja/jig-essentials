@@ -1,7 +1,7 @@
 // plugins/jigduck/plugin.js
 //
 // What JigDuck is; bin/generate.js makes the profile, src/params.rs, the
-// processor and, from `meters`, the editor. design.md says what each port is
+// processor and, from ui/view.js, the editor. design.md says what each port is
 // for.
 import { mix, output } from '../../bin/stages.js'
 
@@ -37,8 +37,5 @@ export default {
     mix({ displayPriority: 50, comment: 'Blend with the unducked signal.' }),
     output({ displayPriority: 40 })
   ],
-  readings: ['gain'],
-  meters: [
-    { label: 'Gain', reading: 'gain', kind: 'gain', range: 24 }
-  ]
+  readings: ['gain', 'duration_ms', 'span_ms', 'elapsed_ms']
 }

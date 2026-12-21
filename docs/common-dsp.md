@@ -217,27 +217,29 @@ a port wherever there is a nonlinearity. Section 5.5 is the stage that packages 
 | `Stft` (Hann, hop N/4, a closure sees each frame) | `stft` | exists | Denoise, Pitch quality mode, Spect |
 | `Spectrum` (display bands, log-spaced) | `spectrum` | exists | EQ, Spect, Denoise |
 | Pitch detector (`Yin`, about 12 kHz, parabolic) | `pitch` | exists | Tuner, Tune, Harmony, Sampler (root) |
-| Onset and transient detector | `onset` | to write | Trans, Sampler chop |
+| Onset and transient detector | `onset` | not shared: JigSampler's `slices.rs` and JigTrans's detector do different jobs (slice points from hop loudness; a transient shaper's envelope split) and have not been merged | Trans, Sampler chop |
 
 ### 4.7 Modulation, clock and randomness
 
 | Block | Module | Status | Used by |
 |---|---|---|---|
-| Seeded PRNG (one algorithm everywhere) | `random` | to write; Dither has its own | Dither, generators, PMix, Synth noise, humanise |
+| Seeded PRNG (xorshift32, `osc::Noise`) | `osc` | exists; Dither has its own | Dither, generators, PMix, Synth noise, humanise |
 | LFO shapes as functions of phase (free or locked to the transport) | `lfo` | exists | Mod, Filter, Delay, Verb, Synth, Duck |
-| Transport clock (beat at frame n, bar and step edges by stream position) | `clock` | to write | every synced plugin and generator |
-| ADSR and breakpoint envelope | `envelope` | to write | Synth, Duck (drawn), TapeStop curve, Sampler |
+| Transport clock (`steps`: the frame of each step of a grid, with swing, by stream position; `Follow`: starts, stops and jumps; `Notes`: owed note-offs, sent in frame order; `Driver`: all of it around a generator) | `clock` | exists | every generator; synced effects may use `steps` |
+| Counter-based randomness (`hash(seed, a, b)`, so bar 12 is the same however it is reached) | `random` | exists | every generator, PMix |
+| ADSR (decay and release are times to fall 60 dB; a retrigger continues from the level) | `envelope::Adsr` | exists; breakpoint envelope still to write | Synth, Duck (drawn), TapeStop curve, Sampler |
 
 ### 4.8 Instruments and MIDI
 
 | Block | Module | Status | Used by |
 |---|---|---|---|
-| Fixed-capacity voice allocator (steal oldest or quietest, release tails) | `voice` | to write | GM, Drum, Synth, Sampler, Perc, Wind, String, Keys |
-| MIDI and MPE state (per-note pitch bend, pressure, timbre; sustain) | `midi` | to write | every instrument, Harmony, Tune, Arp |
-| Band-limited oscillators (polyBLEP/BLAMP, wavetable) | `osc` | to write | Synth, Keys, Bass sub |
-| Sample playback with interpolation and loop crossfade | `sample` | to write | GM, Sampler, Drum |
-| Modal resonator bank; waveguide with dispersion | `physical` | to write | Perc, String, Wind |
+| Fixed-capacity voice allocator (a free voice, then the oldest releasing, then the oldest; pedal; same note keeps its voice) | `voice::Voices` | exists | GM, Drum, Synth, Sampler, Perc, Wind, String, Keys |
+| MIDI channel state (bend, mod wheel, breath, pressure, slide, volume, expression, RPN bend range) and parsing | `voice::Midi` | exists. MPE is the per-channel state read per voice | every instrument, Harmony, Tune, Arp |
+| Band-limited oscillators (polyBLEP saw, square, pulse; triangle by integrating the square; sine) | `osc::Osc` | exists; wavetable still to write | Synth, Keys, Bass sub |
+| Sample playback with interpolation and loop crossfade | in JigSampler and JigGM | exists in each, not shared: Sampler cross-fades its loops, GM wraps a SoundFont's own, and each reads a different store (a decoded buffer, a file in place). A shared block waits for a third user | GM, Sampler, Drum |
+| Modal resonator bank; waveguide line, loss and dispersion | `modal`, `waveguide` | exist | Perc, String, Wind |
 | Key and scale model (degrees, nearest note, steps) | `scale` | exists | Tune, Harmony, ChordGen, MelGen, BassGen, Arp |
+| Chords (the one held on MIDI in, or one of a key's progression; the tones as pitch classes) | `chord` | exists | BassGen, MelGen |
 
 ## 5. Stages: the shared plugin-level pieces
 
@@ -350,4 +352,3 @@ In order. Each step leaves every test passing and every profile validating.
 
 | Plugin | Needs that do not exist yet |
 |---|---|
-| JigDenoise | real FFT, STFT |

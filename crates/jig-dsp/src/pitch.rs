@@ -29,8 +29,14 @@ pub struct Yin {
 
 impl Yin {
     pub fn init(&mut self, rate: f32) {
-        // Rounded up, so the decimated rate never exceeds the target and 256 lags always reach 47 Hz.
-        self.factor = libm::ceilf(rate / TARGET_RATE).max(1.0) as usize;
+        self.init_for(rate, TARGET_RATE);
+    }
+
+    /// As `init`, working at about `target` Hz: 256 lags reach down to target / 256 Hz,
+    /// so 12000 finds 47 Hz, 9600 finds 37.5 Hz and 6000 finds 23 Hz.
+    pub fn init_for(&mut self, rate: f32, target: f32) {
+        // Rounded up, so the decimated rate never exceeds the target.
+        self.factor = libm::ceilf(rate / target).max(1.0) as usize;
         self.decimated_rate = rate / self.factor as f32;
         self.reset();
     }
@@ -129,10 +135,96 @@ impl Yin {
     }
 }
 
+/// The latest 8192 samples at the full rate, and a way to turn a coarse pitch into a
+/// fine one: it searches a few samples either side of the coarse period for the lag that
+/// matches best, and reads the position between samples off the curve, which for a pure
+/// tone is exact. A tuner needs this; the coarse Yin alone is good to a few cents.
+pub struct Refiner {
+    ring: [f32; 8192],
+    pos: usize,
+}
+
+impl Refiner {
+    pub fn reset(&mut self) {
+        self.ring.fill(0.0);
+        self.pos = 0;
+    }
+
+    #[inline]
+    pub fn push(&mut self, x: f32) {
+        self.ring[self.pos] = x;
+        self.pos = (self.pos + 1) % 8192;
+    }
+
+    /// `back` samples before the newest.
+    fn at(&self, back: usize) -> f32 {
+        self.ring[(self.pos + 8192 - 1 - back) % 8192]
+    }
+
+    fn difference(&self, tau: usize, window: usize) -> f64 {
+        let mut d = 0.0f64;
+        for j in 0..window {
+            let e = (self.at(j) - self.at(j + tau)) as f64;
+            d += e * e;
+        }
+        d
+    }
+
+    /// The pitch near `coarse_hz` at `rate`, looking `reach` samples either side of the
+    /// coarse period. Returns `coarse_hz` unchanged if the best lag is at the edge.
+    pub fn refine(&self, rate: f32, coarse_hz: f32, reach: usize) -> f32 {
+        let period = rate as f64 / coarse_hz as f64;
+        let low = (period as usize).saturating_sub(reach).max(2);
+        let high = period as usize + reach + 1;
+        let window = ((3.0 * period) as usize).clamp(1024, 8192 - high - 2);
+        let mut best = (f64::MAX, low);
+        for tau in low..=high {
+            let d = self.difference(tau, window);
+            if d < best.0 {
+                best = (d, tau);
+            }
+        }
+        let tau = best.1;
+        if tau == low || tau == high {
+            return coarse_hz;
+        }
+        let (a, b, c) = (self.difference(tau - 1, window), best.0, self.difference(tau + 1, window));
+        let curvature = a + c - 2.0 * b;
+        if curvature <= 0.0 {
+            return coarse_hz;
+        }
+        // The three samples of C - A cos(w (t - e)): see the derivation in design.md of JigTuner.
+        let w = 2.0 * core::f64::consts::PI / period;
+        let ratio = (c - a) / curvature;
+        let shift = -libm::atan(ratio * libm::tan(0.5 * w)) / w;
+        (rate as f64 / (tau as f64 + shift)) as f32
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::plugin::testing::{noise, sine};
+
+    #[test]
+    fn the_refiner_reads_a_pure_tone_to_a_fraction_of_a_cent() {
+        for hz in [41.2f32, 82.4, 196.0, 440.0, 1000.0, 2093.0] {
+            // Two detectors, as the tuner uses them: a coarse low one for the lowest notes
+            // (its short lags mistake a high note for an octave below), and a finer one.
+            let mut y: Box<Yin> = unsafe { Box::new(core::mem::zeroed()) };
+            y.init_for(48000.0, if hz < 60.0 { 8000.0 } else { 12000.0 });
+            let mut r: Box<Refiner> = unsafe { Box::new(core::mem::zeroed()) };
+            let x = sine(0.5, hz);
+            for n in 0..30000 {
+                y.push(x(n));
+                r.push(x(n));
+            }
+            assert!(y.hz() > 0.0, "{hz}: no pitch");
+            let fine = r.refine(48000.0, y.hz(), 7);
+            let cents = 1200.0 * (fine / hz).log2();
+            assert!(cents.abs() < 0.3, "{hz}: {fine} ({cents} cents)");
+        }
+    }
 
     fn make(rate: f32) -> Box<Yin> {
         // SAFETY: zeroed is valid (documented above).

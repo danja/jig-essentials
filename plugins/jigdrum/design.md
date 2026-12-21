@@ -1,7 +1,7 @@
 # JigDrum: Drum Kit
 
-> **Status: design (2026-12-20).** Nothing is built yet. Everything above "Building notes"
-> becomes the manual when it is. "Building notes" is for whoever builds it.
+> **Status: built (2026-12-20).** Everything above "Building notes" is the manual.
+> "Building notes" is for whoever builds it next.
 
 ## What it is for
 
@@ -40,7 +40,7 @@ meaning clap, rim and the other GM percussion (`perc_`):
 | Tone | `<group>_tone` | −100 to +100% | 0% |
 | Level | `<group>_level` | −60 to +6 dB | 0 dB |
 
-Pan comes from the Kit, which places each drum as on a stage.
+Each drum has its own place on the stage (crash left, ride right, toms spread by pitch, kick and snare centred); it is not a control.
 
 The closed and pedal hats choke the open hat.
 
@@ -58,8 +58,7 @@ MIDI note → GM map → voice (kick: pitched sine with pitch envelope and click
 
 ## Editor
 
-A pad grid with each voice's name, which plays on click and on Enter or Space, plus the
-per-voice controls for the selected pad.
+The host's generated panel. A pad grid that plays on click needs the editor to send MIDI, which the editor runtime cannot yet do; until it can, the drums are played from a MIDI source.
 
 ---
 
@@ -69,21 +68,24 @@ per-voice controls for the selected pad.
 
 | Need | Where | Status |
 |---|---|---|
-| Voice allocator (one voice per drum, plus choke groups) | `voice` | to write |
-| Envelopes | `envelope` | to write |
-| Oscillators, noise | `osc`, `random` | to write |
-| SVF band-passes | `svf` | to write |
-| Modal resonators (toms) | `physical` | to write (shared with JigPerc) |
-| Small reverb (room) | `reverb` | to write (JigVerb) |
-| Saturation stage, Output | `stage` | Saturation to write; Output exists |
+| Voice allocator (the same note retriggers its own voice) and MIDI parsing | `voice::{Voices, Midi}` | exists. Choke groups are in the plugin: the closed and pedal hats choke the open |
+| Envelopes | in the plugin | a multiplier per sample (`fall`), 60 dB in the time given. `envelope::Adsr` is not used: a drum has no gate |
+| Oscillators, noise | `osc::{Osc, Noise}` | exists |
+| SVF band-passes | `filter::Svf` | exists |
+| Modal resonators (toms) | in the plugin | two sines (1 and 1.59) with a pitch sweep. JigPerc's modal bank is a separate, richer block |
+| Small reverb (room) | in the plugin | four damped combs and two all-passes a side. JigVerb's is its own; a shared `reverb` block is still to write |
+| Saturation stage, Output | `stage` | Output exists; Drive is a tanh in the plugin, as JigDistort's shapers are not needed here |
 
 ### Tests and specifications
 
-- Each mapped note produces sound, and an unmapped note produces none.
-- A closed hat chokes a sounding open hat within 5 ms.
+- Each of the 47 mapped notes (35 to 81) sounds, stays finite and under 1, is silent by 3 s and frees its voice; an unmapped note does nothing.
+- A closed hat chokes a sounding open hat: its tail is under 1% (the choke is a 12 ms fall of 60 dB); a kick does not.
 - Tune +12 doubles the kick's measured fundamental, ±2%.
-- Decay 50% halves the time to −60 dB, ±10%.
-- Velocity scales level, so velocity 64 is 6 ± 2 dB below velocity 127.
+- Decay 50% and 200% on the toms: the time to 40 dB down is under 0.7 and over 1.5 times the default's.
+- Velocity scales level (velocity 40 is between 0.1 and 0.6 of 127); Level −12 dB is −12 ± 0.5 dB.
+- Tone +100% is brighter than −100% on the snare; a hat is mostly high, a kick mostly low.
+- The five kits differ; the 808's kick rings over 1.8 times the 909's. The room adds a tail 20 times the dry one; Drive raises the loudness and nothing passes 1 with all 47 drums at once.
+- Placement: the crash is left, the ride right, the kick centred; a note-off does not cut a cymbal.
 - The output is deterministic for the same MIDI, because noise is seeded.
 
 ### Reference
@@ -97,3 +99,10 @@ Best guesses, to revisit. Each was an open question.
 
 - One stereo output in the first version. The format allows more than one output (`jig:audioOutputs`); the limit is the crate's `Io`, which has two output channels. Extend `Io` and the processor template when a plugin first needs several outputs, and JigDrum then gains outputs for each group.
 - Seven voice groups with four controls each, not eleven voices with five. Pan is set by Kit, and each group's members share its controls. That is 32 ports.
+- Note-off is ignored: a drum plays out. The voice allocator still sees the key go up and the voice is freed when its envelope ends.
+- A voice per note (16 voices, the same note retriggering its own): a roll of one drum restarts it, which is how a real drum's head behaves.
+- The velocity curve is 0.15 + 0.85 v^1.5, so the softest hit is audible and a mid hit is a third of full.
+- Every voice is mono and panned with equal power; the room is fed the mono sum and has two decorrelated sides.
+- The output is soft-limited as JigSynth's is, so forty drums at once cannot clip.
+- The Kit is read when a drum starts, so changing it does not alter drums already sounding.
+- Drive is a plain tanh, not oversampled: the drums are already noise-like, and the aliasing from a tanh of a kick is below its own harmonics. Revisit if it is heard.

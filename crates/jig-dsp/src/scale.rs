@@ -4,14 +4,16 @@
 //! "unrolled" index k runs through them and on into the next octave, so a
 //! note a number of steps away is just k plus that number.
 
-/// Major, natural minor, Dorian, Mixolydian, harmonic minor, major pentatonic.
-pub const SCALES: [&[i32]; 6] = [
+/// Major, natural minor, Dorian, Mixolydian, harmonic minor, major pentatonic, chromatic, blues.
+pub const SCALES: [&[i32]; 8] = [
     &[0, 2, 4, 5, 7, 9, 11],
     &[0, 2, 3, 5, 7, 8, 10],
     &[0, 2, 3, 5, 7, 9, 10],
     &[0, 2, 4, 5, 7, 9, 10],
     &[0, 2, 3, 5, 7, 8, 11],
     &[0, 2, 4, 7, 9],
+    &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+    &[0, 3, 5, 6, 7, 10],
 ];
 
 fn degrees(scale: usize) -> &'static [i32] {

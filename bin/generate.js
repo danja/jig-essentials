@@ -37,10 +37,11 @@ export async function generate (directory) {
     audioIn,
     sidechain: Boolean(spec.sidechain),
     midi,
-    midiOut: generator,
+    midiOut: generator || Boolean(spec.midiOut),
     transport: Boolean(spec.transport) || generator,
     readings: readings.length,
     asset: spec.asset?.key ?? null,
+    state: Boolean(spec.state),
     tailFrames: spec.tailFrames === undefined ? 0 : spec.tailFrames
   }
   const shape = {
@@ -52,7 +53,7 @@ export async function generate (directory) {
     renderQuantum: 128,
     latencyFrames: spec.latencyFrames ?? 0,
     ...(options.tailFrames ? { tailFrames: options.tailFrames } : {}),
-    ...(spec.asset ? {} : { stateless: true })
+    ...(spec.asset || spec.state ? {} : { stateless: true })
   }
   const roles = { effect: ['trn:AudioEffect'], instrument: ['trn:Instrument', 'trn:AudioInstrument'], generator: ['trn:MidiGenerator'] }
   const profile = {
@@ -65,11 +66,11 @@ export async function generate (directory) {
     registeredName: name,
     roles: roles[spec.kind ?? 'effect'],
     accepts: [...(audioIn ? ['trn:Audio'] : []), ...(midi ? ['trn:Midi'] : [])],
-    produces: [generator ? 'trn:Midi' : 'trn:Audio'],
+    produces: generator ? ['trn:Midi'] : spec.midiOut ? ['trn:Audio', 'trn:Midi'] : ['trn:Audio'],
     ...(spec.cautions ? { cautions: spec.cautions } : {}),
     format: 'trn:Jig',
     licenceId: spec.licenceId ?? 'MIT',
-    requires: [...(midi ? ['jig:MidiEvents'] : []), ...(generator ? ['jig:MidiOut', 'trn:HostTransport'] : [])],
+    requires: [...(midi ? ['jig:MidiEvents'] : []), ...(generator ? ['jig:MidiOut', 'trn:HostTransport'] : spec.midiOut ? ['jig:MidiOut'] : [])],
     prefers: options.transport && !generator ? ['trn:HostTransport'] : [],
     shape,
     resources: {

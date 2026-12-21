@@ -1,0 +1,161 @@
+{
+  "iri": "https://strandz.it/jig-essentials/plugins/jigpmix/",
+  "label": "JigPMix",
+  "comment": "Makes a part drop in and out by chance, in time with the song: each bar, say, it plays or it does not, and the same project always plays the same way. Put one on each track and give them one Group, with a Rank each, and the tracks drop out in a fixed order: the part of the lowest rank is the one that is always there.",
+  "vendor": "danja",
+  "developer": "http://danny.ayers.name",
+  "version": "0.1.0",
+  "registeredName": "jigpmix",
+  "roles": [
+    "trn:AudioEffect"
+  ],
+  "accepts": [
+    "trn:Audio"
+  ],
+  "produces": [
+    "trn:Audio"
+  ],
+  "cautions": [
+    "It follows the host transport. Choices are made at the edges of the bar (or beat) by song position, so a loop, a jump and an offline bounce all agree."
+  ],
+  "format": "trn:Jig",
+  "licenceId": "MIT",
+  "requires": [],
+  "prefers": [
+    "trn:HostTransport"
+  ],
+  "shape": {
+    "audioInputs": 1,
+    "inputChannels": 2,
+    "audioOutputs": 1,
+    "outputChannels": 2,
+    "renderQuantum": 128,
+    "latencyFrames": 0
+  },
+  "resources": {
+    "module": "jigpmix.wasm",
+    "processor": "jigpmix-processor.js"
+  },
+  "abi": "jig:Abi1",
+  "ports": [
+    {
+      "symbol": "probability",
+      "name": "Probability",
+      "default": 50,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 100,
+      "comment": "The chance that the part plays in each unit. At 100% it is not touched; at 0% it is silent.",
+      "paramIndex": 0
+    },
+    {
+      "symbol": "unit",
+      "name": "Unit",
+      "default": 1,
+      "minimum": 0,
+      "maximum": 3,
+      "displayPriority": 95,
+      "scalePoints": [
+        {
+          "label": "Beat",
+          "value": 0
+        },
+        {
+          "label": "Bar",
+          "value": 1
+        },
+        {
+          "label": "2 bars",
+          "value": 2
+        },
+        {
+          "label": "4 bars",
+          "value": 3
+        }
+      ],
+      "paramIndex": 1
+    },
+    {
+      "symbol": "hold",
+      "name": "Hold",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 8,
+      "displayPriority": 90,
+      "comment": "Once a choice is made, keep it for this many units.",
+      "paramIndex": 2
+    },
+    {
+      "symbol": "fade",
+      "name": "Fade",
+      "default": 20,
+      "minimum": 0,
+      "maximum": 500,
+      "unit": "ms",
+      "displayPriority": 85,
+      "comment": "How long it takes to come in or go out, starting at the edge of the unit.",
+      "paramIndex": 3
+    },
+    {
+      "symbol": "group",
+      "name": "Group",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 16,
+      "displayPriority": 80,
+      "comment": "Parts in one group make the same sequence of chances.",
+      "paramIndex": 4
+    },
+    {
+      "symbol": "rank",
+      "name": "Rank",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 16,
+      "displayPriority": 75,
+      "comment": "Within a group: a part of higher rank plays only when every part of lower rank does. Rank 1 plays most often.",
+      "paramIndex": 5
+    },
+    {
+      "symbol": "seed",
+      "name": "Seed",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 65535,
+      "displayPriority": 70,
+      "paramIndex": 6
+    },
+    {
+      "symbol": "reroll",
+      "name": "Reroll",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "trigger": true,
+      "displayPriority": 65,
+      "comment": "A new sequence of chances. Press it on every part of a group, or they will no longer agree. The project remembers how many times you did.",
+      "paramIndex": 7
+    },
+    {
+      "symbol": "stopped_mute",
+      "name": "Mute when stopped",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 60,
+      "scalePoints": [
+        {
+          "label": "Off",
+          "value": 0
+        },
+        {
+          "label": "On",
+          "value": 1
+        }
+      ],
+      "comment": "Off passes the sound while the transport is stopped.",
+      "paramIndex": 8
+    }
+  ]
+}

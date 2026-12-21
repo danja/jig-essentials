@@ -54,20 +54,20 @@
     jig:location <jigduck.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-ZJexqIxu1KBUyW0SrSR45quHCvCJUEKERn8lnmrdnIRD5LvCqFgtXDNybzQANsKu" .
+    jig:integrity "sha384-DYNzxH8fc4fKWg5EDBRJ4xKc296ABGDX+bXUqtdThG56ocguixFUOkGCsLpGUQE4" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigduck-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigduck" ;
-    jig:integrity "sha384-d6sjwsyhN51+KeGeFAqxV0+73VI8fyuViBL2idNXrNZP1WlWA2bnFax2Q5IvvuOL" .
+    jig:integrity "sha384-+1T2EbKbU0srQM/XVP+1ZUmrMHzA051rh3t2zcjkiVTh3bTYIeT7CUKo1vQ3ESk1" .
 
 <#ui>
     a jig:UserInterface ;
     jig:location <ui/index.html> ;
     jig:mediaType "text/html" ;
-    jig:integrity "sha384-zPHAAEwPUsyjwctBGbosXHq7jBd4dYzd8Vz2Uqgxc32Hd0Ryygd/MGj+vuU7oR3m" .
+    jig:integrity "sha384-BxQ7dtoxYmQsblsc6ptiVGp1cBmp2FhHz0F5qh4tol8ECnvcRcAGIzXx8+xXyyFM" .
 
 <#trigger_source>
     a lv2:InputPort , lv2:ControlPort ;

@@ -1,7 +1,7 @@
 # JigPerc: Physical Modelling Percussion
 
-> **Status: design (2026-12-20).** Nothing is built yet. Everything above "Building notes"
-> becomes the manual when it is. "Building notes" is for whoever builds it.
+> **Status: built (2026-12-20).** Everything above "Building notes" is the manual.
+> "Building notes" is for whoever builds it next.
 
 ## What it is for
 
@@ -39,7 +39,7 @@ it is struck. Because it is modelled, every note is slightly different, as a rea
 
 ```
 note-on → mallet excitation (shaped noise burst, by hardness and force)
-        → modal bank (up to 32 resonators; frequencies from Object, decays from Material,
+        → modal bank (16 resonators; frequencies from Object, decays from Material,
           gains from Position) → resonator → pan → sum → output → out L/R
 ```
 
@@ -55,20 +55,32 @@ None at first: the generated panel.
 
 | Need | Where | Status |
 |---|---|---|
-| Modal resonator bank | `physical` | to write. JigPerc is its first user; JigDrum's toms reuse it |
-| Voice allocator, MIDI state | `voice`, `midi` | to write |
-| Seeded noise | `random` | to write |
+| Modal resonator bank | `modal::Modal<N>` | exists. JigPerc is its first user; JigKeys's tines and JigString's body will be |
+| Voice allocator, MIDI state | `voice::{Voices, Midi}` | exists |
+| Seeded noise | in the plugin | a counter-based hash (`jitter`) makes each strike's small differences; the strike itself is a raised-cosine pulse, no noise |
 | Output | `stage` | exists |
 
 ### Tests and specifications
 
-- Note 69 on a Bar gives a fundamental of 440 Hz ±2 cents.
+- Note 69 on a Bar gives a fundamental of 440 Hz ±2 cents (and note 57 gives 220).
 - Bar mode ratios are within 1% of the ideal free-free bar (1, 2.756, 5.404) at
-  Inharmonicity 0.
+  Inharmonicity 0. At −100% the second mode is the octave (±4 cents); at +100% it is over 1% higher.
 - Striking at the centre of a bar (Position 50%) suppresses the even modes by 20 dB or more.
-- Decay 50% halves the time to −60 dB, ±10%.
-- No denormal stall as modes decay into silence.
+- Decay 200% halves how far a mode falls in the same time (20 dB over a second at 100% is 10 dB at 200%, ±15%).
+- The mallets get brighter in order, a stick over twice as bright as a soft mallet; velocity raises the level (and brightens, by the shorter contact); each strike differs from the last by under 15% in level but not bit for bit, while the same sequence is repeatable.
+- The resonator raises the fundamental against the second mode by 2.5 times; every object and material sounds, stays under 1, and ends (all voices free within 18 s); aftertouch at full cuts the tail by 10 dB or more; the voice limit holds.
+- No denormal stall as modes decay into silence (the bank flushes tiny states).
 
 ### Reference
 
 `moka` in JigDAW (modal synthesis).
+
+### Decisions (2026-12-20)
+
+- Mode frequencies are tables of 16 per object: the free-free bar (exact for the first six, then the (n + 1/2)^2 law), a free circular plate, the ideal circular membrane and a church bell's partials. They are approximations, not finite-element results.
+- Position uses sin(n π x) for the n-th mode as the mode's gain, with a small floor and x kept off the very edge. It is exact for a simply-supported bar and a stand-in for the others. At 50% the even modes of a bar lose over 20 dB.
+- Damping is T0 / (1 + a (ratio − 1)^b) with T0 scaled by (440/f)^0.5, so higher notes and higher modes die sooner. Material gives T0, a and b: wood 0.9 s, metal 6 s, glass 3.5 s, skin 0.45 s at 440 Hz.
+- The strike is a unit-area raised-cosine pulse whose width is the mallet (3.5, 1.4, 0.6 and 0.2 ms) scaled by 1.4 − 0.8 velocity. So a harder mallet and a harder blow both reach higher modes.
+- Every strike moves the upper modes by a repeatable pseudo-random few tenths of a percent and the gains by ±10%, from a counter, so it is always the same sequence of strikes, never the same strike twice.
+- The note-off is ignored; the pitched voices ring out (a bar does). A note-on for a sounding voice's own note takes that voice and cuts its tail, with a click. Aftertouch (channel pressure) damps up to ten times as fast.
+- No oscillators and no filters: the only nonlinearity is the output soft limit.

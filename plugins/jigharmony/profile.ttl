@@ -53,14 +53,14 @@
     jig:location <jigharmony.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-jUDJXHrSo9AolfdHgxFOVvRh1zGH3ZFj7FAUMFTha8uR4kMDmC224TVysnbGNk0T" .
+    jig:integrity "sha384-Y8C/NO2LtMeeHYGuZhVM2dl+SaFtl9ulhlPWsBQkZkUifXfYusSm0h/YhUkgkH2N" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigharmony-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigharmony" ;
-    jig:integrity "sha384-V+vImSu8Pn2tgMm9PiKdsUyysq7+kiU4ux2QXIYFT6WF3/Xp7mP8JMGTjCAGo1ql" .
+    jig:integrity "sha384-2wSQiNhj5HIppAxaot2FHplU8JIv3MkYWvrqXNaP6BntOu8WKhlfu2PQixgYN+cJ" .
 
 <#ui>
     a jig:UserInterface ;

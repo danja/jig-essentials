@@ -50,8 +50,12 @@ Beat edges are found by stream position from the transport's beat, never by coun
 
 ## Editor
 
-Meters only: the gain being applied. Not yet: the dip's shape drawn over one beat, with a
-playhead.
+The blue line shows gain before Mix and Output. The amber playhead follows the processor.
+The graph starts at the dip, so Offset moves the trigger timing relative to the music.
+In Beat mode the graph covers one Division. A dip longer than the division restarts at
+the next cycle. Sidechain and MIDI show one dip and keep its duration until it ends or
+another trigger arrives. The text below gives the settings, position and current gain.
+Use the host panel to change the shape.
 
 ---
 
@@ -72,7 +76,7 @@ playhead.
 - Depth 0 is bit-transparent.
 - With Beat and 1/4 at 120 BPM, dips start every 24000 frames, ±1 frame, across block
   boundaries and after a transport jump.
-- The applied gain matches the drawn shape within 0.1 dB at 20 points through the dip.
+- The applied gain matches the drawn shape within 0.1 dB at all 1200 samples of a 25 ms dip for all five shapes at Curve −100%, 0% and +100%.
 - With Sidechain, a kick at 0 dBFS starts a dip within 1 ms of its onset.
 - A note-on starts a dip at the first frame of the next block, in any block size. The host
   gives MIDI a block at a time, with no frame offset, so that is as close as it can be.

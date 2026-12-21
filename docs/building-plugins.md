@@ -82,6 +82,7 @@ table in `design.md`, in the same order.
 | `readings` | no | Names of the values the editor shows, e.g. `['input_peak', 'gain']` |
 | `meters` | no | A meters-only editor with no `ui/view.js` (see `docs/common-ui.md`) |
 | `asset` | no | A file the user loads: `{ key, file, mediaType, maxBytes }`, where `file` is the default the plugin ships with |
+| `state` | no | `true` if the plugin keeps something besides its parameters (a learned profile) that must be saved with the project: implement `save_state` and `load_state`, up to `STATE_BYTES` (8192) bytes, versioned |
 | `cautions` | no | Sentences a user must know before using it |
 | `licenceId` | no | Defaults to `'MIT'`. A port of downspout code keeps that code's licence |
 
@@ -196,8 +197,35 @@ Copy from a built plugin that is close to yours:
 | `midi(status, d1, d2)` | `kind` is instrument or generator, or `midi: true` |
 | `set_transport(&Transport)` | `transport: true`, or a generator |
 | `asset_buffer` / `asset_loaded` | It has an `asset` (an impulse response, a sample) |
+| `save_state` / `load_state` | `state: true`: the plugin saves its own bytes with the project (the processor returns them under the key `state`) |
 
-A generator writes MIDI with `io.midi.send(frame, status, data1, data2)`.
+A generator writes MIDI with `io.midi.send(frame, status, data1, data2)`, but in practice does it
+through `jig_dsp::clock::Driver`:
+
+```rust
+fn set_transport(&mut self, t: &Transport) { self.driver.set_transport(t); }
+fn process(&mut self, io: &mut Io, frames: usize) {
+    self.driver.begin();                       // ends held notes on a stop or a jump
+    if self.driver.running() {
+        let t = self.driver.transport;
+        let notes = &mut self.driver.notes;
+        // the frame of each step of a grid, with swing, found from the song position
+        clock::steps(t.beat, t.beats_per_frame, frames, 0.25, swing_beats, |k, frame| {
+            notes.on(frame, channel, note, velocity, off_beat);   // the off is owed, and sent when due
+        });
+    }
+    self.driver.finish(frames, &mut io.midi);  // sends everything in frame order
+}
+```
+
+Make every choice a pure function of the step's number: `jig_dsp::random::chance(seed, bar, step)`
+is the same number however the song got to that bar. A generator has no audio, so the headless
+renderer cannot hear it: `tests/generators.test.js` plays every generator through the module's
+ABI instead (it plays at its defaults, in any block size, with every port at both ends, and ends
+every note it starts). In your Rust tests, `Instance::song(beat0, bpm, beats_per_bar, frames, block,
+playing)` runs one and returns its MIDI, and `Instance::run_song` does the same for an audio
+effect that follows the transport. A port that is a button (`trigger: true`) is a press on the
+edge up; keep the count of presses in a `state: true` plugin so the project remembers it.
 
 ## 4. Add to the shared crate when you need to
 

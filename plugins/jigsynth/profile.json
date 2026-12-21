@@ -1,0 +1,987 @@
+{
+  "iri": "https://strandz.it/jig-essentials/plugins/jigsynth/",
+  "label": "JigSynth",
+  "comment": "A polyphonic synthesiser in the classic subtractive layout: two oscillators, a sub and noise, into a resonant filter, shaped by envelopes and LFOs. It covers basses, leads, pads, plucks and keys, and takes MPE.",
+  "vendor": "danja",
+  "developer": "http://danny.ayers.name",
+  "version": "0.1.0",
+  "registeredName": "jigsynth",
+  "roles": [
+    "trn:Instrument",
+    "trn:AudioInstrument"
+  ],
+  "accepts": [
+    "trn:Midi"
+  ],
+  "produces": [
+    "trn:Audio"
+  ],
+  "format": "trn:Jig",
+  "licenceId": "MIT",
+  "requires": [
+    "jig:MidiEvents"
+  ],
+  "prefers": [
+    "trn:HostTransport"
+  ],
+  "shape": {
+    "audioInputs": 0,
+    "audioOutputs": 1,
+    "outputChannels": 2,
+    "renderQuantum": 128,
+    "latencyFrames": 0,
+    "tailFrames": 480000,
+    "stateless": true
+  },
+  "resources": {
+    "module": "jigsynth.wasm",
+    "processor": "jigsynth-processor.js"
+  },
+  "abi": "jig:Abi1",
+  "ports": [
+    {
+      "symbol": "osc1_wave",
+      "name": "Osc 1 wave",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 4,
+      "scalePoints": [
+        {
+          "label": "Saw",
+          "value": 0
+        },
+        {
+          "label": "Square",
+          "value": 1
+        },
+        {
+          "label": "Triangle",
+          "value": 2
+        },
+        {
+          "label": "Sine",
+          "value": 3
+        },
+        {
+          "label": "Pulse",
+          "value": 4
+        }
+      ],
+      "displayPriority": 100,
+      "paramIndex": 0
+    },
+    {
+      "symbol": "osc1_octave",
+      "name": "Osc 1 octave",
+      "default": 0,
+      "minimum": -2,
+      "maximum": 2,
+      "displayPriority": 99,
+      "paramIndex": 1
+    },
+    {
+      "symbol": "osc1_pw",
+      "name": "Osc 1 pulse width",
+      "default": 50,
+      "minimum": 5,
+      "maximum": 95,
+      "unit": "pc",
+      "displayPriority": 98,
+      "comment": "For the Pulse wave only.",
+      "paramIndex": 2
+    },
+    {
+      "symbol": "osc2_wave",
+      "name": "Osc 2 wave",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 4,
+      "scalePoints": [
+        {
+          "label": "Saw",
+          "value": 0
+        },
+        {
+          "label": "Square",
+          "value": 1
+        },
+        {
+          "label": "Triangle",
+          "value": 2
+        },
+        {
+          "label": "Sine",
+          "value": 3
+        },
+        {
+          "label": "Pulse",
+          "value": 4
+        }
+      ],
+      "displayPriority": 97,
+      "paramIndex": 3
+    },
+    {
+      "symbol": "osc2_octave",
+      "name": "Osc 2 octave",
+      "default": 0,
+      "minimum": -2,
+      "maximum": 2,
+      "displayPriority": 96,
+      "paramIndex": 4
+    },
+    {
+      "symbol": "osc2_detune",
+      "name": "Osc 2 detune",
+      "default": 7,
+      "minimum": -100,
+      "maximum": 100,
+      "unit": "cent",
+      "displayPriority": 95,
+      "paramIndex": 5
+    },
+    {
+      "symbol": "osc2_level",
+      "name": "Osc 2 level",
+      "default": 50,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "comment": "How much of oscillator 2 is mixed in.",
+      "paramIndex": 6,
+      "displayPriority": 94
+    },
+    {
+      "symbol": "osc2_sync",
+      "name": "Osc 2 sync",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "scalePoints": [
+        {
+          "label": "Off",
+          "value": 0
+        },
+        {
+          "label": "On",
+          "value": 1
+        }
+      ],
+      "comment": "Restarts oscillator 2 each cycle of oscillator 1: the tearing lead sound when 2 is higher.",
+      "paramIndex": 7,
+      "displayPriority": 93
+    },
+    {
+      "symbol": "sub_level",
+      "name": "Sub level",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "comment": "A square wave an octave below oscillator 1.",
+      "paramIndex": 8,
+      "displayPriority": 92
+    },
+    {
+      "symbol": "noise_level",
+      "name": "Noise level",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "comment": "White noise.",
+      "paramIndex": 9,
+      "displayPriority": 91
+    },
+    {
+      "symbol": "filter_model",
+      "name": "Filter model",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 3,
+      "scalePoints": [
+        {
+          "label": "Ladder",
+          "value": 0
+        },
+        {
+          "label": "SVF low-pass",
+          "value": 1
+        },
+        {
+          "label": "SVF band-pass",
+          "value": 2
+        },
+        {
+          "label": "SVF high-pass",
+          "value": 3
+        }
+      ],
+      "displayPriority": 94,
+      "paramIndex": 10
+    },
+    {
+      "symbol": "cutoff",
+      "name": "Cutoff",
+      "default": 2000,
+      "minimum": 20,
+      "maximum": 20000,
+      "unit": "hz",
+      "logarithmic": true,
+      "displayPriority": 93,
+      "paramIndex": 11
+    },
+    {
+      "symbol": "resonance",
+      "name": "Resonance",
+      "default": 20,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "comment": "A peak at the cutoff. The ladder rings by itself near the top.",
+      "paramIndex": 12,
+      "displayPriority": 88
+    },
+    {
+      "symbol": "drive",
+      "name": "Drive",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "Into the filter's saturation.",
+      "paramIndex": 13,
+      "displayPriority": 87
+    },
+    {
+      "symbol": "key_track",
+      "name": "Key tracking",
+      "default": 50,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "comment": "How much the cutoff follows the note: 100% moves it an octave for an octave.",
+      "paramIndex": 14,
+      "displayPriority": 86
+    },
+    {
+      "symbol": "filter_env",
+      "name": "Filter envelope",
+      "default": 2,
+      "minimum": -4,
+      "maximum": 4,
+      "unit": "oct",
+      "displayPriority": 92,
+      "comment": "How far the filter envelope moves the cutoff, in octaves.",
+      "paramIndex": 15
+    },
+    {
+      "symbol": "amp_attack",
+      "name": "Amp attack",
+      "default": 5,
+      "minimum": 1,
+      "maximum": 5000,
+      "unit": "ms",
+      "logarithmic": true,
+      "paramIndex": 16,
+      "displayPriority": 84
+    },
+    {
+      "symbol": "amp_decay",
+      "name": "Amp decay",
+      "default": 400,
+      "minimum": 1,
+      "maximum": 10000,
+      "unit": "ms",
+      "logarithmic": true,
+      "comment": "The time to fall by 60 dB.",
+      "paramIndex": 17,
+      "displayPriority": 83
+    },
+    {
+      "symbol": "amp_sustain",
+      "name": "Amp sustain",
+      "default": 70,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "paramIndex": 18,
+      "displayPriority": 82
+    },
+    {
+      "symbol": "amp_release",
+      "name": "Amp release",
+      "default": 300,
+      "minimum": 1,
+      "maximum": 10000,
+      "unit": "ms",
+      "logarithmic": true,
+      "comment": "The time to fall by 60 dB.",
+      "paramIndex": 19,
+      "displayPriority": 81
+    },
+    {
+      "symbol": "flt_attack",
+      "name": "Filter attack",
+      "default": 5,
+      "minimum": 1,
+      "maximum": 5000,
+      "unit": "ms",
+      "logarithmic": true,
+      "paramIndex": 20,
+      "displayPriority": 80
+    },
+    {
+      "symbol": "flt_decay",
+      "name": "Filter decay",
+      "default": 300,
+      "minimum": 1,
+      "maximum": 10000,
+      "unit": "ms",
+      "logarithmic": true,
+      "paramIndex": 21,
+      "displayPriority": 79
+    },
+    {
+      "symbol": "flt_sustain",
+      "name": "Filter sustain",
+      "default": 30,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "paramIndex": 22,
+      "displayPriority": 78
+    },
+    {
+      "symbol": "flt_release",
+      "name": "Filter release",
+      "default": 300,
+      "minimum": 1,
+      "maximum": 10000,
+      "unit": "ms",
+      "logarithmic": true,
+      "paramIndex": 23,
+      "displayPriority": 77
+    },
+    {
+      "symbol": "lfo1_shape",
+      "name": "LFO 1 shape",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 5,
+      "scalePoints": [
+        {
+          "label": "Sine",
+          "value": 0
+        },
+        {
+          "label": "Triangle",
+          "value": 1
+        },
+        {
+          "label": "Square",
+          "value": 2
+        },
+        {
+          "label": "Ramp up",
+          "value": 3
+        },
+        {
+          "label": "Ramp down",
+          "value": 4
+        },
+        {
+          "label": "Random",
+          "value": 5
+        }
+      ],
+      "paramIndex": 24,
+      "displayPriority": 76
+    },
+    {
+      "symbol": "lfo1_rate",
+      "name": "LFO 1 rate",
+      "default": 5,
+      "minimum": 0.05,
+      "maximum": 20,
+      "unit": "hz",
+      "logarithmic": true,
+      "comment": "Used when Sync is Free.",
+      "paramIndex": 25,
+      "displayPriority": 75
+    },
+    {
+      "symbol": "lfo1_sync",
+      "name": "LFO 1 sync",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 5,
+      "scalePoints": [
+        {
+          "label": "Free",
+          "value": 0
+        },
+        {
+          "label": "1 bar",
+          "value": 1
+        },
+        {
+          "label": "1/2",
+          "value": 2
+        },
+        {
+          "label": "1/4",
+          "value": 3
+        },
+        {
+          "label": "1/8",
+          "value": 4
+        },
+        {
+          "label": "1/16",
+          "value": 5
+        }
+      ],
+      "comment": "Lock the LFO to the host tempo, one cycle in the length chosen, when the transport is playing.",
+      "paramIndex": 26,
+      "displayPriority": 74
+    },
+    {
+      "symbol": "lfo2_shape",
+      "name": "LFO 2 shape",
+      "default": 1,
+      "minimum": 0,
+      "maximum": 5,
+      "scalePoints": [
+        {
+          "label": "Sine",
+          "value": 0
+        },
+        {
+          "label": "Triangle",
+          "value": 1
+        },
+        {
+          "label": "Square",
+          "value": 2
+        },
+        {
+          "label": "Ramp up",
+          "value": 3
+        },
+        {
+          "label": "Ramp down",
+          "value": 4
+        },
+        {
+          "label": "Random",
+          "value": 5
+        }
+      ],
+      "paramIndex": 27,
+      "displayPriority": 73
+    },
+    {
+      "symbol": "lfo2_rate",
+      "name": "LFO 2 rate",
+      "default": 0.5,
+      "minimum": 0.05,
+      "maximum": 20,
+      "unit": "hz",
+      "logarithmic": true,
+      "comment": "Used when Sync is Free.",
+      "paramIndex": 28,
+      "displayPriority": 72
+    },
+    {
+      "symbol": "lfo2_sync",
+      "name": "LFO 2 sync",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 5,
+      "scalePoints": [
+        {
+          "label": "Free",
+          "value": 0
+        },
+        {
+          "label": "1 bar",
+          "value": 1
+        },
+        {
+          "label": "1/2",
+          "value": 2
+        },
+        {
+          "label": "1/4",
+          "value": 3
+        },
+        {
+          "label": "1/8",
+          "value": 4
+        },
+        {
+          "label": "1/16",
+          "value": 5
+        }
+      ],
+      "comment": "Lock the LFO to the host tempo, one cycle in the length chosen, when the transport is playing.",
+      "paramIndex": 29,
+      "displayPriority": 71
+    },
+    {
+      "symbol": "mod1_source",
+      "name": "Mod 1 source",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 7,
+      "scalePoints": [
+        {
+          "label": "None",
+          "value": 0
+        },
+        {
+          "label": "LFO 1",
+          "value": 1
+        },
+        {
+          "label": "LFO 2",
+          "value": 2
+        },
+        {
+          "label": "Filter envelope",
+          "value": 3
+        },
+        {
+          "label": "Velocity",
+          "value": 4
+        },
+        {
+          "label": "Mod wheel",
+          "value": 5
+        },
+        {
+          "label": "Pressure",
+          "value": 6
+        },
+        {
+          "label": "Slide",
+          "value": 7
+        }
+      ],
+      "paramIndex": 30,
+      "displayPriority": 70
+    },
+    {
+      "symbol": "mod1_dest",
+      "name": "Mod 1 destination",
+      "default": 3,
+      "minimum": 0,
+      "maximum": 6,
+      "scalePoints": [
+        {
+          "label": "Pitch",
+          "value": 0
+        },
+        {
+          "label": "Osc 2 pitch",
+          "value": 1
+        },
+        {
+          "label": "Pulse width",
+          "value": 2
+        },
+        {
+          "label": "Cutoff",
+          "value": 3
+        },
+        {
+          "label": "Resonance",
+          "value": 4
+        },
+        {
+          "label": "Level",
+          "value": 5
+        },
+        {
+          "label": "Pan",
+          "value": 6
+        }
+      ],
+      "paramIndex": 31,
+      "displayPriority": 69
+    },
+    {
+      "symbol": "mod1_amount",
+      "name": "Mod 1 amount",
+      "default": 0,
+      "minimum": -100,
+      "maximum": 100,
+      "unit": "pc",
+      "comment": "At 100%: 12 semitones of pitch, 4 octaves of cutoff, the whole range of the rest.",
+      "paramIndex": 32,
+      "displayPriority": 68
+    },
+    {
+      "symbol": "mod2_source",
+      "name": "Mod 2 source",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 7,
+      "scalePoints": [
+        {
+          "label": "None",
+          "value": 0
+        },
+        {
+          "label": "LFO 1",
+          "value": 1
+        },
+        {
+          "label": "LFO 2",
+          "value": 2
+        },
+        {
+          "label": "Filter envelope",
+          "value": 3
+        },
+        {
+          "label": "Velocity",
+          "value": 4
+        },
+        {
+          "label": "Mod wheel",
+          "value": 5
+        },
+        {
+          "label": "Pressure",
+          "value": 6
+        },
+        {
+          "label": "Slide",
+          "value": 7
+        }
+      ],
+      "paramIndex": 33,
+      "displayPriority": 67
+    },
+    {
+      "symbol": "mod2_dest",
+      "name": "Mod 2 destination",
+      "default": 3,
+      "minimum": 0,
+      "maximum": 6,
+      "scalePoints": [
+        {
+          "label": "Pitch",
+          "value": 0
+        },
+        {
+          "label": "Osc 2 pitch",
+          "value": 1
+        },
+        {
+          "label": "Pulse width",
+          "value": 2
+        },
+        {
+          "label": "Cutoff",
+          "value": 3
+        },
+        {
+          "label": "Resonance",
+          "value": 4
+        },
+        {
+          "label": "Level",
+          "value": 5
+        },
+        {
+          "label": "Pan",
+          "value": 6
+        }
+      ],
+      "paramIndex": 34,
+      "displayPriority": 66
+    },
+    {
+      "symbol": "mod2_amount",
+      "name": "Mod 2 amount",
+      "default": 0,
+      "minimum": -100,
+      "maximum": 100,
+      "unit": "pc",
+      "comment": "At 100%: 12 semitones of pitch, 4 octaves of cutoff, the whole range of the rest.",
+      "paramIndex": 35,
+      "displayPriority": 65
+    },
+    {
+      "symbol": "mod3_source",
+      "name": "Mod 3 source",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 7,
+      "scalePoints": [
+        {
+          "label": "None",
+          "value": 0
+        },
+        {
+          "label": "LFO 1",
+          "value": 1
+        },
+        {
+          "label": "LFO 2",
+          "value": 2
+        },
+        {
+          "label": "Filter envelope",
+          "value": 3
+        },
+        {
+          "label": "Velocity",
+          "value": 4
+        },
+        {
+          "label": "Mod wheel",
+          "value": 5
+        },
+        {
+          "label": "Pressure",
+          "value": 6
+        },
+        {
+          "label": "Slide",
+          "value": 7
+        }
+      ],
+      "paramIndex": 36,
+      "displayPriority": 64
+    },
+    {
+      "symbol": "mod3_dest",
+      "name": "Mod 3 destination",
+      "default": 3,
+      "minimum": 0,
+      "maximum": 6,
+      "scalePoints": [
+        {
+          "label": "Pitch",
+          "value": 0
+        },
+        {
+          "label": "Osc 2 pitch",
+          "value": 1
+        },
+        {
+          "label": "Pulse width",
+          "value": 2
+        },
+        {
+          "label": "Cutoff",
+          "value": 3
+        },
+        {
+          "label": "Resonance",
+          "value": 4
+        },
+        {
+          "label": "Level",
+          "value": 5
+        },
+        {
+          "label": "Pan",
+          "value": 6
+        }
+      ],
+      "paramIndex": 37,
+      "displayPriority": 63
+    },
+    {
+      "symbol": "mod3_amount",
+      "name": "Mod 3 amount",
+      "default": 0,
+      "minimum": -100,
+      "maximum": 100,
+      "unit": "pc",
+      "comment": "At 100%: 12 semitones of pitch, 4 octaves of cutoff, the whole range of the rest.",
+      "paramIndex": 38,
+      "displayPriority": 62
+    },
+    {
+      "symbol": "mod4_source",
+      "name": "Mod 4 source",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 7,
+      "scalePoints": [
+        {
+          "label": "None",
+          "value": 0
+        },
+        {
+          "label": "LFO 1",
+          "value": 1
+        },
+        {
+          "label": "LFO 2",
+          "value": 2
+        },
+        {
+          "label": "Filter envelope",
+          "value": 3
+        },
+        {
+          "label": "Velocity",
+          "value": 4
+        },
+        {
+          "label": "Mod wheel",
+          "value": 5
+        },
+        {
+          "label": "Pressure",
+          "value": 6
+        },
+        {
+          "label": "Slide",
+          "value": 7
+        }
+      ],
+      "paramIndex": 39,
+      "displayPriority": 61
+    },
+    {
+      "symbol": "mod4_dest",
+      "name": "Mod 4 destination",
+      "default": 3,
+      "minimum": 0,
+      "maximum": 6,
+      "scalePoints": [
+        {
+          "label": "Pitch",
+          "value": 0
+        },
+        {
+          "label": "Osc 2 pitch",
+          "value": 1
+        },
+        {
+          "label": "Pulse width",
+          "value": 2
+        },
+        {
+          "label": "Cutoff",
+          "value": 3
+        },
+        {
+          "label": "Resonance",
+          "value": 4
+        },
+        {
+          "label": "Level",
+          "value": 5
+        },
+        {
+          "label": "Pan",
+          "value": 6
+        }
+      ],
+      "paramIndex": 40,
+      "displayPriority": 60
+    },
+    {
+      "symbol": "mod4_amount",
+      "name": "Mod 4 amount",
+      "default": 0,
+      "minimum": -100,
+      "maximum": 100,
+      "unit": "pc",
+      "comment": "At 100%: 12 semitones of pitch, 4 octaves of cutoff, the whole range of the rest.",
+      "paramIndex": 41,
+      "displayPriority": 59
+    },
+    {
+      "symbol": "voices",
+      "name": "Voices",
+      "default": 8,
+      "minimum": 1,
+      "maximum": 16,
+      "displayPriority": 91,
+      "comment": "The most notes at once. The next note takes the oldest.",
+      "paramIndex": 42
+    },
+    {
+      "symbol": "unison",
+      "name": "Unison",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 4,
+      "comment": "Detuned copies of each note, spread across the stereo field.",
+      "paramIndex": 43,
+      "displayPriority": 57
+    },
+    {
+      "symbol": "unison_detune",
+      "name": "Unison detune",
+      "default": 15,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "cent",
+      "paramIndex": 44,
+      "displayPriority": 56
+    },
+    {
+      "symbol": "glide",
+      "name": "Glide",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 2000,
+      "unit": "ms",
+      "comment": "About the time a note takes to slide from the last note.",
+      "paramIndex": 45,
+      "displayPriority": 55
+    },
+    {
+      "symbol": "bend_range",
+      "name": "Bend range",
+      "default": 2,
+      "minimum": 1,
+      "maximum": 48,
+      "unit": "semitone12TET",
+      "paramIndex": 46,
+      "displayPriority": 54
+    },
+    {
+      "symbol": "mpe",
+      "name": "MPE",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "scalePoints": [
+        {
+          "label": "Off",
+          "value": 0
+        },
+        {
+          "label": "On",
+          "value": 1
+        }
+      ],
+      "comment": "On: each note takes its own pitch bend (±48 semitones), pressure and slide from its channel, and channel 1 bends all.",
+      "paramIndex": 47,
+      "displayPriority": 53
+    },
+    {
+      "symbol": "output",
+      "name": "Output",
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "Gain after everything else.",
+      "displayPriority": 30,
+      "paramIndex": 48
+    }
+  ]
+}
