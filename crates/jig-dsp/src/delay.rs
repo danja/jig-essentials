@@ -31,6 +31,11 @@ impl<const N: usize> CrossfadeDelay<N> {
         N - 1
     }
 
+    /// Delay in use, updated once the new tap has finished fading in.
+    pub fn current_delay(&self) -> usize {
+        self.current
+    }
+
     pub fn set_fade(&mut self, samples: usize) {
         self.fade_len = samples.max(1);
     }

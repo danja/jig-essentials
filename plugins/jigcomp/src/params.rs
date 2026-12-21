@@ -48,7 +48,10 @@ pub mod param {
     pub const B4_LOWER_MODE: u32 = 41;
     pub const B4_LOWER_THRESHOLD: u32 = 42;
     pub const B4_LOWER_RATIO: u32 = 43;
-    pub const COUNT: usize = 44;
+    pub const LOOKAHEAD: u32 = 44;
+    pub const KEY_HPF: u32 = 45;
+    pub const KEY_LPF: u32 = 46;
+    pub const COUNT: usize = 47;
 }
 
 /// Default, minimum and maximum of each port.
@@ -97,6 +100,9 @@ pub const PORTS: [[f32; 3]; param::COUNT] = [
     [0.0, 0.0, 2.0],
     [-50.0, -80.0, 0.0],
     [2.0, 1.0, 8.0],
+    [0.0, 0.0, 10.0],
+    [0.0, 0.0, 4.0],
+    [0.0, 0.0, 4.0],
 ];
 
 pub mod reading {

@@ -85,7 +85,7 @@ These are deliberate scope gaps, not hidden code defects. Work them one plugin a
 - [ ] JigMeter and JigStereo: goniometer, which needs sample data streamed to the editor.
 - [ ] JigLimit: auto-release and gain-reduction history.
 - [ ] JigEQ: dynamic bands in linear phase; accurate linear-phase low cut below ~40 Hz.
-- [ ] JigComp: lookahead and sidechain filter.
+- [x] JigComp: lookahead and sidechain filter.
 - [ ] JigGlue: gain-reduction history.
 - [ ] JigDelay: looper and tap tempo.
 - [ ] JigVerb: shimmer and other effects; decay plot.

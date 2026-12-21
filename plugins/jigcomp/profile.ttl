@@ -45,27 +45,27 @@
     jig:processor <#processor> ;
     jig:ui <#ui> ;
 
-    lv2:port <#bands> , <#crossover_low> , <#crossover_mid> , <#crossover_high> , <#link> , <#stereo_mode> , <#mix> , <#output> , <#b1_threshold> , <#b1_ratio> , <#b1_knee> , <#b1_attack> , <#b1_release> , <#b1_makeup> , <#b1_lower_mode> , <#b1_lower_threshold> , <#b1_lower_ratio> , <#b2_threshold> , <#b2_ratio> , <#b2_knee> , <#b2_attack> , <#b2_release> , <#b2_makeup> , <#b2_lower_mode> , <#b2_lower_threshold> , <#b2_lower_ratio> , <#b3_threshold> , <#b3_ratio> , <#b3_knee> , <#b3_attack> , <#b3_release> , <#b3_makeup> , <#b3_lower_mode> , <#b3_lower_threshold> , <#b3_lower_ratio> , <#b4_threshold> , <#b4_ratio> , <#b4_knee> , <#b4_attack> , <#b4_release> , <#b4_makeup> , <#b4_lower_mode> , <#b4_lower_threshold> , <#b4_lower_ratio> .
+    lv2:port <#bands> , <#crossover_low> , <#crossover_mid> , <#crossover_high> , <#link> , <#stereo_mode> , <#mix> , <#output> , <#b1_threshold> , <#b1_ratio> , <#b1_knee> , <#b1_attack> , <#b1_release> , <#b1_makeup> , <#b1_lower_mode> , <#b1_lower_threshold> , <#b1_lower_ratio> , <#b2_threshold> , <#b2_ratio> , <#b2_knee> , <#b2_attack> , <#b2_release> , <#b2_makeup> , <#b2_lower_mode> , <#b2_lower_threshold> , <#b2_lower_ratio> , <#b3_threshold> , <#b3_ratio> , <#b3_knee> , <#b3_attack> , <#b3_release> , <#b3_makeup> , <#b3_lower_mode> , <#b3_lower_threshold> , <#b3_lower_ratio> , <#b4_threshold> , <#b4_ratio> , <#b4_knee> , <#b4_attack> , <#b4_release> , <#b4_makeup> , <#b4_lower_mode> , <#b4_lower_threshold> , <#b4_lower_ratio> , <#lookahead> , <#key_hpf> , <#key_lpf> .
 
 <#module>
     a jig:Module ;
     jig:location <jigcomp.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-9zjJOtEmTsZMheplO9KrkyrEhdwnzr2G2qkxfnOwx65pqlBZyPDqVqJX2EsyVhie" .
+    jig:integrity "sha384-iswzazp/Swn0+6kOzAzTyx4tGCnFV82u43QbygQfTrSd7KpTwDP/41ilajD2HsVr" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigcomp-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigcomp" ;
-    jig:integrity "sha384-6caZki7X7nH7EUQhOKzp69A7VZGf3OHFTTWI9/lj06wa82GtJTUXGSF3kqAve6rv" .
+    jig:integrity "sha384-Kb3PdQ8EXUaTUt2dHu8sSPiNdkrDTnFBsL50pnSKpyj0zEr0/AElsOTJS8dupsRx" .
 
 <#ui>
     a jig:UserInterface ;
     jig:location <ui/index.html> ;
     jig:mediaType "text/html" ;
-    jig:integrity "sha384-+z8MMu6ITqLDdU+WfZHFjSYrGTlmQ58eNzL6BgzxgDVxVTJiJ/vdDFRUgPjSmxAL" .
+    jig:integrity "sha384-kQMSTMopSOEOEzHLLkglF/cLI0ehdgDE4ydTqmnaQsKwoEyAqhYJECV933Puolll" .
 
 <#bands>
     a lv2:InputPort , lv2:ControlPort ;
@@ -569,3 +569,62 @@
     rdfs:comment "Strength of the lower stage. Lifts are capped at 24 dB and cuts at 80 dB." ;
     pprops:displayPriority 7 ;
     lv2:portProperty pprops:logarithmic .
+
+<#lookahead>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "lookahead" ; lv2:name "Lookahead" ;
+    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 10 ;
+    jig:paramIndex 44 ;
+    rdfs:comment "Delay the audio so the detector can start reducing gain before a transient arrives." ;
+    pprops:displayPriority 56 ;
+    units:unit units:ms .
+
+<#key_hpf>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "key_hpf" ; lv2:name "Key high-pass" ;
+    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 4 ;
+    jig:paramIndex 45 ;
+    rdfs:comment "Reduce the influence of bass on the detector." ;
+    pprops:displayPriority 55 ;
+    lv2:portProperty lv2:enumeration ;
+    lv2:scalePoint
+        <#key_hpf-0> ,
+        <#key_hpf-1> ,
+        <#key_hpf-2> ,
+        <#key_hpf-3> ,
+        <#key_hpf-4> .
+
+<#key_hpf-0> rdfs:label "Off" ; rdf:value 0 .
+
+<#key_hpf-1> rdfs:label "60 Hz" ; rdf:value 1 .
+
+<#key_hpf-2> rdfs:label "120 Hz" ; rdf:value 2 .
+
+<#key_hpf-3> rdfs:label "240 Hz" ; rdf:value 3 .
+
+<#key_hpf-4> rdfs:label "480 Hz" ; rdf:value 4 .
+
+<#key_lpf>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "key_lpf" ; lv2:name "Key low-pass" ;
+    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 4 ;
+    jig:paramIndex 46 ;
+    rdfs:comment "Reduce the influence of treble on the detector." ;
+    pprops:displayPriority 54 ;
+    lv2:portProperty lv2:enumeration ;
+    lv2:scalePoint
+        <#key_lpf-0> ,
+        <#key_lpf-1> ,
+        <#key_lpf-2> ,
+        <#key_lpf-3> ,
+        <#key_lpf-4> .
+
+<#key_lpf-0> rdfs:label "Off" ; rdf:value 0 .
+
+<#key_lpf-1> rdfs:label "8 kHz" ; rdf:value 1 .
+
+<#key_lpf-2> rdfs:label "4 kHz" ; rdf:value 2 .
+
+<#key_lpf-3> rdfs:label "2 kHz" ; rdf:value 3 .
+
+<#key_lpf-4> rdfs:label "1 kHz" ; rdf:value 4 .

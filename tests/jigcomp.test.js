@@ -118,3 +118,23 @@ test('the real processor keys from the sidechain only when one is connected', { 
   assert.equal(last[14], 1, 'reports the sidechain as the key')
   assert.ok(last[0] < -15, `band 1 reduction reported: ${last[0]}`)
 })
+
+test('lookahead reports the new latency when the delay crossfade ends', { skip }, async () => {
+  const { processor, posted } = await start()
+  assert.equal(posted.find(m => m.type === 'ready')?.latencyFrames, 0)
+  render(processor, parametersWith(), 1, () => 0, null)
+  const lookahead = parametersWith({ lookahead: 10, b1_ratio: 1 })
+  render(processor, lookahead, 1, () => 0, null)
+  assert.equal(posted.filter(m => m.type === 'latency').length, 0)
+  render(processor, lookahead, 1, () => 0, null)
+  // The stub's currentFrame is zero on every call. The fade has 240 samples.
+  assert.deepEqual(posted.filter(m => m.type === 'latency'),
+    [{ type: 'latency', latencyFrames: 480, fromFrame: 112 }])
+  const impulse = n => Number(n === 0)
+  const delayed = render(processor, lookahead, 5, impulse, null)
+  assert.equal(delayed.findIndex(value => value !== 0), 480)
+  assert.equal(delayed[480], 1)
+
+  render(processor, parametersWith(), 2, () => 0, null)
+  assert.equal(posted.filter(m => m.type === 'latency').at(-1)?.latencyFrames, 0)
+})

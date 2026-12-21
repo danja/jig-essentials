@@ -644,6 +644,81 @@
       "group": "Band 4",
       "displayPriority": 7,
       "paramIndex": 43
+    },
+    {
+      "symbol": "lookahead",
+      "name": "Lookahead",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 10,
+      "unit": "ms",
+      "comment": "Delay the audio so the detector can start reducing gain before a transient arrives.",
+      "paramIndex": 44,
+      "displayPriority": 56
+    },
+    {
+      "symbol": "key_hpf",
+      "name": "Key high-pass",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 4,
+      "comment": "Reduce the influence of bass on the detector.",
+      "scalePoints": [
+        {
+          "label": "Off",
+          "value": 0
+        },
+        {
+          "label": "60 Hz",
+          "value": 1
+        },
+        {
+          "label": "120 Hz",
+          "value": 2
+        },
+        {
+          "label": "240 Hz",
+          "value": 3
+        },
+        {
+          "label": "480 Hz",
+          "value": 4
+        }
+      ],
+      "paramIndex": 45,
+      "displayPriority": 55
+    },
+    {
+      "symbol": "key_lpf",
+      "name": "Key low-pass",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 4,
+      "comment": "Reduce the influence of treble on the detector.",
+      "scalePoints": [
+        {
+          "label": "Off",
+          "value": 0
+        },
+        {
+          "label": "8 kHz",
+          "value": 1
+        },
+        {
+          "label": "4 kHz",
+          "value": 2
+        },
+        {
+          "label": "2 kHz",
+          "value": 3
+        },
+        {
+          "label": "1 kHz",
+          "value": 4
+        }
+      ],
+      "paramIndex": 46,
+      "displayPriority": 54
     }
   ]
 }

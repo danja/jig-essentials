@@ -10,7 +10,8 @@
 // the two channels by the link amount, turned into a gain by the band's
 // static curve (GainComputer) and smoothed (GainSmoother). The dry signal for
 // Mix is the same bands summed without gain, so a parallel blend is in phase
-// with the compressed one.
+// with the compressed one. Lookahead delays the main signal before splitting it.
+// The key filter runs on undelayed input, before the detector crossover.
 //
 // Ports and readings come from plugin.js through src/params.rs;
 // export_plugin! makes the jig:Abi1 exports.
@@ -19,10 +20,16 @@
 
 mod params;
 
-use jig_dsp::{db_to_gain, level_db, Crossover, GainComputer, GainSmoother, Io, Key, Link, Lower, Mix, Output, Peak, Plugin, Smoother, StereoFrame, BLOCK, SMOOTH_MS};
+use jig_dsp::{
+    db_to_gain, level_db, CrossfadeDelay, Crossover, GainComputer, GainSmoother, Io, Key,
+    KeyFilter, Link, Lower, Mix, Output, Peak, Plugin, Smoother, StereoFrame, BLOCK, SMOOTH_MS,
+};
 use params::{param, reading, PORTS};
 
 const BANDS: usize = 4;
+const DELAY: usize = 4096; // 10 ms through 384 kHz.
+const KEY_HPF: [f64; 5] = [0.0, 60.0, 120.0, 240.0, 480.0];
+const KEY_LPF: [f64; 5] = [20000.0, 8000.0, 4000.0, 2000.0, 1000.0];
 /// Crossover frequencies glide over about this long, a block at a time.
 const CROSSOVER_GLIDE_MS: f32 = 30.0;
 /// Each crossover is kept at least this factor above the one below.
@@ -71,6 +78,9 @@ struct Comp {
     link: Link,
     frame: StereoFrame,
     key: Key,
+    key_filter: KeyFilter,
+    delay: [CrossfadeDelay<DELAY>; 2],
+    started: bool,
     least_gain: [f32; BANDS],
     most_gain: [f32; BANDS],
     level: [f32; BANDS],
@@ -104,7 +114,23 @@ impl Comp {
                     for s in self.split.iter_mut() {
                         s.reset();
                     }
+                    self.key_filter.reset();
                 }
+            }
+            param::LOOKAHEAD => {
+                let frames = libm::roundf(value * 0.001 * self.rate) as usize;
+                for delay in &mut self.delay {
+                    if self.started {
+                        delay.set_delay(frames);
+                    } else if delay.current_delay() != frames.min(delay.capacity()) {
+                        delay.reset(frames);
+                    }
+                }
+            }
+            param::KEY_HPF | param::KEY_LPF => {
+                let high = KEY_HPF[libm::roundf(self.value(param::KEY_HPF)) as usize];
+                let low = KEY_LPF[libm::roundf(self.value(param::KEY_LPF)) as usize];
+                self.key_filter.set(self.rate as f64, high, low, KEY_LPF[0]);
             }
             param::MIX => self.mix.set(value),
             param::OUTPUT => self.output.set(value),
@@ -166,6 +192,10 @@ impl Comp {
 unsafe impl Plugin for Comp {
     fn init(&mut self, rate: f32) {
         self.rate = rate;
+        self.key_filter.init();
+        for delay in &mut self.delay {
+            delay.set_fade((0.005 * rate) as usize);
+        }
         self.split = [Crossover::new(), Crossover::new(), Crossover::new(), Crossover::new()];
         self.computer = [GainComputer::unity(); BANDS];
         self.level = [-120.0; BANDS];
@@ -203,26 +233,39 @@ unsafe impl Plugin for Comp {
     /// main input does.
     fn set_key_connected(&mut self, active: bool) {
         if self.key.set_connected(active) {
+            self.key_filter.reset();
             self.split[2].reset();
             self.split[3].reset();
         }
     }
 
+    fn latency(&self) -> u32 {
+        self.delay[0].current_delay() as u32
+    }
+
     fn process(&mut self, io: &mut Io, frames: usize) {
         self.update_crossovers();
         let bands = self.bands;
+        self.started |= frames > 0;
+        let mut latency = self.latency();
         for n in 0..frames {
-            self.input_peak.track(io.input[0][n]);
-            self.input_peak.track(io.input[1][n]);
-            let main = self.frame.encode([io.input[0][n] as f64, io.input[1][n] as f64]);
+            let input = [io.input[0][n], io.input[1][n]].map(|x| if x.is_finite() { x } else { 0.0 });
+            self.input_peak.track(input[0]);
+            self.input_peak.track(input[1]);
+            let main = self.frame.encode(input.map(f64::from));
             let key = self.key.select(io, n, &self.frame, main);
+            let key = self.key_filter.process(key.map(|x| if x.is_finite() { x } else { 0.0 }));
+            let band_key = [self.split[2].process(key[0]), self.split[3].process(key[1])];
 
-            let band_main = [self.split[0].process(main[0]), self.split[1].process(main[1])];
-            let band_key = if self.key.is_connected() {
-                [self.split[2].process(key[0]), self.split[3].process(key[1])]
-            } else {
-                band_main
-            };
+            let delayed = self.frame.encode([
+                self.delay[0].process(input[0]) as f64,
+                self.delay[1].process(input[1]) as f64,
+            ]);
+            if self.latency() != latency {
+                latency = self.latency();
+                io.latency_offset = (n + 1) as u32;
+            }
+            let band_main = [self.split[0].process(delayed[0]), self.split[1].process(delayed[1])];
 
             let mix = self.mix.next();
             let mut wet = [0.0f64; 2];

@@ -54,7 +54,10 @@ const PARAMS = [
   { name: 'b4_makeup', defaultValue: 0, minValue: -12, maxValue: 24 },
   { name: 'b4_lower_mode', defaultValue: 0, minValue: 0, maxValue: 2 },
   { name: 'b4_lower_threshold', defaultValue: -50, minValue: -80, maxValue: 0 },
-  { name: 'b4_lower_ratio', defaultValue: 2, minValue: 1, maxValue: 8 }
+  { name: 'b4_lower_ratio', defaultValue: 2, minValue: 1, maxValue: 8 },
+  { name: 'lookahead', defaultValue: 0, minValue: 0, maxValue: 10 },
+  { name: 'key_hpf', defaultValue: 0, minValue: 0, maxValue: 4 },
+  { name: 'key_lpf', defaultValue: 0, minValue: 0, maxValue: 4 }
 ]
 const NAMES = PARAMS.map(p => p.name)
 const OPTIONS = {"audioIn":true,"sidechain":true,"midi":false,"midiOut":false,"transport":false,"readings":15,"asset":null,"state":false,"tailFrames":0}

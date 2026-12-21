@@ -27,6 +27,9 @@ same run of ports, grouped Band 1 to Band 4.
 |---|---|---|---|---|
 | Bands | `bands` | 1, 2, 3, 4 | 1 | How many bands the crossovers make |
 | Crossover low / mid / high | `crossover_low` etc. | 20–2000, 200–8000, 1000–18000 Hz | 200 / 1000 / 5000 | Where the bands divide. Kept in order with a gap |
+| Lookahead | `lookahead` | 0–10 ms | 0 ms | Gives gain reduction time to start before a transient reaches the output |
+| Key high-pass | `key_hpf` | Off, 60, 120, 240, 480 Hz | Off | Reduces the influence of bass on compression |
+| Key low-pass | `key_lpf` | Off, 8, 4, 2, 1 kHz | Off | Reduces the influence of treble on compression |
 | Link | `link` | 0–100% | 100 | How far the channels share one gain |
 | Stereo mode | `stereo_mode` | L/R or M/S | L/R | Compress sides or centre separately in M/S |
 | Mix | `mix` | 0–100% | 100 | Blend with the uncompressed signal, in phase |
@@ -44,25 +47,27 @@ same run of ports, grouped Band 1 to Band 4.
 | Lower ratio | `b<n>_lower_ratio` | 1 to 8 | 2 | Strength of the lower stage. Lifts cap at 24 dB, cuts at 80 dB |
 
 An external key on inputs 3 and 4 replaces the main input as the detector. With no key
-connected, the band listens to itself.
+connected, each band listens to its own frequency range. Both key filters are 12 dB/oct
+Butterworth sections and affect the selected detector source only.
 
 ## Inputs, outputs and latency
 
 - Stereo in, stereo out, with an optional stereo key.
-- Zero latency at every setting: crossovers and gain smoothing add no lookahead.
-- At unity (ratio 1, both lower stages Off, makeup 0, mix full) the output is the input, bit for
-  bit, at every band count.
+- Lookahead defaults to zero latency. At 48 kHz, 10 ms adds 480 frames. The delay taps
+  crossfade over 5 ms during playback and report the new latency when the fade ends.
+- At unity with one band and zero lookahead, the output matches the input bit for bit.
+  At multiple bands the compensated crossover preserves magnitude and changes phase.
 
 ## How it works
 
 ```
-in L/R ─┬─ [LR4 crossover split, allpass-compensated] → per-band level → curve → smooth → gain
-        └─ the same bands summed without gain ─────────────────────────→ Mix dry
-key L/R ─ split the same way (sidechain if connected, else the main input)
+main → lookahead delay → crossover → per-band gain → wet sum → Mix
+                               └───────────────────→ dry sum → Mix
+key  → key filters ────→ crossover → level → curve → smooth → per-band gain
 ```
 
-The Link step pulls the two channels' gains together; in Mid/Side it links the two centres and
-the two sides. The static curve is soft-kneed and its lower stage is capped, matching
+The Link step pulls the two channels' gains together. In Mid/Side it links the Mid and Side
+components. The static curve is soft-kneed and its lower stage is capped, matching
 `jig_dsp::GainComputer`. Crossover frequencies glide over about 30 ms, held at least 25% apart.
 Mix uses the band sum taken before gain, so a parallel blend is in phase with the compressed
 sound.
@@ -78,10 +83,6 @@ panel (contract section 9.2).
 `ui/curves.js` holds the static curve; a Node test checks its caps against `dynamics.rs` and the
 plugin test checks the module against its curve.
 
-## Not yet
-
-- Lookahead and a sidechain filter (the crossover itself filters each band's key).
-
 ---
 
 ## Building notes
@@ -93,12 +94,15 @@ plugin test checks the module against its curve.
 | Flat-summing LR4 crossover | `jig_dsp::Crossover` | exists |
 | Static curve, lower stage | `jig_dsp::GainComputer`, `Lower` | exists |
 | Gain smoothing, link, mix, output, stereo | `jig_dsp` stages | exist |
+| Key high-pass and low-pass | `jig_dsp::KeyFilter` | exists |
+| Lookahead tap changes | `jig_dsp::CrossfadeDelay` | exists |
 | Curve drawing | `ui/curves.js` | exists, inlined into the editor |
 
 ### Tests and specifications
 
-`plugins/jigcomp/src/tests.rs` and `tests/jigcomp.test.js`: unity is bit-transparent at every
-band count; bands compress only their own range; a connected key drives the gain; M/S compresses
-the centre alone; the lower stage lifts or lowers quiet signals; a steady tone follows the static
-curve; link spreads the gain; makeup and mix behave; silence and extremes stay finite; the
-editor reads the readings the module writes and draws the caps the module uses.
+`plugins/jigcomp/src/tests.rs` and `tests/jigcomp.test.js` verify bit transparency in single-band
+unity and a response within 0.02 dB in multiband unity at the measured frequencies. They also
+check each band's range, external keying, Mid/Side, the static gain curve and lower stage,
+stereo link, makeup, mix, stability and the editor's use of module readings. The lookahead
+tests measure wet and dry alignment and when the latency message is posted. The key filter
+tests measure bass and treble rejection with both key sources.

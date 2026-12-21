@@ -197,7 +197,7 @@ a port wherever there is a nonlinearity. Section 5.5 is the stage that packages 
 
 | Block | Module | Status | Used by |
 |---|---|---|---|
-| `CrossfadeDelay` (integer, click-free change) | `delay` | exists | Util, latency alignment |
+| `CrossfadeDelay` (integer, click-free change) | `delay` | exists | Util, Comp, latency alignment |
 | `FractionalDelay` (cubic Hermite; allpass interpolation still to write) | `delay` | exists | Delay, Mod, Verb, Stereo (Haas), Pitch, waveguide synths |
 | Variable-rate read head over a buffer | `delay` | to write | TapeStop, Sampler, Pitch |
 | Comb and Schroeder allpass, FDN | `reverb` | to write | Verb |
@@ -281,7 +281,7 @@ The full set, built and to build:
 | **Stereo frame** | `stereo_mode` (Left/Right, Mid/Side); per-band `channel` | EQ, Comp, Stereo, Voc |
 | **Link** | `link` (%) | Comp, Glue, Gate, Limit, Trans |
 | **Key** | none; follows `set_key_connected` | Comp, Glue, Gate, Duck, EQ, Trans, Voc |
-| **Key filter** | `key_hpf`, `key_lpf`, `key_listen` | Glue (HPF, as `KeyHighPass`: built), Gate, Trans, Voc de-esser (low-pass: `KeyFilter`, built; listen is the plugin's) |
+| **Key filter** | `key_hpf`, `key_lpf`, `key_listen` | Glue (HPF, as `KeyHighPass`: built), Gate, Comp, Trans, Voc de-esser (low-pass: `KeyFilter`, built; listen is the plugin's) |
 | **Envelope** | `attack`, `release`, optional `hold` | dynamics plugins |
 | **Oversampling** | `oversampling` (Off, 2x, 4x, 8x) | Limit, Distort, Filter, Delay saturation, Bass |
 | **Saturation** | `drive`, `character`, `oversampling`; auto-gain | Distort, Delay, Voc, Bass |

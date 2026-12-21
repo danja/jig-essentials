@@ -2,6 +2,17 @@
 
 Newest first. What happened, root cause, prevention.
 
+## 2026-12-21: patches used unchecked source context
+
+Two draft patches failed to match the JigComp header. Use the exact source
+line, including comment prefixes and line breaks, as patch context.
+
+## 2026-12-21: latency tests assumed Mix had settled
+
+The JigComp DSP and worklet tests expected a dry signal while Mix was still
+ramping from its default. Let Mix settle before measuring the blend, and set
+the compressor to unity when measuring only the worklet's delay.
+
 ## 2026-12-21: ambiguous accumulator in a new test helper
 
 `null_error` would not compile: `let mut worst = 0.0` had no type before the first

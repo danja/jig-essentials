@@ -60,7 +60,16 @@ export default {
     ...bands.flatMap(b => BAND.map(({ key, priority, ...rest }) => ({
       ...rest, symbol: `b${b}_${key}`, name: `Band ${b} ${rest.name.toLowerCase()}`, group: `Band ${b}`,
       displayPriority: priority - (b - 1) * 5
-    })))
+    }))),
+    { symbol: 'lookahead', name: 'Lookahead', default: 0, minimum: 0, maximum: 10, unit: 'ms',
+      comment: 'Delay the audio so the detector can start reducing gain before a transient arrives.' },
+    ...[
+      ['key_hpf', 'Key high-pass', ['Off', '60 Hz', '120 Hz', '240 Hz', '480 Hz'], 'Reduce the influence of bass on the detector.'],
+      ['key_lpf', 'Key low-pass', ['Off', '8 kHz', '4 kHz', '2 kHz', '1 kHz'], 'Reduce the influence of treble on the detector.']
+    ].map(([symbol, name, labels, comment]) => ({
+      symbol, name, default: 0, minimum: 0, maximum: labels.length - 1, comment,
+      scalePoints: labels.map((label, value) => ({ label, value }))
+    }))
   ],
   readings: [
     ...bands.flatMap(b => [`b${b}_least_gain`, `b${b}_most_gain`, `b${b}_level`]),

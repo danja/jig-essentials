@@ -155,6 +155,62 @@ fn a_connected_key_drives_the_gain() {
 }
 
 #[test]
+fn lookahead_delays_both_mix_paths_and_catches_the_start_of_a_burst() {
+    let start = 16000;
+    for (lookahead, delay) in [(0.0, 0), (5.0, 240), (10.0, 480)] {
+        let render = |mix| {
+            let mut s = fresh();
+            s.set(param::LOOKAHEAD, lookahead);
+            s.set(param::MIX, mix);
+            s.set(param::B1_ATTACK, 1.0);
+            assert_eq!(s.plugin.latency(), delay as u32);
+            let [left, _] = run(&mut s, start + 1400, |n| {
+                let x = if (start..start + 240).contains(&n) { 0.8 } else { 0.0 };
+                [x, x, 0.0, 0.0]
+            });
+            left
+        };
+        let first = start + delay;
+        let dry = render(0.0);
+        let wet = render(100.0);
+        let half = render(50.0);
+        for path in [&dry, &wet, &half] {
+            assert!(path[..first].iter().all(|&x| x == 0.0));
+            assert!(path[first] > 0.0);
+        }
+        assert_eq!(dry[first], 0.8);
+        assert!((half[first] - (dry[first] + wet[first]) * 0.5).abs() < 1e-6);
+        if delay == 0 {
+            assert!(wet[first] > 0.7);
+        } else {
+            assert!(wet[first] < 0.3);
+        }
+    }
+}
+
+#[test]
+fn key_filters_reject_bass_and_treble_on_either_key_source() {
+    for external in [false, true] {
+        for (port, hz) in [(param::KEY_HPF, 30.0), (param::KEY_LPF, 16000.0)] {
+            let mut s = fresh();
+            s.plugin.set_key_connected(external);
+            s.set(param::B1_THRESHOLD, -20.0);
+            s.set(param::B1_KNEE, 0.0);
+            let main = sine(if external { 0.05 } else { 0.8 }, if external { 440.0 } else { hz });
+            let key = sine(0.8, hz);
+            let signal = |n| [main(n), main(n), key(n), key(n)];
+            let unfiltered = run(&mut s, 48000, signal);
+            s.set(port, 4.0);
+            let filtered = run(&mut s, 96000, signal);
+            let main_hz = if external { 440.0 } else { hz };
+            let main_level = if external { 0.05 } else { 0.8 };
+            assert!(db(amplitude(&unfiltered[0], main_hz) / main_level) < -10.0);
+            assert!(db(amplitude(&filtered[0], main_hz) / main_level).abs() < 0.15);
+        }
+    }
+}
+
+#[test]
 fn mid_side_compresses_the_centre_alone() {
     // Loud in the middle, quiet at the sides; with link off in M/S, only the
     // middle is reduced, so the side component keeps its level.
