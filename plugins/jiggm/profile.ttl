@@ -29,7 +29,7 @@
     trn:role trn:Instrument , trn:AudioInstrument ;
     trn:accepts trn:Midi ;
     trn:produces trn:Audio ;
-    trn:caution "A SoundFont can be up to 24 MB; a bigger one is refused. SF3 (compressed) banks are refused, and 24-bit banks play at 16 bits. The bank is read where it was loaded, so a file that is refused leaves the built-in sounds playing, not the bank before it." ;
+    trn:caution "A SoundFont can be up to 24 MB; a bigger one is refused. SF3 (compressed) banks are refused, and 24-bit banks play at 16 bits. Replacing a bank stops sounding notes. A rejected replacement restores the previous bank." ;
     trn:format trn:Jig ;
     pu:licenceId "MIT" ;
     trn:requires jig:MidiEvents ;
@@ -52,14 +52,14 @@
     jig:location <jiggm.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-OzWSRxevVNf7OummN+YLmZIrRXnjWnTl/Z8NowzyjP0r+FjYf5Ygj2plw9RrlKGb" .
+    jig:integrity "sha384-RM85M2HGb627zFid7szCEpdO8H/zC7m6D0g0n7lN8RVkp4OK1vXoq5X9noTDQ2ke" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jiggm-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jiggm" ;
-    jig:integrity "sha384-I9qeCT7WRB1NPhGwLJBrpSZ2XrFsGbcRUmyOTX/nOb5mTl26JqRGmPbMDaReOm+j" .
+    jig:integrity "sha384-Wcdhb4NaebQ8sDW+lT6ebn6HTfzLfk8IiM+3cEKklGvYfpHyprcpfqKc0NiMeleW" .
 
 <#bank>
     a jig:Resource ;

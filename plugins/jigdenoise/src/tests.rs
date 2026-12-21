@@ -133,7 +133,10 @@ fn the_profile_is_saved_and_restored_and_bad_state_is_refused() {
     assert!(!fresh().plugin.load_state(&[]));
     let mut nan = bytes[..len].to_vec();
     nan[16..20].copy_from_slice(&f32::NAN.to_le_bytes());
-    assert!(!fresh().plugin.load_state(&nan));
+    nan[12..16].copy_from_slice(&42.0f32.to_le_bytes());
+    let before = b.plugin.gains.profile;
+    assert!(!b.plugin.load_state(&nan));
+    assert_eq!(b.plugin.gains.profile, before);
 }
 
 #[test]

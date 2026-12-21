@@ -12,7 +12,7 @@ export default {
   label: 'JigDistort',
   comment: 'Adds harmonics, from the gentle warmth of tape to fuzz, wavefolding and bit reduction. Auto-gain keeps the level steady as Drive rises, so you hear the character change and not the loudness. It is anti-aliased throughout, so even extreme settings stay clean at the top.',
   cautions: ['Changing Oversampling changes how the delay is made, not the latency, which is fixed. Crush is deliberately not anti-aliased.'],
-  latencyFrames: 37,
+  latencyFrames: 39,
   ports: [
     { symbol: 'mode', name: 'Mode', default: 0, minimum: 0, maximum: 6, displayPriority: 100,
       scalePoints: choices(['Tape', 'Tube', 'Soft clip', 'Overdrive', 'Fuzz', 'Fold', 'Crush']),
@@ -33,8 +33,8 @@ export default {
       comment: 'Crush mode only: holds each sample for this many.' },
     { symbol: 'auto_gain', name: 'Auto-gain', default: 1, minimum: 0, maximum: 1, toggled: true, displayPriority: 75,
       comment: 'Matches the output to the input level as Drive changes.' },
-    { symbol: 'oversampling', name: 'Oversampling', default: 1, minimum: 0, maximum: 1, displayPriority: 40,
-      scalePoints: choices(['2x', '4x']),
+    { symbol: 'oversampling', name: 'Oversampling', default: 1, minimum: 0, maximum: 2, displayPriority: 40,
+      scalePoints: choices(['2x', '4x', '8x']),
       comment: 'Runs the shaper at a higher rate so its harmonics do not fold back as aliasing.' },
     mix({ displayPriority: 50, comment: 'Blend with the clean signal, for parallel distortion. The clean path is aligned.' }),
     output({ displayPriority: 30 })

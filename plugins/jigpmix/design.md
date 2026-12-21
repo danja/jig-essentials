@@ -13,7 +13,7 @@ is seeded, so a saved project plays back the same way every time.
 
 1. Put it on each part's track. Each instance decides for its own track, and instances that
    share a **Group** and seed make decisions that fit together.
-2. Set **Probability** for how often this part plays.
+2. For ordered dropouts, match **Probability**, **Unit**, **Hold**, **Seed**, **Group** and the reroll count. Set a different **Rank** on each track. Match **Fade** for aligned transitions.
 3. Set **Unit** to Bar (or 2 or 4 bars) for arrangement-scale changes, or to Beat for
    stutters.
 4. Set **Fade** so parts enter and leave smoothly.
@@ -22,12 +22,12 @@ is seeded, so a saved project plays back the same way every time.
 
 | Control | Symbol | Range | Default | What it does |
 |---|---|---|---|---|
-| Probability | `probability` | 0 to 100% | 50% | Chance the part plays in each unit. 100% does not touch the sound at all (bit for bit) |
+| Probability | `probability` | 0 to 100% | 50% | Chance at Rank 1. 100% does not touch the sound at all (bit for bit) |
 | Unit | `unit` | Beat, Bar, 2 bars, 4 bars | Bar | |
 | Hold | `hold` | 1 to 8 units | 1 | Once a decision is made, keep it for this many units |
 | Fade | `fade` | 0 to 500 ms | 20 ms | |
 | Group | `group` | 1 to 16 | 1 | Instances in a group share a sequence of chances |
-| Rank | `rank` | 1 to 16 | 1 | Within a group: a part of higher rank plays only when every part of lower rank does, so rank 1 is the one that is there most. A part of rank r plays with the chance Probability to the power r |
+| Rank | `rank` | 1 to 16 | 1 | A part of rank r plays with probability p raised to r, where p is Probability divided by 100. At 50%, ranks 1 and 2 play 50% and 25% of units on average. Different probabilities can reverse that order. |
 | Seed | `seed` | 1 to 65535 | 1 | |
 | Reroll | `reroll` | trigger | | A new sequence of chances. Press it on every part of a group, or they stop agreeing. The project saves how many times it was pressed |
 | Mute when stopped | `stopped_mute` | Off, On | Off | Off passes audio while the transport is stopped |
@@ -49,7 +49,7 @@ looping and offline rendering agree.
 
 ## Editor
 
-None yet: the generated panel, with the readings `playing` and `unit`. A strip of the next 16 units showing which will play, with the current one highlighted, is not built.
+The generated panel has readings for `playing` and the zero-based `unit`. Unit follows playback even at 100% probability. A strip of the next 16 units showing which will play, with the current one highlighted, is not built.
 
 ---
 

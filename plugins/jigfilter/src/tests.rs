@@ -18,15 +18,15 @@ fn gain_at(s: &mut Instance<JigFilter>, hz: f32) -> f32 {
 
 #[test]
 fn the_latency_is_constant_and_the_dry_path_is_aligned() {
-    for oversampling in [0.0, 1.0, 2.0] {
+    for oversampling in [0.0, 1.0, 2.0, 3.0] {
         let mut s = fresh();
         s.set(param::OVERSAMPLING, oversampling);
         s.set(param::MIX, 0.0);
-        assert_eq!(s.plugin.latency(), 37);
+        assert_eq!(s.plugin.latency(), 39);
         s.run(24000, |_| [0.0; 4]);
         let x = noise(3);
         let y = s.run(4096, |n| [x(n), x(n), 0.0, 0.0]);
-        assert!((37..4096).all(|n| y[0][n] == x(n - 37)), "oversampling {oversampling}");
+        assert!((39..4096).all(|n| y[0][n] == x(n - 39)), "oversampling {oversampling}");
     }
 }
 

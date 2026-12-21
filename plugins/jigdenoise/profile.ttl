@@ -51,14 +51,14 @@
     jig:location <jigdenoise.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-mhJXT97rUQ3WQ4hTNWMa30YNG7Hs528T15ZiJ5lTd+GTWn4NUpODPfYJCBb34Zrp" .
+    jig:integrity "sha384-OgEEpFuRKsC5kh0d6IV2Rlg5s1Bj+xeDBNflVqaTIhRekcuw4P8a9HC+N38qHwIz" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigdenoise-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigdenoise" ;
-    jig:integrity "sha384-/WL9H2nuDLp5ybOvJq14JZeRBHv4z/Fk/651X/cxRPFmpODKmmv6j+8DbPKypBH5" .
+    jig:integrity "sha384-QMgrPjON4nvjYu4IwDrjdy145gUEb9+Uy6Fd8cmKCjobRn5w+wCvI4OqNwmjRwFm" .
 
 <#ui>
     a jig:UserInterface ;

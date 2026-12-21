@@ -33,7 +33,7 @@ Everything else is controlled from MIDI, as General MIDI defines: Program Change
 
 - MIDI in, stereo out. No audio in. No latency.
 - The bank is a `jig:asset` (`.sf2`, up to 24 MB), and is saved with the project. The plugin ships `default.sf2`, a valid bank with no presets, so the built-in sounds play. A program that a loaded bank lacks plays the built-in sound for it.
-- The bank is read where it was loaded and is not copied, so a file that is refused leaves the built-in sounds, not the previous bank.
+- Loading a replacement stops sounding notes. If the module rejects the replacement after writing it into the bank buffer, the processor reinstalls the previous bank from its saved bytes. If a project bank cannot be restored, the processor warns the host and uses the shipped fallback.
 - Not understood: SF3, 24-bit sample extensions, modulators, the SoundFont's LFOs and modulation envelope, reverb and chorus send generators (the MIDI controllers set the sends), and sample links (a stereo pair plays as two panned zones, as the format makes them).
 
 ## How it works
@@ -96,4 +96,4 @@ Best guesses, to revisit. Each was an open question.
 - The default is 32 voices, not 64: a bank's notes use two or three zones each. Voice for voice the cost is a Hermite read, a filter and an envelope.
 - The level: a sample at full scale at velocity 127 sounds at 0.55; the sum goes through the soft limiter used by the other instruments.
 - Velocity is the square law the format asks (the amplitude goes as velocity squared), and the attenuation generator is in centibels at face value, without the 0.4 factor some players apply.
-- Not built: the channel list editor, SF3, modulators and the bank's LFOs, and a second bank that keeps the first when it is refused (the cost would be a second 24 MB buffer).
+- Not built: the channel list editor, SF3, modulators and the bank's LFOs, and a second bank buffer in the module.

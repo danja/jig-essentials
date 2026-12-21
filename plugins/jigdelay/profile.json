@@ -174,7 +174,7 @@
       "maximum": 50,
       "unit": "pc",
       "displayPriority": 70,
-      "comment": "Makes the right time longer or shorter than the left.",
+      "comment": "In Offset mode, makes the right time longer or shorter than the left.",
       "paramIndex": 4
     },
     {
@@ -288,6 +288,142 @@
       "comment": "Gain after everything else.",
       "displayPriority": 30,
       "paramIndex": 14
+    },
+    {
+      "symbol": "right_mode",
+      "name": "Right timing",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 2,
+      "displayPriority": 89,
+      "scalePoints": [
+        {
+          "label": "Offset",
+          "value": 0
+        },
+        {
+          "label": "Free",
+          "value": 1
+        },
+        {
+          "label": "Beat",
+          "value": 2
+        }
+      ],
+      "comment": "Follow the left time with an offset, or set the right channel independently.",
+      "paramIndex": 15
+    },
+    {
+      "symbol": "right_ms",
+      "name": "Right time (ms)",
+      "default": 375,
+      "minimum": 1,
+      "maximum": 4000,
+      "unit": "ms",
+      "logarithmic": true,
+      "displayPriority": 87,
+      "comment": "Right timing set to Free.",
+      "paramIndex": 16
+    },
+    {
+      "symbol": "right_beats",
+      "name": "Right time",
+      "default": 8,
+      "minimum": 0,
+      "maximum": 14,
+      "displayPriority": 88,
+      "scalePoints": [
+        {
+          "label": "1/32",
+          "value": 0
+        },
+        {
+          "label": "1/16 triplet",
+          "value": 1
+        },
+        {
+          "label": "1/16",
+          "value": 2
+        },
+        {
+          "label": "1/16 dotted",
+          "value": 3
+        },
+        {
+          "label": "1/8 triplet",
+          "value": 4
+        },
+        {
+          "label": "1/8",
+          "value": 5
+        },
+        {
+          "label": "1/8 dotted",
+          "value": 6
+        },
+        {
+          "label": "1/4 triplet",
+          "value": 7
+        },
+        {
+          "label": "1/4",
+          "value": 8
+        },
+        {
+          "label": "1/4 dotted",
+          "value": 9
+        },
+        {
+          "label": "1/2 triplet",
+          "value": 10
+        },
+        {
+          "label": "1/2",
+          "value": 11
+        },
+        {
+          "label": "1/2 dotted",
+          "value": 12
+        },
+        {
+          "label": "1/1",
+          "value": 13
+        },
+        {
+          "label": "2/1",
+          "value": 14
+        }
+      ],
+      "comment": "Right timing set to Beat.",
+      "paramIndex": 17
+    },
+    {
+      "symbol": "oversampling",
+      "name": "Oversampling",
+      "default": 2,
+      "minimum": 0,
+      "maximum": 3,
+      "displayPriority": 54,
+      "scalePoints": [
+        {
+          "label": "Off",
+          "value": 0
+        },
+        {
+          "label": "2x",
+          "value": 1
+        },
+        {
+          "label": "4x",
+          "value": 2
+        },
+        {
+          "label": "8x",
+          "value": 3
+        }
+      ],
+      "comment": "Reduces aliasing from Drive. Very short delays revert to base rate to preserve timing.",
+      "paramIndex": 18
     }
   ]
 }

@@ -54,14 +54,14 @@
     jig:location <jigduck.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-DYNzxH8fc4fKWg5EDBRJ4xKc296ABGDX+bXUqtdThG56ocguixFUOkGCsLpGUQE4" .
+    jig:integrity "sha384-vmHBgwWlN4oNMITlSSXan0SJWN6nbM94ob0qyMwECdMG9Ubjh+whwjgeoCNzSPTC" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigduck-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigduck" ;
-    jig:integrity "sha384-+1T2EbKbU0srQM/XVP+1ZUmrMHzA051rh3t2zcjkiVTh3bTYIeT7CUKo1vQ3ESk1" .
+    jig:integrity "sha384-3ENR9E6gF696ySIMfpHYhKq1RdhcjE6M2dgi/yGpj/CQqi2Ih9rbqaHuCyyGHS15" .
 
 <#ui>
     a jig:UserInterface ;

@@ -10,7 +10,7 @@ export default {
   name: 'jigtune',
   label: 'JigTune',
   comment: 'Tunes a single voice or instrument to the nearest note of a key and scale, or to the notes you hold on a keyboard. It ranges from transparent correction to the hard-tuned effect. The pitch it hears is also sent out as MIDI, to drive other plugins.',
-  cautions: ['It listens for one pitch at a time. Chords, and sound with no clear pitch, pass through unchanged.'],
+  cautions: ['It listens for one pitch at a time. Chords, and sound with no clear pitch, pass through unchanged.', 'Choose Formants before playback. Switching changes latency and briefly blends the two engines.'],
   midi: true,
   midiOut: true,
   latencyFrames: 480,
@@ -34,7 +34,10 @@ export default {
       scalePoints: choices(['Low voice', 'High voice', 'Instrument']),
       comment: 'Sets the range of pitches it listens for.' },
     mix({ displayPriority: 60, comment: 'Blend with the original. The original is aligned.' }),
-    output({ displayPriority: 20 })
+    output({ displayPriority: 20 }),
+    { symbol: 'formants', name: 'Formants', default: 0, minimum: 0, maximum: 1, displayPriority: 75,
+      scalePoints: choices(['Live', 'Preserve']),
+      comment: 'Preserve holds the spectral envelope during correction, at 2047 frames of latency. Live uses a shorter delay.' }
   ],
   readings: ['detected', 'correction'],
   meters: [

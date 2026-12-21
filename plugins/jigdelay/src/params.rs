@@ -19,7 +19,11 @@ pub mod param {
     pub const FREEZE: u32 = 12;
     pub const MIX: u32 = 13;
     pub const OUTPUT: u32 = 14;
-    pub const COUNT: usize = 15;
+    pub const RIGHT_MODE: u32 = 15;
+    pub const RIGHT_MS: u32 = 16;
+    pub const RIGHT_BEATS: u32 = 17;
+    pub const OVERSAMPLING: u32 = 18;
+    pub const COUNT: usize = 19;
 }
 
 /// Default, minimum and maximum of each port.
@@ -39,8 +43,13 @@ pub const PORTS: [[f32; 3]; param::COUNT] = [
     [0.0, 0.0, 1.0],
     [30.0, 0.0, 100.0],
     [0.0, -24.0, 24.0],
+    [0.0, 0.0, 2.0],
+    [375.0, 1.0, 4000.0],
+    [8.0, 0.0, 14.0],
+    [2.0, 0.0, 3.0],
 ];
 
 pub mod reading {
     pub const TIME: usize = 0;
+    pub const RIGHT_TIME: usize = 1;
 }

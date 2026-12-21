@@ -29,7 +29,7 @@ the loudness. It is anti-aliased throughout, so even extreme settings stay clean
 | Bits | `bits` | 1 to 24 | 8 | Crush only |
 | Rate | `downsample` | 1 to 64x | 1x | Crush only: sample-rate reduction |
 | Auto-gain | `auto_gain` | Off, On | On | Matches output to input level as Drive changes |
-| Oversampling | `oversampling` | 2x, 4x | 4x | 8x is not built (the crate's oversampler stops at 4x) |
+| Oversampling | `oversampling` | 2x, 4x, 8x | 4x | Higher factors cost more CPU |
 | Mix | `mix` | 0 to 100% | 100% | Shared Mix stage. The dry path is aligned |
 | Output | `output` | −24 to +24 dB | 0 dB | Shared Output stage |
 
@@ -65,8 +65,7 @@ mode and drive, with the signal's level marked on it.
 
 | Need | Where | Status |
 |---|---|---|
-| Oversampler 2x, 4x | `oversample` | exists |
-| 8x stage | `oversample` | not built |
+| Oversampler 2x, 4x, 8x | `oversample` | exists |
 | ADAA of the curves (first order); tanh, asymmetric tube, cubic, fuzz, fold | in the plugin | first-order ADAA with closed-form antiderivatives; Overdrive is the crate's `Clipper` (soft) |
 | Bitcrush, decimation with hold | in the plugin | |
 | DC blocker | `dc` | exists |
@@ -85,7 +84,7 @@ mode and drive, with the signal's level marked on it.
   except Crush.
 - Bias above 0 produces even harmonics, and the DC blocker keeps the output mean below −80 dB.
 - The reported latency is true and constant across oversampling factors.
-- Mix 0 equals the input delayed by the latency, bit for bit, at 2x and 4x. The latency is 37
+- Mix 0 equals the input delayed by the latency, bit for bit, at 2x, 4x and 8x. The latency is 39
   frames at every setting, and the shaped path and the Crush path each peak there.
 - Crush holds and quantises to the grid; Fold stays within 1.05; Tone tilts by more than
   12 dB between 125 Hz and 8 kHz each way; every mode survives NaN and 48 dB of drive.
@@ -95,7 +94,7 @@ mode and drive, with the signal's level marked on it.
 - `~/github/downspout/plugins/damiano`, for its six modes.
 - `~/github/downspout/plugins/skream`, for ADAA2 in feedback.
 - `~/github/downspout/plugins/chipper`, for bitcrush.
-- Latency is a constant 37 frames, the 4x case. 2x is padded with a crossfaded delay, as is the
+- Latency is a constant 39 frames, the rounded 8x case. Each lower factor is padded with a crossfaded delay, as is the
   clean path, so changing Oversampling moves nothing.
 - Auto-gain follows the ratio of clean to shaped power over 0.3 s, limited to ±30 dB.
 - Bias works in the drive-scaled domain (±100% is ±2) and the 10 Hz DC blocker takes it out.

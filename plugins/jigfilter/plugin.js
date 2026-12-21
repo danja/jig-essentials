@@ -12,7 +12,7 @@ export default {
   label: 'JigFilter',
   comment: 'A resonant filter for movement and character: the sweeping low-pass of a synth, an auto-wah, a rhythmic gate of a filter. It has two models, a warm driven ladder and a clean state variable filter. Its cutoff can be moved by an LFO locked to the tempo, or by the input\'s own level.',
   transport: true,
-  latencyFrames: 37,
+  latencyFrames: 39,
   ports: [
     { symbol: 'model', name: 'Model', default: 0, minimum: 0, maximum: 1, displayPriority: 100,
       scalePoints: choices(['Ladder', 'SVF']),
@@ -45,8 +45,8 @@ export default {
       comment: 'Used when Sync is Beat: how long one cycle lasts. A bar is four quarter notes.' },
     { symbol: 'lfo_shape', name: 'LFO shape', default: 0, minimum: 0, maximum: 5, displayPriority: 71,
       scalePoints: choices(['Sine', 'Triangle', 'Square', 'Ramp up', 'Ramp down', 'Random']) },
-    { symbol: 'oversampling', name: 'Oversampling', default: 2, minimum: 0, maximum: 2, displayPriority: 40,
-      scalePoints: choices(['1x', '2x', '4x']),
+    { symbol: 'oversampling', name: 'Oversampling', default: 2, minimum: 0, maximum: 3, displayPriority: 40,
+      scalePoints: choices(['1x', '2x', '4x', '8x']),
       comment: 'Runs the filter at a higher rate, so the saturation and a high cutoff stay clean.' },
     mix({ displayPriority: 50, comment: 'Blend with the unfiltered signal. The unfiltered path is aligned.' }),
     output({ displayPriority: 30 })

@@ -7,6 +7,8 @@ import { mix, output } from '../../bin/stages.js'
 
 const choices = labels => labels.map((label, value) => ({ label, value }))
 
+const times = choices(['1/32', '1/16 triplet', '1/16', '1/16 dotted', '1/8 triplet', '1/8', '1/8 dotted', '1/4 triplet', '1/4', '1/4 dotted', '1/2 triplet', '1/2', '1/2 dotted', '1/1', '2/1'])
+
 export default {
   name: 'jigdelay',
   label: 'JigDelay',
@@ -21,12 +23,12 @@ export default {
       scalePoints: choices(['Free', 'Beat']),
       comment: 'Beat takes its time from the host tempo; Free from Time (ms).' },
     { symbol: 'time_beats', name: 'Time', default: 8, minimum: 0, maximum: 14, displayPriority: 94,
-      scalePoints: choices(['1/32', '1/16 triplet', '1/16', '1/16 dotted', '1/8 triplet', '1/8', '1/8 dotted', '1/4 triplet', '1/4', '1/4 dotted', '1/2 triplet', '1/2', '1/2 dotted', '1/1', '2/1']),
+      scalePoints: times,
       comment: 'The delay time when Sync is on Beat.' },
     { symbol: 'time_ms', name: 'Time (ms)', default: 375, minimum: 1, maximum: 4000, unit: 'ms', logarithmic: true, displayPriority: 93,
       comment: 'The delay time when Sync is on Free.' },
     { symbol: 'offset', name: 'Right offset', default: 0, minimum: -50, maximum: 50, unit: 'pc', displayPriority: 70,
-      comment: 'Makes the right time longer or shorter than the left.' },
+      comment: 'In Offset mode, makes the right time longer or shorter than the left.' },
     { symbol: 'feedback', name: 'Feedback', default: 35, minimum: 0, maximum: 110, unit: 'pc', displayPriority: 90,
       comment: 'How many repeats: 30% is a few, 80% is many. Above 100% they grow, held in check by Drive.' },
     { symbol: 'low_cut', name: 'Low cut', default: 80, minimum: 20, maximum: 2000, unit: 'hz', logarithmic: true, displayPriority: 60,
@@ -44,10 +46,21 @@ export default {
     { symbol: 'freeze', name: 'Freeze', default: 0, minimum: 0, maximum: 1, toggled: true, displayPriority: 40,
       comment: 'Holds what is in the delay and takes no new input.' },
     mix({ default: 30, displayPriority: 85, comment: 'Blend of the repeats with the dry signal. Use 20 to 30% on an insert, 100% on a send.' }),
-    output({ displayPriority: 30 })
+    output({ displayPriority: 30 }),
+    { symbol: 'right_mode', name: 'Right timing', default: 0, minimum: 0, maximum: 2, displayPriority: 89,
+      scalePoints: choices(['Offset', 'Free', 'Beat']),
+      comment: 'Follow the left time with an offset, or set the right channel independently.' },
+    { symbol: 'right_ms', name: 'Right time (ms)', default: 375, minimum: 1, maximum: 4000, unit: 'ms', logarithmic: true, displayPriority: 87,
+      comment: 'Right timing set to Free.' },
+    { symbol: 'right_beats', name: 'Right time', default: 8, minimum: 0, maximum: 14, displayPriority: 88,
+      scalePoints: times, comment: 'Right timing set to Beat.' },
+    { symbol: 'oversampling', name: 'Oversampling', default: 2, minimum: 0, maximum: 3, displayPriority: 54,
+      scalePoints: choices(['Off', '2x', '4x', '8x']),
+      comment: 'Reduces aliasing from Drive. Very short delays revert to base rate to preserve timing.' }
   ],
-  readings: ['time'],
+  readings: ['time', 'right_time'],
   meters: [
-    { label: 'Time', reading: 'time', kind: 'text', unit: 'ms', digits: 0 }
+    { label: 'Left time', reading: 'time', kind: 'text', unit: 'ms', digits: 0 },
+    { label: 'Right time', reading: 'right_time', kind: 'text', unit: 'ms', digits: 0 }
   ]
 }

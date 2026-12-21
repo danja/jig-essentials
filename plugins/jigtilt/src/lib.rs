@@ -247,7 +247,11 @@ unsafe impl Plugin for JigTilt {
         self.rebuild_step();
         for n in 0..frames {
             let gate = self.gate.next();
+            let was_linear = self.linear;
             self.switch(gate);
+            if self.linear != was_linear {
+                io.latency_offset = n as u32;
+            }
             if !self.linear {
                 self.pivot.next();
                 self.slope.next();

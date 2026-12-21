@@ -18,7 +18,8 @@
     "trn:Midi"
   ],
   "cautions": [
-    "It listens for one pitch at a time. Chords, and sound with no clear pitch, pass through unchanged."
+    "It listens for one pitch at a time. Chords, and sound with no clear pitch, pass through unchanged.",
+    "Choose Formants before playback. Switching changes latency and briefly blends the two engines."
   ],
   "format": "trn:Jig",
   "licenceId": "MIT",
@@ -245,6 +246,26 @@
       "comment": "Gain after everything else.",
       "displayPriority": 20,
       "paramIndex": 8
+    },
+    {
+      "symbol": "formants",
+      "name": "Formants",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 75,
+      "scalePoints": [
+        {
+          "label": "Live",
+          "value": 0
+        },
+        {
+          "label": "Preserve",
+          "value": 1
+        }
+      ],
+      "comment": "Preserve holds the spectral envelope during correction, at 2047 frames of latency. Live uses a shorter delay.",
+      "paramIndex": 9
     }
   ]
 }

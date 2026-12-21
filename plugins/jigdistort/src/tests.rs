@@ -19,7 +19,7 @@ fn render(s: &mut Instance<JigDistort>, hz: f32, amp: f32, frames: usize) -> Vec
 
 #[test]
 fn the_latency_is_true_and_the_clean_path_is_aligned() {
-    for oversampling in [0.0, 1.0] {
+    for oversampling in [0.0, 1.0, 2.0] {
         let mut s = fresh();
         s.set(param::OVERSAMPLING, oversampling);
         s.set(param::MODE, 2.0);
@@ -47,7 +47,7 @@ fn the_latency_is_true_and_the_clean_path_is_aligned() {
     s.run(9600, |_| [0.0; 4]);
     let y = s.run(400, |n| if n == 0 { [0.5, 0.5, 0.0, 0.0] } else { [0.0; 4] });
     let at = (0..400).max_by(|&a, &b| y[0][a].abs().total_cmp(&y[0][b].abs())).unwrap();
-    assert!((at as i64 - 37).abs() <= 1, "{at}");
+    assert!((at as i64 - 39).abs() <= 1, "{at}");
 }
 
 /// The size of the harmonic `k` of a tone at `hz`, and of everything else, by correlation over a second.
@@ -97,6 +97,7 @@ fn the_harmonics_that_fold_back_are_far_down() {
         db(worst)
     };
     let (two, four) = (worst(0.0), worst(1.0));
+    assert!(worst(2.0) < -60.0);
     assert!(four < -60.0, "4x: {four} dB");
     assert!(four < two + 3.0, "4x {four} against 2x {two}");
 }

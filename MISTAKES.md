@@ -2,6 +2,23 @@
 
 Newest first. What happened, root cause, prevention.
 
+## 2026-12-21: changes missed between worklet calls
+
+Loop wraps inside a render segment were missed, fractional MIDI edges could be sent
+early, and delayed engine swaps could leave the host compensating the wrong latency.
+The processor only split at input events and only checked latency after parameter
+changes. Split at loop boundaries, assign events after rounding to samples and check
+the active delay after processing. Exercise the generated processor with fractional
+positions and a single mode change followed by steady controls.
+
+## 2026-12-21: the sound could disagree with the saved project
+
+The processor ignored failed restores, and replacing an in-place SoundFont could
+overwrite a bank while its old bytes remained in the save cache. Check the return
+values, report the fallback, restore the cached bank on rejection and test a reopen.
+Validate the whole noise profile before changing any bin. Also test readings during
+bypass, since JigPMix skipped updating its unit at full probability.
+
 ## 2026-12-21: overstating implementation coverage
 
 I described all 40 plugins as implemented before comparing them with the backlog.

@@ -13,7 +13,8 @@ delay. Times follow the song's tempo or are set freely, and changing them never 
 1. With **Sync** on, choose a **Time** such as 1/8 dotted.
 2. Set **Feedback** for how many repeats you want: 30% is a few, 80% is many.
 3. On an insert set **Mix** to 20 to 30%, or on a send set it to 100%.
-4. Lower **High cut** to make each repeat darker than the last. Raise **Drive** and
+4. For different rhythms on the two sides, set **Right timing** to Beat and choose a **Right time**. Free lets you set the right time in milliseconds even when the left follows the beat.
+5. Lower **High cut** to make each repeat darker than the last. Raise **Drive** and
    **Wow** for tape character.
 5. Turn on **Duck** to keep the repeats down while the source plays.
 
@@ -25,11 +26,15 @@ delay. Times follow the song's tempo or are set freely, and changing them never 
 | Sync | `sync` | Free, Beat | Beat | Shared Sync stage |
 | Time | `time_beats` | 1/32 to 2/1 (15 choices, with dotted and triplet) | 1/4 | Beat mode |
 | Time | `time_ms` | 1 to 4000 ms, logarithmic | 375 ms | Free mode |
-| Right offset | `offset` | −50 to +50% | 0% | Makes the right time longer or shorter than the left |
+| Right offset | `offset` | −50 to +50% | 0% | Changes the right time in Offset mode |
+| Right timing | `right_mode` | Offset, Free, Beat | Offset | Choose how the right line is timed |
+| Right time | `right_ms` | 1 to 4000 ms | 375 ms | Free right timing |
+| Right time | `right_beats` | Same 15 note values as Time | 1/4 | Beat right timing |
 | Feedback | `feedback` | 0 to 110% | 35% | Above 100% the repeats grow, and the saturation holds them |
 | Low cut | `low_cut` | 20 Hz to 2 kHz, logarithmic | 80 Hz | In the feedback path. At 20 Hz it is off |
 | High cut | `high_cut` | 1 to 20 kHz, logarithmic | 12 kHz | In the feedback path. At 20 kHz it is off |
-| Drive | `drive` | 0 to 24 dB | 0 dB | Saturation in the feedback path (shared Saturation stage) |
+| Drive | `drive` | 0 to 24 dB | 0 dB | Saturation in the feedback path |
+| Oversampling | `oversampling` | Off, 2x, 4x, 8x | 4x | Reduces aliases from Drive |
 | Wow | `wow` | 0 to 100% | 0% | Slow pitch wander of the repeats |
 | Flutter | `flutter` | 0 to 100% | 0% | Fast pitch wander |
 | Duck | `duck` | 0 to 24 dB | 0 dB | Lowers the repeats while the input is loud |
@@ -59,9 +64,15 @@ large change therefore takes a while: 100 ms to 250 ms takes about 0.3 s. The dr
 makes the tails dense. A loop that is hotter than 2 is flattened towards 3 by a soft limiter,
 so 110% feedback cannot run away with Drive at zero either.
 
+Drive reads the feedback line early by the delay of the oversampling filters. This keeps
+the audible echoes in time. When the line is too short for that advance, Drive blends
+back to base rate over four samples of delay length. At 8x this affects delays shorter
+than about 0.95 ms at 48 kHz, including very short offsets and modulation. At 96 kHz
+the fixed buffer limits each line to about 2.73 seconds.
+
 ## Editor
 
-Meters only: the current delay time in ms. Later, a tap-tempo button and a view of the repeats.
+Meters show the current left and right times in milliseconds. Later, a tap-tempo button and a view of the repeats.
 
 ---
 
@@ -74,7 +85,7 @@ Meters only: the current delay time in ms. Later, a tap-tempo button and a view 
 | Fractional delay, modulatable | `delay::FractionalDelay` | built here (cubic Hermite); JigMod, JigPitch and JigVerb reuse it |
 | Feedback filters | two `Biquad`s (12 dB/oct) | exist |
 | LFO (wow, flutter) | sines in the plugin | a shared `lfo` waits for JigMod |
-| Saturation | in the plugin (tanh) | not oversampled; a shared Saturation stage waits for JigDistort |
+| Saturation | in the plugin (tanh) | shared `Oversampler` up to 8x with an earlier feedback tap |
 | Sync | in the plugin | beats per second from the transport, kept at 120 BPM without one; a shared stage waits for the next synced plugin |
 | Mix, Output | `stage` | exist |
 
@@ -85,6 +96,7 @@ Meters only: the current delay time in ms. Later, a tap-tempo button and a view 
 - An impulse returns at exactly Time (±1 frame), and then every Time, with each repeat at
   Feedback times the last (filters flat, Drive 0); also in Ping-pong, which alternates sides.
 - At 120 BPM, a 1/4 time is 24000 frames ±1.
+- With a 10 kHz tone and 9 dB of Drive, oversampling cuts the 18 kHz alias by at least 20 dB relative to the fundamental on the second echo.
 - Feedback 110% with Drive above 0 stays bounded for 5 s and keeps ringing.
 - Changing Time during playback produces no sample step larger than the signal's own.
 - Freeze holds the buffer's RMS within 20% for 2 s, and takes no new input. The longer

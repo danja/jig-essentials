@@ -1,0 +1,18 @@
+/* bin/essentials.css */
+body {margin:auto; padding:0 5% 5rem; max-width:64rem; font:1.08rem/1.6 system-ui,sans-serif; background:#faf9f4; color:#192b34; overflow-wrap:anywhere}
+header {display:flex; align-items:center; gap:1rem; flex-wrap:wrap; border-bottom:2px solid; padding:1rem 0}
+header a:first-child {margin-right:auto; font-weight:800}
+a {color:#00615e; text-underline-offset:.2em; display:inline-block; padding:.55rem 0}
+a:hover {color:#993018}
+h1,h2,h3 {line-height:1.15; margin-top:1.7em; letter-spacing:-.03em}
+h1 {font-size:clamp(2rem,6vw,4rem); margin-top:1em}
+p,li {max-width:76ch}
+.library {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.6rem; padding:0; list-style:none}
+.library li {border-top:1px solid #9baead}
+.library a {font-weight:750; font-size:1.25rem}
+.library p {margin:0; font-size:1rem}
+pre,table {display:block; overflow:auto; background:#fff; border-collapse:collapse; font-size:1rem}
+pre {padding:1rem}
+td,th {padding:.6em; border:1px solid #cdd7d5; text-align:left; vertical-align:top}
+thead {background:#dcece8}
+@media(max-width:720px){.library {grid-template-columns:1fr}}

@@ -30,6 +30,7 @@
     trn:accepts trn:Audio , trn:Midi ;
     trn:produces trn:Audio , trn:Midi ;
     trn:caution "It listens for one pitch at a time. Chords, and sound with no clear pitch, pass through unchanged." ;
+    trn:caution "Choose Formants before playback. Switching changes latency and briefly blends the two engines." ;
     trn:format trn:Jig ;
     pu:licenceId "MIT" ;
     trn:requires jig:MidiEvents ;
@@ -47,27 +48,27 @@
     jig:processor <#processor> ;
     jig:ui <#ui> ;
 
-    lv2:port <#target> , <#key> , <#scale> , <#speed> , <#humanise> , <#amount> , <#tracking> , <#mix> , <#output> .
+    lv2:port <#target> , <#key> , <#scale> , <#speed> , <#humanise> , <#amount> , <#tracking> , <#mix> , <#output> , <#formants> .
 
 <#module>
     a jig:Module ;
     jig:location <jigtune.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-e4Q+N+u3uX8IBP1DHyczK9TuadsrRzm4mvJNwVRUh0wFfpCJkSaD4/GoQ3MOPk27" .
+    jig:integrity "sha384-wd1ojeZuwsUxduVKOMiPqKMMNqr91iVOy9QJX1X7cpar14vjC9pCRIZXmlZrXYQL" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigtune-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigtune" ;
-    jig:integrity "sha384-9j1L4tn7bC7N0zE4ULqIbzQ77rLuc5aHMBchaxsjkdcwvJ7F5BoTbOrmGOPoy9I7" .
+    jig:integrity "sha384-9AG5OE7PHrVeYJDizBX93w8YQR4wNLpFjItJX68mICPxqo2M762wpvh1FRZ1qDBw" .
 
 <#ui>
     a jig:UserInterface ;
     jig:location <ui/index.html> ;
     jig:mediaType "text/html" ;
-    jig:integrity "sha384-HCdOtv8iDCuOlUAoqZjeO2XH16e6rKtnIBMX3nsXLJG28ajgh9n76g8Yt+xg5fKO" .
+    jig:integrity "sha384-0+2MMhygJ8AayXFHCvBrSm6cJ3ZmpO+cIh0klL6v/2IXfvoqYvxhk5fVUp+681BL" .
 
 <#target>
     a lv2:InputPort , lv2:ControlPort ;
@@ -228,3 +229,19 @@
     rdfs:comment "Gain after everything else." ;
     pprops:displayPriority 20 ;
     units:unit units:db .
+
+<#formants>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "formants" ; lv2:name "Formants" ;
+    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+    jig:paramIndex 9 ;
+    rdfs:comment "Preserve holds the spectral envelope during correction, at 2047 frames of latency. Live uses a shorter delay." ;
+    pprops:displayPriority 75 ;
+    lv2:portProperty lv2:enumeration ;
+    lv2:scalePoint
+        <#formants-0> ,
+        <#formants-1> .
+
+<#formants-0> rdfs:label "Live" ; rdf:value 0 .
+
+<#formants-1> rdfs:label "Preserve" ; rdf:value 1 .

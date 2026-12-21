@@ -5,10 +5,17 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
+    "site": "node bin/build-site.js",
     "build": "bash bin/build-all.sh",
     "test": "cargo test --workspace && node --test tests/",
     "validate": "bash bin/validate-all.sh"
+  },
+  "devDependencies": {
+    "jsonld": "^9.0.0",
+    "marked": "^18.0.13"
   }
 }

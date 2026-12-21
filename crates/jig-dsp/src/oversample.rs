@@ -1,13 +1,13 @@
 // crates/jig-dsp/src/oversample.rs
 
-/// Oversampling by 1, 2 or 4 with linear-phase half-band FIR stages, for
+/// Oversampling by 1, 2, 4 or 8 with linear-phase half-band FIR stages, for
 /// running a nonlinearity at a higher rate so the harmonics it makes above the
 /// original Nyquist frequency are filtered out instead of folding back.
 ///
 /// A half-band filter has every other tap zero apart from the centre, so each
 /// 2x stage costs about half its length in multiplies per output. The first
 /// stage is long (63 taps: flat to 0.21 of its rate, about 80 dB down by
-/// 0.29); the second sees only the first stage's images and is short
+/// 0.29); the later stages use short filters
 /// (23 taps). Coefficients are designed in `new`, with a Kaiser window.
 pub struct Oversampler {
     factor: usize,
@@ -15,6 +15,8 @@ pub struct Oversampler {
     down1: HalfBandDown<E1>,
     up2: HalfBandUp<E2>,
     down2: HalfBandDown<E2>,
+    up3: HalfBandUp<E2>,
+    down3: HalfBandDown<E2>,
 }
 
 /// Non-centre taps per stage: a half-band of 4K + 3 taps has 2K + 2.
@@ -132,16 +134,19 @@ impl Oversampler {
             down1: HalfBandDown::new(),
             up2: HalfBandUp::new(),
             down2: HalfBandDown::new(),
+            up3: HalfBandUp::new(),
+            down3: HalfBandDown::new(),
         }
     }
 
-    /// 1, 2 or 4; anything else is taken as the nearest of those. Resets the
+    /// 1, 2, 4 or 8; anything else is taken as the nearest of those. Resets the
     /// filters.
     pub fn set_factor(&mut self, factor: usize) {
         self.factor = match factor {
             0 | 1 => 1,
             2 | 3 => 2,
-            _ => 4,
+            4..=5 => 4,
+            _ => 8,
         };
         self.reset();
     }
@@ -155,10 +160,12 @@ impl Oversampler {
         self.down1.reset();
         self.up2.reset();
         self.down2.reset();
+        self.up3.reset();
+        self.down3.reset();
     }
 
     /// The delay of the up and down filters together, in samples at the
-    /// original rate. A 4x setting is not a whole number of samples.
+    /// original rate. 4x and 8x introduce fractional sample delays.
     pub fn latency(&self) -> f64 {
         // A stage's up and down filters each delay by (taps - 1) / 2 at its
         // own rate, and taps = 2E - 1.
@@ -166,7 +173,8 @@ impl Oversampler {
         match self.factor {
             1 => 0.0,
             2 => stage(E1, 2.0),
-            _ => stage(E1, 2.0) + stage(E2, 4.0),
+            4 => stage(E1, 2.0) + stage(E2, 4.0),
+            _ => stage(E1, 2.0) + stage(E2, 4.0) + stage(E2, 8.0),
         }
     }
 
@@ -186,7 +194,14 @@ impl Oversampler {
                 let (a, b) = self.up1.process(x);
                 let (a0, a1) = self.up2.process(a);
                 let (b0, b1) = self.up2.process(b);
-                let (a0, a1, b0, b1) = (f(a0), f(a1), f(b0), f(b1));
+                let mut shape = |v| {
+                    if self.factor == 4 {
+                        return f(v);
+                    }
+                    let (u, w) = self.up3.process(v);
+                    self.down3.process(f(u), f(w))
+                };
+                let (a0, a1, b0, b1) = (shape(a0), shape(a1), shape(b0), shape(b1));
                 let a = self.down2.process(a0, a1);
                 let b = self.down2.process(b0, b1);
                 self.down1.process(a, b) as f32
@@ -230,7 +245,7 @@ mod tests {
 
     #[test]
     fn identity_is_a_delay_of_the_reported_latency() {
-        for factor in [2, 4] {
+        for factor in [2, 4, 8] {
             let mut os = Oversampler::new();
             os.set_factor(factor);
             let lat = os.latency();
@@ -249,7 +264,7 @@ mod tests {
 
     #[test]
     fn passband_is_flat_to_20_khz() {
-        for factor in [2, 4] {
+        for factor in [2, 4, 8] {
             for hz in [100.0, 10000.0, 20000.0] {
                 let mut os = Oversampler::new();
                 os.set_factor(factor);
@@ -274,6 +289,7 @@ mod tests {
         };
         let (base, twice, four) = (alias(1), alias(2), alias(4));
         assert!(20.0 * (twice / base).log10() < -10.0, "2x {base} -> {twice}");
+        assert!(20.0 * (alias(8) / base).log10() < -20.0);
         assert!(20.0 * (four / base).log10() < -20.0, "4x {base} -> {four}");
     }
 }

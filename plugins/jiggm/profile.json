@@ -17,7 +17,7 @@
     "trn:Audio"
   ],
   "cautions": [
-    "A SoundFont can be up to 24 MB; a bigger one is refused. SF3 (compressed) banks are refused, and 24-bit banks play at 16 bits. The bank is read where it was loaded, so a file that is refused leaves the built-in sounds playing, not the bank before it."
+    "A SoundFont can be up to 24 MB; a bigger one is refused. SF3 (compressed) banks are refused, and 24-bit banks play at 16 bits. Replacing a bank stops sounding notes. A rejected replacement restores the previous bank."
   ],
   "format": "trn:Jig",
   "licenceId": "MIT",

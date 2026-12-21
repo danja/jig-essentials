@@ -1,7 +1,7 @@
 {
   "iri": "https://strandz.it/jig-essentials/plugins/jigpmix/",
   "label": "JigPMix",
-  "comment": "Makes a part drop in and out by chance, in time with the song: each bar, say, it plays or it does not, and the same project always plays the same way. Put one on each track and give them one Group, with a Rank each, and the tracks drop out in a fixed order: the part of the lowest rank is the one that is always there.",
+  "comment": "Makes a part drop in and out by chance, in time with the song: each bar, say, it plays or it does not, and the same project always plays the same way. For ordered dropouts, match Group, Seed, rerolls, Unit, Hold and Probability across tracks, then give each a different Rank.",
   "vendor": "danja",
   "developer": "http://danny.ayers.name",
   "version": "0.1.0",
@@ -46,7 +46,7 @@
       "maximum": 100,
       "unit": "pc",
       "displayPriority": 100,
-      "comment": "The chance that the part plays in each unit. At 100% it is not touched; at 0% it is silent.",
+      "comment": "The chance of playing at Rank 1. At 100% it is not touched; at 0% it is silent.",
       "paramIndex": 0
     },
     {
@@ -114,7 +114,7 @@
       "minimum": 1,
       "maximum": 16,
       "displayPriority": 75,
-      "comment": "Within a group: a part of higher rank plays only when every part of lower rank does. Rank 1 plays most often.",
+      "comment": "The chance of playing is Probability raised to Rank. Different probabilities can reverse the order.",
       "paramIndex": 5
     },
     {

@@ -41,6 +41,7 @@ export async function generate (directory) {
     transport: Boolean(spec.transport) || generator,
     readings: readings.length,
     asset: spec.asset?.key ?? null,
+    ...(spec.inPlaceAsset ? { inPlaceAsset: true } : {}),
     state: Boolean(spec.state),
     tailFrames: spec.tailFrames === undefined ? 0 : spec.tailFrames
   }

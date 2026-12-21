@@ -28,7 +28,7 @@
     "audioOutputs": 1,
     "outputChannels": 2,
     "renderQuantum": 128,
-    "latencyFrames": 37,
+    "latencyFrames": 39,
     "stateless": true
   },
   "resources": {
@@ -171,7 +171,7 @@
       "name": "Oversampling",
       "default": 1,
       "minimum": 0,
-      "maximum": 1,
+      "maximum": 2,
       "displayPriority": 40,
       "scalePoints": [
         {
@@ -181,6 +181,10 @@
         {
           "label": "4x",
           "value": 1
+        },
+        {
+          "label": "8x",
+          "value": 2
         }
       ],
       "comment": "Runs the shaper at a higher rate so its harmonics do not fold back as aliasing.",

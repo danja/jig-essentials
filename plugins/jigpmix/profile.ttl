@@ -21,7 +21,7 @@
 <>
     a jig:WebPlugin , trn:PluginProfile ;
     rdfs:label "JigPMix" ;
-    rdfs:comment "Makes a part drop in and out by chance, in time with the song: each bar, say, it plays or it does not, and the same project always plays the same way. Put one on each track and give them one Group, with a Rank each, and the tracks drop out in a fixed order: the part of the lowest rank is the one that is always there." ;
+    rdfs:comment "Makes a part drop in and out by chance, in time with the song: each bar, say, it plays or it does not, and the same project always plays the same way. For ordered dropouts, match Group, Seed, rerolls, Unit, Hold and Probability across tracks, then give each a different Rank." ;
     trn:vendor "danja" ;
     doap:revision "0.1.0" ;
     doap:developer <http://danny.ayers.name> ;
@@ -51,21 +51,21 @@
     jig:location <jigpmix.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-iy7RiFf6GGwi0asV+NIk3EDXWCNjZ7HT6Cpc/VCe5ZQIOGHL9zu4w4F6ueYt7pcw" .
+    jig:integrity "sha384-HbivycVVg5642XfX3hd96VJeMrcVTYzq4I2VGxCJX5z8GwjeVqxq+K7PIlHgs/Kz" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigpmix-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigpmix" ;
-    jig:integrity "sha384-ejN/d2lbzyS62CCiqGV8X8E1ATehzXuB8R/yQzsEjxg3Y2m+WhujoJP41IDIQ+s6" .
+    jig:integrity "sha384-VDvFK2ZNpRfighoHlxp7mRdJ7a8uqaB+BwgEEUJi5LFeFsIpONiAorgOR2QyNeSH" .
 
 <#probability>
     a lv2:InputPort , lv2:ControlPort ;
     lv2:symbol "probability" ; lv2:name "Probability" ;
     lv2:default 50 ; lv2:minimum 0 ; lv2:maximum 100 ;
     jig:paramIndex 0 ;
-    rdfs:comment "The chance that the part plays in each unit. At 100% it is not touched; at 0% it is silent." ;
+    rdfs:comment "The chance of playing at Rank 1. At 100% it is not touched; at 0% it is silent." ;
     pprops:displayPriority 100 ;
     units:unit units:pc .
 
@@ -120,7 +120,7 @@
     lv2:symbol "rank" ; lv2:name "Rank" ;
     lv2:default 1 ; lv2:minimum 1 ; lv2:maximum 16 ;
     jig:paramIndex 5 ;
-    rdfs:comment "Within a group: a part of higher rank plays only when every part of lower rank does. Rank 1 plays most often." ;
+    rdfs:comment "The chance of playing is Probability raised to Rank. Different probabilities can reverse the order." ;
     pprops:displayPriority 75 .
 
 <#seed>

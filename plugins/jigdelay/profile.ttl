@@ -46,27 +46,27 @@
     jig:processor <#processor> ;
     jig:ui <#ui> ;
 
-    lv2:port <#mode> , <#sync> , <#time_beats> , <#time_ms> , <#offset> , <#feedback> , <#low_cut> , <#high_cut> , <#drive> , <#wow> , <#flutter> , <#duck> , <#freeze> , <#mix> , <#output> .
+    lv2:port <#mode> , <#sync> , <#time_beats> , <#time_ms> , <#offset> , <#feedback> , <#low_cut> , <#high_cut> , <#drive> , <#wow> , <#flutter> , <#duck> , <#freeze> , <#mix> , <#output> , <#right_mode> , <#right_ms> , <#right_beats> , <#oversampling> .
 
 <#module>
     a jig:Module ;
     jig:location <jigdelay.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-+qJaxeO9K+u41is90I7Yd6MRTPamMiuGJgOH9O6USg6FUkNxPSGtVREU1G6rg/Wr" .
+    jig:integrity "sha384-Ljy5+mJlkEAobsGTnd3LtVDy0RUghi+niuf9rWTPxBsY6zcsQ/ZtG1SFGRH6NlJy" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigdelay-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigdelay" ;
-    jig:integrity "sha384-2eEpdbl13/GEq6jMD9/o7YQMinnTk+9c3TYESf882dlbJWl2mjUJ2d8g7AO0ukt3" .
+    jig:integrity "sha384-kUH+Js6VYdoXC2gb72hGd4KaAd/pm0kL2e+QY9ptsvodYB8h7B5S3UcZUnWWAHgq" .
 
 <#ui>
     a jig:UserInterface ;
     jig:location <ui/index.html> ;
     jig:mediaType "text/html" ;
-    jig:integrity "sha384-K3VWxjV8/D8Vx9+vJIaNx9vR3RdM97jkpVPOsyGEvUUR9scXf+0so3c0Aim2UYz1" .
+    jig:integrity "sha384-BV6cHPQDa/XeMcsvaJ7ScWqbYeRusQ+7V7isMIHLRSOsIcCZ+QLrpPNpe3vpNL+e" .
 
 <#mode>
     a lv2:InputPort , lv2:ControlPort ;
@@ -173,7 +173,7 @@
     lv2:symbol "offset" ; lv2:name "Right offset" ;
     lv2:default 0 ; lv2:minimum -50 ; lv2:maximum 50 ;
     jig:paramIndex 4 ;
-    rdfs:comment "Makes the right time longer or shorter than the left." ;
+    rdfs:comment "In Offset mode, makes the right time longer or shorter than the left." ;
     pprops:displayPriority 70 ;
     units:unit units:pc .
 
@@ -268,3 +268,109 @@
     rdfs:comment "Gain after everything else." ;
     pprops:displayPriority 30 ;
     units:unit units:db .
+
+<#right_mode>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "right_mode" ; lv2:name "Right timing" ;
+    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 2 ;
+    jig:paramIndex 15 ;
+    rdfs:comment "Follow the left time with an offset, or set the right channel independently." ;
+    pprops:displayPriority 89 ;
+    lv2:portProperty lv2:enumeration ;
+    lv2:scalePoint
+        <#right_mode-0> ,
+        <#right_mode-1> ,
+        <#right_mode-2> .
+
+<#right_mode-0> rdfs:label "Offset" ; rdf:value 0 .
+
+<#right_mode-1> rdfs:label "Free" ; rdf:value 1 .
+
+<#right_mode-2> rdfs:label "Beat" ; rdf:value 2 .
+
+<#right_ms>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "right_ms" ; lv2:name "Right time (ms)" ;
+    lv2:default 375 ; lv2:minimum 1 ; lv2:maximum 4000 ;
+    jig:paramIndex 16 ;
+    rdfs:comment "Right timing set to Free." ;
+    pprops:displayPriority 87 ;
+    units:unit units:ms ;
+    lv2:portProperty pprops:logarithmic .
+
+<#right_beats>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "right_beats" ; lv2:name "Right time" ;
+    lv2:default 8 ; lv2:minimum 0 ; lv2:maximum 14 ;
+    jig:paramIndex 17 ;
+    rdfs:comment "Right timing set to Beat." ;
+    pprops:displayPriority 88 ;
+    lv2:portProperty lv2:enumeration ;
+    lv2:scalePoint
+        <#right_beats-0> ,
+        <#right_beats-1> ,
+        <#right_beats-2> ,
+        <#right_beats-3> ,
+        <#right_beats-4> ,
+        <#right_beats-5> ,
+        <#right_beats-6> ,
+        <#right_beats-7> ,
+        <#right_beats-8> ,
+        <#right_beats-9> ,
+        <#right_beats-10> ,
+        <#right_beats-11> ,
+        <#right_beats-12> ,
+        <#right_beats-13> ,
+        <#right_beats-14> .
+
+<#right_beats-0> rdfs:label "1/32" ; rdf:value 0 .
+
+<#right_beats-1> rdfs:label "1/16 triplet" ; rdf:value 1 .
+
+<#right_beats-2> rdfs:label "1/16" ; rdf:value 2 .
+
+<#right_beats-3> rdfs:label "1/16 dotted" ; rdf:value 3 .
+
+<#right_beats-4> rdfs:label "1/8 triplet" ; rdf:value 4 .
+
+<#right_beats-5> rdfs:label "1/8" ; rdf:value 5 .
+
+<#right_beats-6> rdfs:label "1/8 dotted" ; rdf:value 6 .
+
+<#right_beats-7> rdfs:label "1/4 triplet" ; rdf:value 7 .
+
+<#right_beats-8> rdfs:label "1/4" ; rdf:value 8 .
+
+<#right_beats-9> rdfs:label "1/4 dotted" ; rdf:value 9 .
+
+<#right_beats-10> rdfs:label "1/2 triplet" ; rdf:value 10 .
+
+<#right_beats-11> rdfs:label "1/2" ; rdf:value 11 .
+
+<#right_beats-12> rdfs:label "1/2 dotted" ; rdf:value 12 .
+
+<#right_beats-13> rdfs:label "1/1" ; rdf:value 13 .
+
+<#right_beats-14> rdfs:label "2/1" ; rdf:value 14 .
+
+<#oversampling>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "oversampling" ; lv2:name "Oversampling" ;
+    lv2:default 2 ; lv2:minimum 0 ; lv2:maximum 3 ;
+    jig:paramIndex 18 ;
+    rdfs:comment "Reduces aliasing from Drive. Very short delays revert to base rate to preserve timing." ;
+    pprops:displayPriority 54 ;
+    lv2:portProperty lv2:enumeration ;
+    lv2:scalePoint
+        <#oversampling-0> ,
+        <#oversampling-1> ,
+        <#oversampling-2> ,
+        <#oversampling-3> .
+
+<#oversampling-0> rdfs:label "Off" ; rdf:value 0 .
+
+<#oversampling-1> rdfs:label "2x" ; rdf:value 1 .
+
+<#oversampling-2> rdfs:label "4x" ; rdf:value 2 .
+
+<#oversampling-3> rdfs:label "8x" ; rdf:value 3 .

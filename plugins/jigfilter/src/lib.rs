@@ -17,8 +17,8 @@ use jig_dsp::plugin::Transport;
 use jig_dsp::{db_to_gain, lfo, CrossfadeDelay, Io, Ladder, Mix, Oversampler, Output, Plugin, Smoother, Svf, SMOOTH_MS};
 use params::{param, reading};
 
-/// The oversampler's delay at 4x, in samples; shorter settings are padded to it.
-const WORST: usize = 37;
+/// The oversampler's delay at 8x, in samples; shorter settings are padded to it.
+const WORST: usize = 39;
 const PAD: usize = 64;
 /// One LFO cycle in beats (quarter notes), in the order of the Length choices.
 const LFO_BEATS: [f64; 9] = [32.0, 16.0, 8.0, 4.0, 2.0, 1.0, 0.5, 0.25, 0.125];
@@ -151,7 +151,7 @@ unsafe impl Plugin for JigFilter {
             param::RATE_BEATS => self.length = libm::roundf(value) as usize,
             param::LFO_SHAPE => self.shape = libm::roundf(value) as usize,
             param::OVERSAMPLING => {
-                let factor = [1, 2, 4][libm::roundf(value) as usize % 3];
+                let factor = [1, 2, 4, 8][libm::roundf(value) as usize];
                 if factor != self.factor {
                     self.factor = factor;
                     for c in 0..2 {

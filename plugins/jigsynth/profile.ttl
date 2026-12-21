@@ -52,14 +52,14 @@
     jig:location <jigsynth.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-018PXSG5dYhbHQ0+CzcXQGvgexRN4mx2wulq8je9odHtINTHlhev63fP2Vcwthmk" .
+    jig:integrity "sha384-Z0ESWQsuOmsQwBwpYhi0ihW8rqAE2E3noGAvpplQYaxrdzBPD9+l6jPiiWYO6/4I" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigsynth-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigsynth" ;
-    jig:integrity "sha384-STzLMPLVPoCgJOp+DF9EfoMSVdswxrf13g3o6btxMeXqLSsonxHB9hViNjCXqD5i" .
+    jig:integrity "sha384-dqm3KyshOoDNPP0TvE0R7038zM+HtxNN8T1jwfrgz3BZomCvUXOmDVDYnZsNEjhw" .
 
 <#osc1_wave>
     a lv2:InputPort , lv2:ControlPort ;

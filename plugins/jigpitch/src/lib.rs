@@ -126,6 +126,7 @@ unsafe impl Plugin for JigPitch {
         for n in 0..frames {
             if self.wanted != self.quality && self.gate.value() < 1.0e-3 {
                 self.flip();
+                io.latency_offset = n as u32;
                 self.gate.set_target(1.0);
             }
             let (st, fs) = (self.pitch.next() as f64, self.formant_shift.next() as f64);

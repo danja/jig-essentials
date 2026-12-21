@@ -38,7 +38,7 @@
     jig:audioOutputs 1 ;
     jig:outputChannels 2 ;
     jig:renderQuantum 128 ;
-    jig:latencyFrames 37 ;
+    jig:latencyFrames 39 ;
     jig:stateless true ;
 
     jig:module <#module> ;
@@ -52,20 +52,20 @@
     jig:location <jigfilter.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-T5YO7b89M0/CVbXXLcuoYYBIIsfKazF1wmPGeH6CZHrAU52z95M8eYKFaMxK/ZZT" .
+    jig:integrity "sha384-Ls144zZ5H5JqTv288w925w3kij67/VVGXbODJ7BnET2fIO4HdMkJ8eU0AMo/I0eT" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigfilter-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigfilter" ;
-    jig:integrity "sha384-qtr5QSonE4/46Q5Tc4iQwouc2ZYnegBmTEC23zWQ5t6LnK/yC+FGsHVxim71w2Nr" .
+    jig:integrity "sha384-fCy9z/cUGrZGQ4FlmmGgBWt3FBZ//THsasvw6bb6F2IzULirT2PBqYbz/GryTpY0" .
 
 <#ui>
     a jig:UserInterface ;
     jig:location <ui/index.html> ;
     jig:mediaType "text/html" ;
-    jig:integrity "sha384-t1YT4Wtzax625LT96UkzHw+z7YRE/F+9VGQ8kQfXJA4IU0k26J/Xoq+Bx2pxOkEi" .
+    jig:integrity "sha384-ctGTmBQeFt5gB2lArQdbo6SNP+1p3yUqbwXLAcTCmfOByoqJMYrZQzOJpnMKBtBV" .
 
 <#model>
     a lv2:InputPort , lv2:ControlPort ;
@@ -278,7 +278,7 @@
 <#oversampling>
     a lv2:InputPort , lv2:ControlPort ;
     lv2:symbol "oversampling" ; lv2:name "Oversampling" ;
-    lv2:default 2 ; lv2:minimum 0 ; lv2:maximum 2 ;
+    lv2:default 2 ; lv2:minimum 0 ; lv2:maximum 3 ;
     jig:paramIndex 14 ;
     rdfs:comment "Runs the filter at a higher rate, so the saturation and a high cutoff stay clean." ;
     pprops:displayPriority 40 ;
@@ -286,13 +286,16 @@
     lv2:scalePoint
         <#oversampling-0> ,
         <#oversampling-1> ,
-        <#oversampling-2> .
+        <#oversampling-2> ,
+        <#oversampling-3> .
 
 <#oversampling-0> rdfs:label "1x" ; rdf:value 0 .
 
 <#oversampling-1> rdfs:label "2x" ; rdf:value 1 .
 
 <#oversampling-2> rdfs:label "4x" ; rdf:value 2 .
+
+<#oversampling-3> rdfs:label "8x" ; rdf:value 3 .
 
 <#mix>
     a lv2:InputPort , lv2:ControlPort ;

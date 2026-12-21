@@ -233,12 +233,13 @@ unsafe impl Plugin for JigDenoise {
         if word(0) != STATE_VERSION || word(4) != self.rate as u32 || bytes.len() != STATE_HEADER + 4 * BINS {
             return false;
         }
+        // A bad bin near the end must not partially replace the active profile.
+        let bin = |k| f32::from_bits(word(STATE_HEADER + 4 * k));
+        if (0..BINS).any(|k| !bin(k).is_finite() || bin(k) < 0.0) {
+            return false;
+        }
         for k in 0..BINS {
-            let v = f32::from_le_bytes([bytes[STATE_HEADER + 4 * k], bytes[STATE_HEADER + 4 * k + 1], bytes[STATE_HEADER + 4 * k + 2], bytes[STATE_HEADER + 4 * k + 3]]);
-            if !v.is_finite() || v < 0.0 {
-                return false;
-            }
-            self.gains.profile[k] = v;
+            self.gains.profile[k] = bin(k);
         }
         self.gains.have_profile = word(8) != 0;
         true

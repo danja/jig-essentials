@@ -187,8 +187,8 @@ key select → key filter → detector → gain computer → gain smoother → (
 
 | Block | Module | Status | Used by |
 |---|---|---|---|
-| `Oversampler` 1x, 2x, 4x half-band | `oversample` | exists | Limit |
-| 8x stage | `oversample` | to write | Distort, Filter drive |
+| `Oversampler` 1x, 2x, 4x half-band | `oversample` | exists | Limit, Trans, Bass, Filter, Distort, Delay |
+| 8x stage | `oversample` | exists | Distort, Filter, Delay drive |
 | `Clipper` with first-order ADAA (soft, hard) | `shaper` | exists | Limit, Trans output clipper |
 | Second-order ADAA; tanh, asymmetric (tube), fold | `shaper` | to write | Distort, Delay and Voc saturation, Bass harmonics, Synth drive |
 | Bitcrush and sample-rate reduction (decimation with hold) | `shaper` | to write | Distort |
@@ -214,7 +214,8 @@ a port wherever there is a nonlinearity. Section 5.5 is the stage that packages 
 | Uniformly partitioned convolution, crossfaded kernels | `convolve` | exists | EQ, Tilt linear phase |
 | Linear-phase filter from a magnitude response (kernel made a slice per block, then crossfaded in) | `linear` | exists | EQ, Tilt; Filter, Stereo may follow |
 | Non-uniform partitioning (zero-latency head) | `convolve` | to write | IR |
-| `Stft` (Hann, hop N/4, a closure sees each frame) | `stft` | exists | Denoise, Pitch quality mode, Spect |
+| `Stft` (Hann, hop N/4, a closure sees each frame) | `stft` | exists | Denoise, Pitch quality mode, Harmony, Tune Preserve, Spect |
+| `PhaseVocoder` with cepstral envelope | `shift` | exists | Pitch, Harmony, Tune Preserve |
 | `Spectrum` (display bands, log-spaced) | `spectrum` | exists | EQ, Spect, Denoise |
 | Pitch detector (`Yin`, about 12 kHz, parabolic) | `pitch` | exists | Tuner, Tune, Harmony, Sampler (root) |
 | Onset and transient detector | `onset` | not shared: JigSampler's `slices.rs` and JigTrans's detector do different jobs (slice points from hop loudness; a transient shaper's envelope split) and have not been merged | Trans, Sampler chop |

@@ -13,7 +13,8 @@ pub mod param {
     pub const TRACKING: u32 = 6;
     pub const MIX: u32 = 7;
     pub const OUTPUT: u32 = 8;
-    pub const COUNT: usize = 9;
+    pub const FORMANTS: u32 = 9;
+    pub const COUNT: usize = 10;
 }
 
 /// Default, minimum and maximum of each port.
@@ -27,6 +28,7 @@ pub const PORTS: [[f32; 3]; param::COUNT] = [
     [1.0, 0.0, 2.0],
     [100.0, 0.0, 100.0],
     [0.0, -24.0, 24.0],
+    [0.0, 0.0, 1.0],
 ];
 
 pub mod reading {

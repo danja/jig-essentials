@@ -13,8 +13,9 @@ export default {
   label: 'JigGM',
   kind: 'instrument',
   comment: 'Plays every General MIDI sound: 128 programs on sixteen channels, with the drum kit on channel 10. It starts with a small set of synthesised sounds; load an SF2 SoundFont with the host\'s file chooser for realistic ones.',
-  cautions: ['A SoundFont can be up to 24 MB; a bigger one is refused. SF3 (compressed) banks are refused, and 24-bit banks play at 16 bits. The bank is read where it was loaded, so a file that is refused leaves the built-in sounds playing, not the bank before it.'],
+  cautions: ['A SoundFont can be up to 24 MB; a bigger one is refused. SF3 (compressed) banks are refused, and 24-bit banks play at 16 bits. Replacing a bank stops sounding notes. A rejected replacement restores the previous bank.'],
   tailFrames: 480000,
+  inPlaceAsset: true,
   asset: { key: 'bank', file: 'default.sf2', mediaType: 'application/octet-stream', maxBytes: 24000000 },
   ports: [
     { symbol: 'polyphony', name: 'Polyphony', default: 1, minimum: 0, maximum: 3, displayPriority: 100, scalePoints: choices(['16', '32', '64', '128']),

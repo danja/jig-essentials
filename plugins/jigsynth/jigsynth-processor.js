@@ -6,7 +6,7 @@
 // The AudioWorklet processor: audio in and out of the WebAssembly module,
 // changed parameters, and whichever of MIDI, transport, sidechain, user
 // files and editor readings the plugin declares. A block is split at each
-// MIDI event, so every event lands on its own sample, found by stream
+// MIDI event and loop wrap, so every event lands on its own sample, found by stream
 // position. Nothing in process() allocates: every message, view and queue
 // exists before ready.
 
@@ -121,12 +121,24 @@ class Processor extends AudioWorkletProcessor {
       const rate = message.sampleRate ?? sampleRate
       this.instantiate(message.module, rate)
       if (OPTIONS.asset) {
-        const bytes = message.state?.[OPTIONS.asset] ?? message.assets?.[OPTIONS.asset]
-        if (bytes?.byteLength > 0) this.loadAsset(OPTIONS.asset, bytes)
+        const key = OPTIONS.asset
+        const saved = message.state?.[key]
+        const shipped = message.assets?.[key]
+        if (saved == null || !this.loadAsset(key, saved)) {
+          const fallback = shipped != null && this.loadAsset(key, shipped)
+          if (saved != null || (shipped != null && !fallback)) {
+            const source = fallback ? 'the shipped file' : 'module defaults'
+            this.port.postMessage({ type: 'error', phase: 'asset', fatal: false,
+              message: 'Could not load ' + key + '. Using ' + source + '. Choose a valid replacement file.' })
+          }
+        }
       }
       if (OPTIONS.state) {
         const bytes = message.state?.state
-        if (bytes?.byteLength > 0) this.loadState(bytes)
+        if (bytes != null && !this.loadState(bytes)) {
+          this.port.postMessage({ type: 'error', phase: 'state', fatal: false,
+            message: 'Could not restore saved plugin state. Using defaults. Check the project and sample rate.' })
+        }
       }
       this.ready = true
       this.port.postMessage({ type: 'ready', latencyFrames: this.latency, tailFrames: OPTIONS.tailFrames })
@@ -166,12 +178,22 @@ class Processor extends AudioWorkletProcessor {
   /** Hand the module a user's file; false if it is refused. Keeps the bytes
    * for a stateRequest. */
   loadAsset (key, bytes) {
-    if (key !== OPTIONS.asset) return false
+    if (!OPTIONS.asset || key !== OPTIONS.asset) return false
     const data = new Uint8Array(bytes)
     const pointer = this.exports.jig_asset_ptr(data.length)
     if (pointer === 0) return false
     new Uint8Array(this.exports.memory.buffer, pointer, data.length).set(data)
-    if (this.exports.jig_asset_loaded(data.length) === 0) return false
+    if (this.exports.jig_asset_loaded(data.length) === 0) {
+      // An in-place parser overwrites the active file before it can validate it.
+      // Reinstall the last accepted bytes from the project cache.
+      if (OPTIONS.inPlaceAsset && this.assets[key]) {
+        const previous = new Uint8Array(this.assets[key])
+        const address = this.exports.jig_asset_ptr(previous.length)
+        if (address) new Uint8Array(this.exports.memory.buffer, address, previous.length).set(previous)
+        if (!address || !this.exports.jig_asset_loaded(previous.length)) delete this.assets[key]
+      }
+      return false
+    }
     this.assets[key] = data.slice().buffer
     return true
   }
@@ -185,8 +207,9 @@ class Processor extends AudioWorkletProcessor {
   /** Hand the module state saved by it, possibly by an earlier version; false if refused. */
   loadState (bytes) {
     const data = new Uint8Array(bytes)
-    new Uint8Array(this.exports.memory.buffer, this.exports.jig_state_ptr(), Math.min(data.length, 8192)).set(data.subarray(0, 8192))
-    return this.exports.jig_state_load(Math.min(data.length, 8192)) !== 0
+    if (data.length > 8192) return false
+    new Uint8Array(this.exports.memory.buffer, this.exports.jig_state_ptr(), data.length).set(data)
+    return this.exports.jig_state_load(data.length) !== 0
   }
 
   /** Into the preallocated queue, kept in frame order; a full queue refuses. */
@@ -221,17 +244,27 @@ class Processor extends AudioWorkletProcessor {
 
   /** The transport at stream position `frame`, from its last message; never
    * by counting blocks (contract section 7). */
-  sendTransport (frame) {
+  sendTransport (frame, frames) {
     const t = this.transport
-    if (!t) return
+    if (!t) return frames
     const perFrame = t.beatsPerFrame ?? 0
     let beat = t.beat ?? 0
     if (t.playing) beat += (frame - (t.frame ?? frame)) * perFrame
     const loop = t.loop
-    if (t.playing && loop && loop.end > loop.start && beat >= loop.end) {
-      beat = loop.start + (beat - loop.start) % (loop.end - loop.start)
+    if (t.playing && loop && loop.end > loop.start && perFrame > 0) {
+      // A module sees one linear beat ramp per call. Split before its first
+      // wrapped sample, keeping the fractional overshoot at the new start.
+      const period = loop.end - loop.start
+      const epsilon = 1e-7 * perFrame
+      if (beat >= loop.end - epsilon) {
+        const phase = (beat - loop.end) % period
+        beat = loop.start + (phase < epsilon || period - phase < epsilon ? 0 : phase)
+      }
+      const untilWrap = Math.ceil((loop.end - beat - epsilon) / perFrame)
+      if (untilWrap < frames) frames = Math.max(1, untilWrap)
     }
     this.exports.jig_transport(t.playing ? 1 : 0, beat, perFrame, t.timeSignature?.beatsPerBar ?? 4)
+    return frames
   }
 
   collectMidi (blockStart) {
@@ -256,7 +289,6 @@ class Processor extends AudioWorkletProcessor {
       return true
     }
 
-    let changed = false
     for (let i = 0; i < NAMES.length; i++) {
       const values = parameters[NAMES[i]]
       if (!values) continue
@@ -264,19 +296,8 @@ class Processor extends AudioWorkletProcessor {
       if (value !== this.lastValues[i]) {
         this.exports.jig_set_param(i, value)
         this.lastValues[i] = value
-        changed = true
       }
     }
-    if (changed) {
-      const latency = this.exports.jig_latency()
-      if (latency !== this.latency) {
-        this.latency = latency
-        this.latencyMessage.latencyFrames = latency
-        this.latencyMessage.fromFrame = currentFrame
-        this.port.postMessage(this.latencyMessage)
-      }
-    }
-
     const key = OPTIONS.sidechain ? inputs[1] : null
     const connected = key && key.length > 0 ? 1 : 0
     if (connected !== this.keyConnected) {
@@ -297,10 +318,18 @@ class Processor extends AudioWorkletProcessor {
       let frames = Math.min(this.maxFrames, total - offset)
       if (next < this.queueCount) frames = Math.min(frames, Math.max(1, Math.ceil(this.queueFrames[next] - here)))
 
+      if (OPTIONS.transport) frames = this.sendTransport(here, frames)
       if (OPTIONS.audioIn) this.copyIn(inputs[0], 0, offset, frames)
       if (OPTIONS.sidechain) this.copyIn(key, 2, offset, frames)
-      if (OPTIONS.transport) this.sendTransport(here)
       this.exports.jig_process(frames)
+      // Some engines wait for a kernel or fade before changing the delay.
+      const latency = this.exports.jig_latency()
+      if (latency !== this.latency) {
+        this.latency = latency
+        this.latencyMessage.latencyFrames = latency
+        this.latencyMessage.fromFrame = here + (this.exports.jig_latency_offset?.() ?? 0)
+        this.port.postMessage(this.latencyMessage)
+      }
       if (OPTIONS.midiOut) this.collectMidi(here)
       for (let channel = 0; output && channel < output.length; channel++) {
         const view = this.outputViews[Math.min(channel, 1)]

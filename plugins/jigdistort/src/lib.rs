@@ -15,8 +15,8 @@ mod tests;
 use jig_dsp::{db_to_gain, Biquad, Clipper, CrossfadeDelay, DcBlocker, Io, Mix, Oversampler, Output, Plugin, Shape, Smoother, Tilt, CHUNK, SMOOTH_MS};
 use params::{param, reading};
 
-/// The shaper's delay at 4x with ADAA, in samples; shorter settings are padded to it.
-const WORST: usize = 37;
+/// The shaper's delay at 8x with ADAA, in samples; shorter settings are padded to it.
+const WORST: usize = 39;
 const PAD: usize = 64;
 const TONE_PIVOT_HZ: f64 = 1000.0;
 /// The most a full Tone turns the spectrum, in dB per octave.
@@ -244,7 +244,7 @@ unsafe impl Plugin for JigDistort {
             param::DOWNSAMPLE => self.hold = libm::roundf(value) as usize,
             param::AUTO_GAIN => self.auto = value >= 0.5,
             param::OVERSAMPLING => {
-                let factor = if value >= 0.5 { 4 } else { 2 };
+                let factor = [2, 4, 8][libm::roundf(value) as usize];
                 if factor != self.oversampling {
                     self.oversampling = factor;
                     for c in 0..2 {

@@ -77,9 +77,11 @@ pub fn steps(beat: f64, beats_per_frame: f64, frames: usize, len: f64, delay: f6
             break;
         }
         let time = base + if k & 1 == 1 { delay } else { 0.0 };
-        if time >= beat - EPS * beats_per_frame && time < end - EPS * beats_per_frame {
-            let frame = libm::ceil((time - beat) / beats_per_frame - EPS) as i64;
-            f(k, frame.clamp(0, frames as i64 - 1) as usize);
+        // Quantise before checking membership. A step between the last
+        // sample and the next block belongs to the latter, even on a loop.
+        let frame = libm::ceil((time - beat) / beats_per_frame - EPS) as i64;
+        if frame >= 0 && frame < frames as i64 {
+            f(k, frame as usize);
         }
         k += 1;
     }
@@ -181,8 +183,11 @@ impl Notes {
             let o = self.owed[i];
             if o.live && o.beat < end - EPS * beats_per_frame {
                 let frame = if beats_per_frame > 0.0 { libm::ceil((o.beat - beat) / beats_per_frame - EPS).max(0.0) as usize } else { 0 };
+                if frame >= frames {
+                    continue;
+                }
                 self.owed[i].live = false;
-                self.push(frame.min(frames.saturating_sub(1)), true, 0x80 | (o.channel & 15), o.note, 0);
+                self.push(frame, true, 0x80 | (o.channel & 15), o.note, 0);
             }
         }
         // Insertion sort: there are few, and it keeps the order of equals.
@@ -299,7 +304,26 @@ mod tests {
         assert_eq!(s, std::vec![(2, 4800)], "0.5 beats is 4800 frames after 0.3 beats");
         let s = collect(0.25, bpf, 128, 0.25, 0.0);
         assert_eq!(s, std::vec![(1, 0)], "an edge exactly at the start is in this block");
-        assert!(collect(0.2500001, bpf, 128, 0.25, 0.0).is_empty());
+        assert!(collect(0.25 + bpf, bpf, 128, 0.25, 0.0).is_empty());
+    }
+
+    #[test]
+    fn fractional_events_belong_to_the_first_sample_after_the_edge() {
+        let bpf = 1.0 / 24000.0;
+        let beat = 0.25 - 127.5 * bpf;
+        assert!(collect(beat, bpf, 128, 0.25, 0.0).is_empty());
+        assert_eq!(collect(beat + 128.0 * bpf, bpf, 128, 0.25, 0.0), std::vec![(1, 0)]);
+        assert_eq!(collect(beat, bpf, 256, 0.25, 0.0), std::vec![(1, 128)]);
+        let mut notes: Notes = unsafe { core::mem::zeroed() };
+        let mut out: MidiOut = unsafe { core::mem::zeroed() };
+        notes.on(0, 0, 60, 100, 0.25);
+        notes.send(beat, bpf, 128, &mut out);
+        assert_eq!(out.count, 1);
+        out.count = 0;
+        notes.send(beat + 128.0 * bpf, bpf, 128, &mut out);
+        assert_eq!(out.count, 1);
+        assert_eq!(out.rows[0][0], 0);
+        assert_eq!(notes.sounding(), 0);
     }
 
     #[test]

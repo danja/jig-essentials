@@ -34,7 +34,7 @@ variable). Its cutoff can be moved by an LFO synced to the tempo, or by the inpu
 | LFO rate | `rate_hz` | 0.02 to 20 Hz, logarithmic | 1 Hz | Free mode |
 | LFO length | `rate_beats` | 8 bars to 1/32 (nine choices) | 1/4 | Beat mode: one cycle's length |
 | LFO shape | `lfo_shape` | Sine, Triangle, Square, Ramp up, Ramp down, Random | Sine | |
-| Oversampling | `oversampling` | 1x, 2x, 4x | 2x | |
+| Oversampling | `oversampling` | 1x, 2x, 4x, 8x | 4x | |
 | Mix | `mix` | 0 to 100% | 100% | Shared Mix stage |
 | Output | `output` | −24 to +24 dB | 0 dB | Shared Output stage |
 
@@ -84,7 +84,7 @@ cutoff drawn on it.
   playing; Drive is clean at 0 and distorts above; a synced LFO is the same in any block size and
   after a jump of the transport (a sine; a square's edge can land a sample either side).
 - Extremes (cutoff 20 Hz and 20 kHz, resonance 100%, audio-rate LFO, NaN in) stay finite.
-- The latency is 37 frames at every oversampling, and the dry path is aligned bit for bit.
+- The latency is 39 frames at every oversampling, and the dry path is aligned bit for bit.
 
 ### Reference
 
@@ -97,8 +97,7 @@ cutoff drawn on it.
 Best guesses, to revisit. Each was an open question.
 
 - No separate beat-synced envelope. Beat-locked movement comes from the synced LFO, whose shapes include ramps and a square.
-- Latency is a constant 37 frames (the 4x case) at every Oversampling, as in JigDistort. A 4x
-  filter's true delay is 36.5, so the clean path is half a sample off at 4x.
+- Latency is a constant 39 frames (the rounded 8x case) at every Oversampling, as in JigDistort. The 4x and 8x filters have delays of 36.5 and 39.25 samples before padding. Integer padding leaves at most half a sample of difference.
 - The SVF's band-pass is scaled to unity at the cutoff. A 24 dB/oct slope puts a plain
   Butterworth section after the resonant one.
 - The ladder's feedback is 4.4 at full resonance, a little past the 4 where it rings, and the

@@ -216,3 +216,54 @@ fn bad_input_is_silence_and_block_size_does_not_matter() {
     let n = a.len().min(b.len());
     assert_eq!(a[..n], b[..n]);
 }
+
+#[test]
+fn right_time_can_follow_its_own_clock() {
+    let mut s = fresh();
+    s.set(param::FEEDBACK, 0.0);
+    s.set(param::OFFSET, 50.0);
+    s.set(param::RIGHT_MODE, 1.0);
+    s.set(param::RIGHT_MS, 25.0);
+    s.run(24000, |_| [0.0; 4]);
+    let y = impulse(&mut s, 10000);
+    assert_eq!(peaks(&y[0], 0.1), vec![(4800, 1.0)]);
+    assert_eq!(peaks(&y[1], 0.1), vec![(1200, 1.0)]);
+    s.set(param::RIGHT_MODE, 2.0);
+    s.set(param::RIGHT_BEATS, 5.0);
+    s.plugin.set_transport(&Transport { playing: true, beat: 0.0, beats_per_frame: 1.5 / RATE as f64, beats_per_bar: 4.0 });
+    s.run(48000, |_| [0.0; 4]);
+    let y = impulse(&mut s, 18000);
+    assert_eq!(peaks(&y[0], 0.1), vec![(4800, 1.0)]);
+    assert_eq!(peaks(&y[1], 0.1), vec![(16000, 1.0)]);
+    assert!((s.read()[reading::RIGHT_TIME] - 1000.0 / 3.0).abs() < 0.01);
+}
+
+#[test]
+fn drive_reduces_folded_harmonics_without_moving_the_repeats() {
+    let mut base = 0.0;
+    for setting in 0..=3 {
+        let mut s = fresh();
+        s.set(param::OVERSAMPLING, setting as f32);
+        s.set(param::DRIVE, 9.0);
+        s.run(12000, |_| [0.0; 4]);
+        let y = impulse(&mut s, 12000);
+        for at in [4800, 9600] {
+            let peak_at = (at - 64..=at + 64).max_by(|&a, &b| y[0][a].abs().total_cmp(&y[0][b].abs())).unwrap();
+            assert_eq!(peak_at, at);
+        }
+        let x = sine(0.7, 10000.0);
+        let y = s.run(14400, |n| if n < 4800 { [0.0, x(n), 0.0, 0.0] } else { [0.0; 4] });
+        // The second echo has passed through Drive once. A 30 kHz third
+        // harmonic folds to 18 kHz when processing at the base rate.
+        let echo = &y[1][10080..13920];
+        let fundamental = amplitude(echo, 0, 10000.0);
+        assert!(fundamental > 0.2);
+        let folded = amplitude(echo, 0, 18000.0) / fundamental;
+        if setting == 0 {
+            base = folded;
+            assert!(base > 0.05);
+        } else {
+            assert!(folded < base * 0.1, "setting {setting}: {folded} vs {base}");
+        }
+    }
+}

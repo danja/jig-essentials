@@ -42,6 +42,9 @@ pub struct Io {
     pub input: [[f32; BLOCK]; 4],
     pub output: [[f32; BLOCK]; 2],
     pub midi: MidiOut,
+    /// First sample using a new latency when a switch finishes inside process.
+    /// The worklet adds the stream position of the current render segment.
+    pub latency_offset: u32,
 }
 
 /// A plugin's state and what the host does to it; `export_plugin!` makes the
@@ -310,11 +313,16 @@ macro_rules! export_plugin {
             extern "C" fn jig_process(frames: u32) {
                 let i = it();
                 i.io.midi.count = 0;
+                i.io.latency_offset = 0;
                 i.plugin.process(&mut i.io, (frames as usize).min(BLOCK));
             }
             #[no_mangle]
             extern "C" fn jig_latency() -> u32 {
                 it().plugin.latency()
+            }
+            #[no_mangle]
+            extern "C" fn jig_latency_offset() -> u32 {
+                it().io.latency_offset
             }
             #[no_mangle]
             extern "C" fn jig_set_sidechain_active(active: u32) {

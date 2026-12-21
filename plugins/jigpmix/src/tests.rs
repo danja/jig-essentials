@@ -177,6 +177,16 @@ fn while_stopped_it_passes_or_mutes_and_a_reroll_is_saved() {
 }
 
 #[test]
+fn full_probability_still_tracks_the_unit_after_a_jump() {
+    let mut s = fresh();
+    s.set(param::PROBABILITY, 100.0);
+    for bar in [15, 2, 0] {
+        s.run_song(4.0 * bar as f64, 120.0, 4.0, 37, 37, true, dc);
+        assert_eq!(s.read()[reading::UNIT], bar as f32);
+    }
+}
+
+#[test]
 fn extremes_are_finite() {
     for i in 0..param::COUNT {
         for v in [PORTS[i][1], PORTS[i][2]] {

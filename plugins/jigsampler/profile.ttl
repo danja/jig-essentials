@@ -53,14 +53,14 @@
     jig:location <jigsampler.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-IlDDWR6inUdbmlruQL7C+Ox5C9IEp25O6CgDIgMfVnoCc5l07JXxYG9h67axr5b5" .
+    jig:integrity "sha384-G8Br4Er/6xR2HpidHdEn1Blze3ilk26p7ndlyATJSV+K1L52C/OghGSw2Ywcoeol" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigsampler-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigsampler" ;
-    jig:integrity "sha384-UCUChEg+Y1patZCfp5IYRS8f+7/VjXPZfv1msdevBn3dJLEuyMPm+jCcYUSroD9V" .
+    jig:integrity "sha384-zxhBFNe9ocLi1J+nQrbH66XlORdGF+4PrMiXJNbzwpwVDPuFrVVneDTA/NSTnV5r" .
 
 <#ui>
     a jig:UserInterface ;

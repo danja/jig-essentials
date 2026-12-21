@@ -156,3 +156,44 @@ fn mix_zero_is_the_aligned_original_and_extremes_stay_finite() {
     let y = s.run(48000, |n| if n % 700 == 0 { [f32::NAN, 0.0, 0.0, 0.0] } else { [t(n) + 0.2 * x(n), 0.1 * x(n), 0.0, 0.0] });
     assert!(y[0].iter().chain(&y[1]).all(|v| v.is_finite()) && peak(&y[0]) < 5.0);
 }
+
+#[test]
+fn preserve_keeps_the_resonance_while_following_a_midi_target() {
+    // A D3 with a resonance at its eighth harmonic. Correct it to D4.
+    let f0 = hz_of(50.0);
+    let at = |mode: f32| {
+        let mut s = fresh(0.0);
+        s.set(param::FORMANTS, mode);
+        s.set(param::TARGET, 1.0);
+        s.plugin.midi(0x90, 62, 100);
+        let y = s.run(72000, |n| {
+            let phase = core::f64::consts::TAU * f0 as f64 * n as f64 / RATE as f64;
+            let x = (1..=28).map(|k| {
+                let h = k as f64;
+                (phase * h).sin() / (1.0 + ((h - 8.0) / 2.0).powi(2))
+            }).sum::<f64>() as f32 * 0.1;
+            [x, x, 0.0, 0.0]
+        });
+        assert!((s.read()[reading::CORRECTION] - 1200.0).abs() < 5.0);
+        assert!(peak(&y[0]) > 0.01 && y[0] == y[1]);
+        (1..=12).max_by(|a, b| {
+            let level = |k: &i32| amplitude(&y[0], 24000, *k as f32 * 2.0 * f0);
+            level(a).total_cmp(&level(b))
+        }).unwrap()
+    };
+    assert!((3..=5).contains(&at(1.0)));
+    assert!((7..=9).contains(&at(0.0)));
+}
+
+#[test]
+fn preserve_reports_and_aligns_both_delays() {
+    let mut s = fresh(0.0);
+    let x = noise(3);
+    s.set(param::MIX, 0.0);
+    for (mode, delay) in [(1.0, 2047), (0.0, 480), (1.0, 2047)] {
+        s.set(param::FORMANTS, mode);
+        let y = s.run(18000, |n| [x(n), x(n + 11), 0.0, 0.0]);
+        assert_eq!(s.plugin.latency() as usize, delay);
+        assert!((12000..18000).all(|n| y[0][n] == x(n - delay) && y[1][n] == x(n + 11 - delay)));
+    }
+}

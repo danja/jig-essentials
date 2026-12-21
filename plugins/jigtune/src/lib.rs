@@ -5,7 +5,8 @@
 // move; that offset glides at Speed and drives a LiveShifter (shift.rs) whose
 // window is kept at twice a whole number of the voice's periods, so its two
 // taps stay in step and the shift does not comb. Sound with no clear pitch
-// passes through unshifted. The note heard is sent out as MIDI.
+// passes through unshifted. Preserve uses a phase vocoder instead of the taps.
+// The note heard is sent out as MIDI.
 // design.md is the plan.
 
 #![cfg_attr(target_arch = "wasm32", no_std)]
@@ -14,7 +15,7 @@ mod params;
 #[cfg(test)]
 mod tests;
 
-use jig_dsp::{scale, CrossfadeDelay, Io, LiveShifter, Mix, Output, Plugin, Yin, LIVE_WINDOW_MS};
+use jig_dsp::{scale, PhaseVocoder, CrossfadeDelay, Io, LiveShifter, Mix, Output, Plugin, Yin, LIVE_WINDOW_MS};
 use params::{param, reading};
 
 /// The port's scale order to scale.rs's.
@@ -32,6 +33,8 @@ const RELEASE_MS: f32 = 20.0;
 const NOTE_OFF_AFTER: usize = 10;
 /// A new MIDI note starts when the pitch is this far (semitones) from the sounding one.
 const NOTE_CHANGE: f32 = 0.65;
+
+type Vocoder = PhaseVocoder<2048, 1024, 1025>;
 
 struct JigTune {
     rate: f32,
@@ -54,14 +57,21 @@ struct JigTune {
     sounding: i32,
     detected: f32,
     shifter: [LiveShifter<8192>; 2],
+    preserve: bool,
+    started: bool,
+    vocoder: [Vocoder; 2],
+    lifter: usize,
+    blend: f64,
+    warmup: usize,
     dry: [CrossfadeDelay<4096>; 2],
+    spectral_dry: [CrossfadeDelay<4096>; 2],
     mix: Mix,
     output: Output,
 }
 
 impl JigTune {
     fn latency_frames(&self) -> usize {
-        (0.5 * LIVE_WINDOW_MS * 0.001 * self.rate) as usize
+        if self.preserve && self.blend > 0.0 { Vocoder::LATENCY } else { (0.5 * LIVE_WINDOW_MS * 0.001 * self.rate) as usize }
     }
 
     fn nearest_held(&self, midi: f32) -> Option<f32> {
@@ -144,12 +154,14 @@ unsafe impl Plugin for JigTune {
     fn init(&mut self, rate: f32) {
         self.rate = rate;
         self.yin.init(rate);
+        self.lifter = ((rate / 1000.0) as usize).clamp(8, 200);
         self.sounding = -1;
         self.scale = 1;
         self.tracking = 1;
         for c in 0..2 {
             self.shifter[c].init(rate);
-            self.dry[c].set_fade((0.005 * rate) as usize);
+            self.vocoder[c].init();
+            self.spectral_dry[c].reset(Vocoder::LATENCY);
         }
         self.mix.init(rate, params::PORTS[param::MIX as usize][0]);
         self.output.init(rate, params::PORTS[param::OUTPUT as usize][0]);
@@ -177,6 +189,18 @@ unsafe impl Plugin for JigTune {
             param::HUMANISE => self.humanise = value / 100.0,
             param::AMOUNT => self.amount = value / 100.0,
             param::TRACKING => self.tracking = step as usize,
+            param::FORMANTS => {
+                let preserve = value >= 0.5;
+                if !self.started {
+                    self.blend = if preserve { 1.0 } else { 0.0 };
+                } else if preserve && !self.preserve && self.blend == 0.0 {
+                    for v in &mut self.vocoder {
+                        v.reset();
+                    }
+                    self.warmup = Vocoder::LATENCY;
+                }
+                self.preserve = preserve;
+            }
             param::MIX => self.mix.set(value),
             param::OUTPUT => self.output.set(value),
             _ => {}
@@ -198,9 +222,11 @@ unsafe impl Plugin for JigTune {
     }
 
     fn process(&mut self, io: &mut Io, frames: usize) {
+        self.started |= frames > 0;
         let to_glide = pole(self.speed_ms, self.rate);
         let to_unvoiced = pole(RELEASE_MS, self.rate);
         let settle = pole(SETTLE_MS, self.rate);
+        let step = 1.0 / (0.005 * self.rate as f64);
         for n in 0..frames {
             let x = [io.input[0][n], io.input[1][n]];
             let x = [if x[0].is_finite() { x[0] } else { 0.0 }, if x[1].is_finite() { x[1] } else { 0.0 }];
@@ -217,10 +243,30 @@ unsafe impl Plugin for JigTune {
             let ratio = libm::exp(self.settled as f64 * core::f64::consts::LN_2 / 12.0);
             let mix = self.mix.next();
             let level = self.output.next() as f64;
+            // Keep each engine paired with its own dry delay through the
+            // transition. The live path covers the vocoder's first window.
+            if !self.preserve {
+                self.blend = (self.blend - step).max(0.0);
+            } else if self.warmup > 0 {
+                self.warmup -= 1;
+            } else {
+                if self.blend == 0.0 {
+                    io.latency_offset = n as u32;
+                }
+                self.blend = (self.blend + step).min(1.0);
+            }
             for c in 0..2 {
                 let wet = self.shifter[c].process(x[c], ratio);
                 let dry = self.dry[c].process(x[c]);
-                io.output[c][n] = (Mix::blend(wet as f64, dry as f64, mix) * level) as f32;
+                let live = Mix::blend(wet as f64, dry as f64, mix);
+                let mut y = live;
+                if self.preserve || self.blend > 0.0 {
+                    let shifted = self.vocoder[c].process(x[c], ratio, true, 1.0, self.lifter);
+                    let aligned = self.spectral_dry[c].process(x[c]);
+                    let spectral = Mix::blend(shifted as f64, aligned as f64, mix);
+                    y = if self.blend == 1.0 { spectral } else { live + (spectral - live) * self.blend };
+                }
+                io.output[c][n] = (y * level) as f32;
             }
         }
     }

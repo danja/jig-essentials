@@ -52,14 +52,14 @@
     jig:location <jigarp.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-o6KxrdvjoVVEc6o9F/FQ9ZgmiXVmV8NtFjdSVUc0WJz+2k8MyzQhCjUj372XDb10" .
+    jig:integrity "sha384-fA/eZp9DN3qJLq6HOt4iQ0GMN1GzJNusLN1RPVO4CJmhGOBwvfrBSTPifjyfIRWH" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigarp-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigarp" ;
-    jig:integrity "sha384-4iarNpKqzRno9gvvgG3xpwyotyssEo8+6g+84OVW+JidLJk6qoH0iN/CCHwDMapt" .
+    jig:integrity "sha384-0Pn3Xg5OdVZPIr8l83ZETwbByug2AS59IXwpaHyIbiD+t0MsjfQWYg/xXRl7TuWB" .
 
 <#pattern>
     a lv2:InputPort , lv2:ControlPort ;

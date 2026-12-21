@@ -27,7 +27,7 @@
     "audioOutputs": 1,
     "outputChannels": 2,
     "renderQuantum": 128,
-    "latencyFrames": 37,
+    "latencyFrames": 39,
     "stateless": true
   },
   "resources": {
@@ -303,7 +303,7 @@
       "name": "Oversampling",
       "default": 2,
       "minimum": 0,
-      "maximum": 2,
+      "maximum": 3,
       "displayPriority": 40,
       "scalePoints": [
         {
@@ -317,6 +317,10 @@
         {
           "label": "4x",
           "value": 2
+        },
+        {
+          "label": "8x",
+          "value": 3
         }
       ],
       "comment": "Runs the filter at a higher rate, so the saturation and a high cutoff stay clean.",

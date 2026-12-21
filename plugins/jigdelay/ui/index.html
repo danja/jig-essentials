@@ -49,8 +49,8 @@ button[aria-pressed=true] { background:#1f4f96; border-color:#7fb3ff; }
 </main>
 <script>
 'use strict'
-const PORTS = [{"symbol":"mode","name":"Mode","default":0,"minimum":0,"maximum":2,"scalePoints":[{"label":"Stereo","value":0},{"label":"Ping-pong","value":1},{"label":"Mono","value":2}]},{"symbol":"sync","name":"Sync","default":1,"minimum":0,"maximum":1,"scalePoints":[{"label":"Free","value":0},{"label":"Beat","value":1}]},{"symbol":"time_beats","name":"Time","default":8,"minimum":0,"maximum":14,"scalePoints":[{"label":"1/32","value":0},{"label":"1/16 triplet","value":1},{"label":"1/16","value":2},{"label":"1/16 dotted","value":3},{"label":"1/8 triplet","value":4},{"label":"1/8","value":5},{"label":"1/8 dotted","value":6},{"label":"1/4 triplet","value":7},{"label":"1/4","value":8},{"label":"1/4 dotted","value":9},{"label":"1/2 triplet","value":10},{"label":"1/2","value":11},{"label":"1/2 dotted","value":12},{"label":"1/1","value":13},{"label":"2/1","value":14}]},{"symbol":"time_ms","name":"Time (ms)","default":375,"minimum":1,"maximum":4000,"unit":"ms"},{"symbol":"offset","name":"Right offset","default":0,"minimum":-50,"maximum":50,"unit":"pc"},{"symbol":"feedback","name":"Feedback","default":35,"minimum":0,"maximum":110,"unit":"pc"},{"symbol":"low_cut","name":"Low cut","default":80,"minimum":20,"maximum":2000,"unit":"hz"},{"symbol":"high_cut","name":"High cut","default":12000,"minimum":1000,"maximum":20000,"unit":"hz"},{"symbol":"drive","name":"Drive","default":0,"minimum":0,"maximum":24,"unit":"db"},{"symbol":"wow","name":"Wow","default":0,"minimum":0,"maximum":100,"unit":"pc"},{"symbol":"flutter","name":"Flutter","default":0,"minimum":0,"maximum":100,"unit":"pc"},{"symbol":"duck","name":"Duck","default":0,"minimum":0,"maximum":24,"unit":"db"},{"symbol":"freeze","name":"Freeze","default":0,"minimum":0,"maximum":1},{"symbol":"mix","name":"Mix","default":30,"minimum":0,"maximum":100,"unit":"pc"},{"symbol":"output","name":"Output","default":0,"minimum":-24,"maximum":24,"unit":"db"}]
-const READINGS = ["time"]
+const PORTS = [{"symbol":"mode","name":"Mode","default":0,"minimum":0,"maximum":2,"scalePoints":[{"label":"Stereo","value":0},{"label":"Ping-pong","value":1},{"label":"Mono","value":2}]},{"symbol":"sync","name":"Sync","default":1,"minimum":0,"maximum":1,"scalePoints":[{"label":"Free","value":0},{"label":"Beat","value":1}]},{"symbol":"time_beats","name":"Time","default":8,"minimum":0,"maximum":14,"scalePoints":[{"label":"1/32","value":0},{"label":"1/16 triplet","value":1},{"label":"1/16","value":2},{"label":"1/16 dotted","value":3},{"label":"1/8 triplet","value":4},{"label":"1/8","value":5},{"label":"1/8 dotted","value":6},{"label":"1/4 triplet","value":7},{"label":"1/4","value":8},{"label":"1/4 dotted","value":9},{"label":"1/2 triplet","value":10},{"label":"1/2","value":11},{"label":"1/2 dotted","value":12},{"label":"1/1","value":13},{"label":"2/1","value":14}]},{"symbol":"time_ms","name":"Time (ms)","default":375,"minimum":1,"maximum":4000,"unit":"ms"},{"symbol":"offset","name":"Right offset","default":0,"minimum":-50,"maximum":50,"unit":"pc"},{"symbol":"feedback","name":"Feedback","default":35,"minimum":0,"maximum":110,"unit":"pc"},{"symbol":"low_cut","name":"Low cut","default":80,"minimum":20,"maximum":2000,"unit":"hz"},{"symbol":"high_cut","name":"High cut","default":12000,"minimum":1000,"maximum":20000,"unit":"hz"},{"symbol":"drive","name":"Drive","default":0,"minimum":0,"maximum":24,"unit":"db"},{"symbol":"wow","name":"Wow","default":0,"minimum":0,"maximum":100,"unit":"pc"},{"symbol":"flutter","name":"Flutter","default":0,"minimum":0,"maximum":100,"unit":"pc"},{"symbol":"duck","name":"Duck","default":0,"minimum":0,"maximum":24,"unit":"db"},{"symbol":"freeze","name":"Freeze","default":0,"minimum":0,"maximum":1},{"symbol":"mix","name":"Mix","default":30,"minimum":0,"maximum":100,"unit":"pc"},{"symbol":"output","name":"Output","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"right_mode","name":"Right timing","default":0,"minimum":0,"maximum":2,"scalePoints":[{"label":"Offset","value":0},{"label":"Free","value":1},{"label":"Beat","value":2}]},{"symbol":"right_ms","name":"Right time (ms)","default":375,"minimum":1,"maximum":4000,"unit":"ms"},{"symbol":"right_beats","name":"Right time","default":8,"minimum":0,"maximum":14,"scalePoints":[{"label":"1/32","value":0},{"label":"1/16 triplet","value":1},{"label":"1/16","value":2},{"label":"1/16 dotted","value":3},{"label":"1/8 triplet","value":4},{"label":"1/8","value":5},{"label":"1/8 dotted","value":6},{"label":"1/4 triplet","value":7},{"label":"1/4","value":8},{"label":"1/4 dotted","value":9},{"label":"1/2 triplet","value":10},{"label":"1/2","value":11},{"label":"1/2 dotted","value":12},{"label":"1/1","value":13},{"label":"2/1","value":14}]},{"symbol":"oversampling","name":"Oversampling","default":2,"minimum":0,"maximum":3,"scalePoints":[{"label":"Off","value":0},{"label":"2x","value":1},{"label":"4x","value":2},{"label":"8x","value":3}]}]
+const READINGS = ["time","right_time"]
 // ui/common.js
 //
 // What every generated editor shares; bin/generate.js puts it inline ahead of
@@ -195,8 +195,15 @@ const jig = (() => {
 
 jig.meters([
   {
-    "label": "Time",
+    "label": "Left time",
     "reading": "time",
+    "kind": "text",
+    "unit": "ms",
+    "digits": 0
+  },
+  {
+    "label": "Right time",
+    "reading": "right_time",
     "kind": "text",
     "unit": "ms",
     "digits": 0

@@ -2,7 +2,7 @@
 //
 // JigPMix: a gate that opens or closes at the edges of a unit of the song (a beat, a bar, two, four),
 // by a chance that is a function of (seed, reroll, group, unit number). A part of rank r plays when
-// that chance is under the probability raised to r, so in a group every part of lower rank plays
+// that chance is under the probability raised to r, so with matching probabilities and timing every part of lower rank plays
 // whenever one of higher rank does. The gain moves linearly over Fade from the frame of the edge.
 // design.md is the plan.
 
@@ -30,7 +30,6 @@ struct JigPMix {
     /// Whether the last frame was in a playing unit, and the unit it was in.
     open: bool,
     unit: f64,
-    started: bool,
 }
 
 impl JigPMix {
@@ -56,7 +55,6 @@ unsafe impl Plugin for JigPMix {
         self.rerolls = 0;
         self.gain = 1.0;
         self.open = true;
-        self.started = false;
         for i in 0..param::COUNT {
             self.p[i] = PORTS[i][0];
         }
@@ -87,13 +85,14 @@ unsafe impl Plugin for JigPMix {
         let step = if fade >= 1.0 { 1.0 / fade } else { 1.0 };
         let mute_stopped = self.p[param::STOPPED_MUTE as usize] >= 0.5;
         let running = t.playing && t.beats_per_frame > 0.0;
-        let always = self.p[param::PROBABILITY as usize] >= 100.0 && (running || !mute_stopped);
+        let mut last_unit = None;
         for n in 0..frames {
-            let (open, unit) = if always {
-                (true, self.unit)
-            } else if running {
+            let (open, unit) = if running {
                 let u = libm::floor((t.beat + (n as f64 + EPS) * t.beats_per_frame) / unit_beats);
-                (self.plays(u as i64), u)
+                // Parameters are fixed within this call, so only hash each unit once.
+                let open = if last_unit == Some(u) { self.open } else { self.plays(u as i64) };
+                last_unit = Some(u);
+                (open, u)
             } else {
                 (!mute_stopped, self.unit)
             };
@@ -110,7 +109,6 @@ unsafe impl Plugin for JigPMix {
                 io.output[c][n] = if self.gain == 1.0 { x } else { (x as f64 * self.gain) as f32 };
             }
         }
-        self.started = true;
     }
 
     fn read(&mut self, r: &mut [f32]) {
