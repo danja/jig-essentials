@@ -13,7 +13,7 @@ const page = (title, body) => `<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escape(title)} | Jig Essentials</title>
 <link rel="stylesheet" href="/jig-essentials/site.css">
-<header><a href="/jig-essentials/">Jig Essentials</a><a href="/jig-essentials/#guides">Developer guides</a><a href="/jigdaw/">Open Jiggy</a></header>
+<header><a href="/jig-essentials/">Jig Essentials</a><a href="/jig-essentials/#guides">Developer guides</a><a href="https://strandz.it/jiggy/">Open Jiggy</a><a href="https://strandz.it/jig-spec/">Jig specification</a></header>
 <main>${body}</main></html>\n`
 
 export async function manual (from, profile) {
