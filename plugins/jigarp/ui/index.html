@@ -328,7 +328,9 @@ jig.components.stepGrid = ({ count = 16, label = 'Step rests',
       buttons[i].setAttribute('aria-label', `Step ${i + 1}: ${words(on).toLowerCase()}`)
       buttons[i].setAttribute('aria-pressed', on ? 'true' : 'false')
     }
-    summary.textContent = rests.length ? `Resting on steps ${rests.join(', ')}.` : 'No rests: every step plays.'
+    summary.textContent = rests.length
+      ? `Resting on ${rests.length === 1 ? 'step' : 'steps'} ${rests.join(', ')}.`
+      : 'No rests: every step plays.'
     return rests
   }
   jig.onParam.push(changed => {

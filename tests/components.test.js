@@ -211,7 +211,12 @@ test('gainHistory draws the snapshots oldest to newest and names the deepest', (
 })
 
 test('stepGrid toggles steps through jig.set and lists the resting steps', () => {
-  const { jig, view, sent } = frame()
+  const { jig, view, sent, fromHost } = frame()
+  // `jig.set` only sends for a port the profile declares; the rest_1..4
+  // ports are declared here, as the real JigArp profile declares them.
+  fromHost({ type: 'init', parameters: {},
+    profile: { port: Array.from({ length: 4 }, (_, i) => ({
+      symbol: `rest_${i + 1}`, name: `Step ${i + 1}`, default: 0, minimum: 0, maximum: 1 })) } })
   const rests = [false, true, false, false]
   const grid = jig.components.stepGrid({
     count: 4, label: 'Step rests',
@@ -224,7 +229,7 @@ test('stepGrid toggles steps through jig.set and lists the resting steps', () =>
   assert.equal(grid.buttons[0].textContent, '1 Play')
   assert.equal(grid.buttons[1].textContent, '2 Rest')
   assert.equal(grid.buttons[1].attrs['aria-pressed'], 'true')
-  assert.equal(grid.summary.textContent, 'Resting on steps 2.')
+  assert.equal(grid.summary.textContent, 'Resting on step 2.', 'singular')
   grid.buttons[0].fire('click')
   assert.deepEqual(sent(), [{ type: 'parameter', symbol: 'rest_1', value: 1 }])
   assert.equal(grid.summary.textContent, 'Resting on steps 1, 2.')
