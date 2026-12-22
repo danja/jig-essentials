@@ -2,6 +2,37 @@
 
 Newest first. What happened, root cause, prevention.
 
+## 2026-12-22: JigFilter's 24 dB/oct band-pass lost level as Resonance rose
+
+Both SVF sections' band outputs were divided by the resonant section's Q, but the second is
+a Butterworth whose band peaks at 1/sqrt(2). At 80% resonance the band-pass was about 25 dB
+down at its own centre, against the manual's "unity at the cutoff". The Rust test checked
+only the 12 dB/oct band's shape, so it passed. Found when the new editor described the
+curve. Divide each section by its own Q, and test a documented level at every slope and at
+more than one resonance.
+
+## 2026-12-22: JigFilter editor test expectations worked out by hand
+
+Two first-draft assertions were wrong, not the code: the ladder's gain at the cutoff at 20%
+resonance (−9.9 dB, not −6.9) and 1 kHz's place on the log axis (log10(50) / 3 of the way,
+not half). Compute an expected value from the formula in the test, or check it with a
+one-line script, before writing it down as a literal.
+
+## 2026-12-22: stepGrid test declared its ports in a second init
+
+The `stepGrid` test sent a second `init` to declare `rest_1`..`rest_4`, but `ui/common.js`
+hears only the first, so `jig.set` found no port and sent nothing. It also expected the
+summary to change on click, while views redraw only on the host's echoed `parameter`
+(messaging.md 2.3). `frame()` now takes the profile's ports for its one `init`, and the test
+echoes each request back as a host would. Give a stub frame everything in its first `init`,
+and echo every `jig.set` the test means to see take effect.
+
+## 2026-12-22: JigDistort view looked a port up by symbol on `jig.ports`
+
+The first draft of the view read `jig.ports.mode`, which is undefined: `jig.ports` is the
+`PORTS` array, and `init` refills it in place. Found by reading `ui/common.js` before the
+first test run. Use `jig.ports.find(p => p.symbol === 'mode')`, or `jig.params` for a value.
+
 ## 2026-12-22: JigLimit auto-release test measured the delayed loud signal
 
 The first recovery test checked the output immediately after the loud burst ended and saw the

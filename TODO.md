@@ -66,7 +66,8 @@ not per plugin. `crates/jig-dsp/src/plugin.rs` currently offers `instance`, `run
       `tests/components.test.js` drives them against a stub frame and
       `tests/editors.test.js` checks inlining. Still to write: the remaining planned ones
       (`envelopeEditor`, `correlation`/`goniometer`, `pitchDisplay`, `waveform`,
-      `stepGrid`, `keyboard`/`scaleChooser`).
+      `keyboard`/`scaleChooser`), and lanes and a current step for `stepGrid`, which
+      exists as one row and is used by JigArp.
 - [x] Create `ui/curves.js` from JigEQ's `bandGain` and JigComp's `gainAt`; the generator
       inlines it into every editor. `tests/curves.test.js` holds its constants against the
       Rust and its maths directly; the two plugin tests check it against the modules.
@@ -94,8 +95,10 @@ These are deliberate scope gaps, not hidden code defects. Work them one plugin a
       the new `gainHistory` component with a text value for the deepest cut.
 - [ ] JigDelay: looper and tap tempo.
 - [ ] JigVerb: shimmer and other effects; decay plot.
-- [ ] JigDistort: transfer-curve editor.
-- [ ] JigFilter: response-curve editor.
+- [x] JigDistort: transfer-curve editor. `curves.shaper` mirrors the module's curves, a new
+      `input_peak` reading marks the live level, and `tests/jigdistort.test.js` covers it.
+- [x] JigFilter: response-curve editor, from `curves.filterGain`, held against the module;
+      fixed the 24 dB/oct band-pass, which lost level as Resonance rose.
 - [ ] JigMod: LFO shape display.
 - [ ] JigHarmony: keyboard display.
 - [ ] JigVoc: strip editor.
@@ -105,7 +108,7 @@ These are deliberate scope gaps, not hidden code defects. Work them one plugin a
 - [ ] JigSampler: multi-zone sample mapping.
 - [ ] JigGM: redistributable GM bank; the built-in fallback is not 128 distinct timbres.
 - [ ] JigBeatGen: grid editing and hit locks.
-- [ ] JigArp: per-step rests.
+- [x] JigArp: per-step rests, a 16-step cycle drawn by `stepGrid`; tested in Rust and Node.
 - [ ] JigBassGen: next-chord lookahead for walking bass.
 - [ ] JigMelGen: contour selection and call/response phrases.
 - [ ] JigChordGen: incoming roots in progression mode.

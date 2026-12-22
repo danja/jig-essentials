@@ -1,0 +1,2 @@
+/* plugins/jigfilter/ui/view.css: the response graph, after ui/common.css. */
+.live { fill:none; stroke:var(--dim); stroke-width:1.5; stroke-dasharray:4 4; }

@@ -54,8 +54,21 @@ in L/R → [ oversample ↑ → ladder (ZDF) or SVF (TPT) → oversample ↓ ] �
 
 ## Editor
 
-Meters only: the cutoff right now, in Hz. Not yet: the filter's response curve with the moving
-cutoff drawn on it.
+The filter's response from 20 Hz to 20 kHz, drawn from Model, Type, Slope, Cutoff and
+Resonance. Drive is left out, because it saturates and does not change the curve's shape.
+The curve is the analogue prototype, which the filters are matched to, so it is exact below
+a twelfth of the sample rate and close above. A sentence beside it says the same in words:
+the filter, its cutoff and resonance, its gain at the cutoff, and any peak.
+
+One handle sits at the cutoff. Drag it across to move Cutoff and up to raise Resonance:
+0% is on the 0 dB line and 100% at the top. A drag is one gesture for both. With the
+handle focused, Left and Right move the cutoff a semitone, Up and Down move Resonance by
+5%, and Shift makes each step a fifth as large.
+
+While the envelope or the LFO moves the cutoff, a dashed curve and line show where it is
+now. They are hidden when the cutoff is where it is set, and when the system asks for
+reduced motion. Cutoff now, in Hz, is always given as text. Every control stays in the
+host's panel.
 
 ---
 
@@ -85,6 +98,10 @@ cutoff drawn on it.
   after a jump of the transport (a sine; a square's edge can land a sample either side).
 - Extremes (cutoff 20 Hz and 20 kHz, resonance 100%, audio-rate LFO, NaN in) stay finite.
 - The latency is 39 frames at every oversampling, and the dry path is aligned bit for bit.
+- The band-pass is within 0.5 dB of unity at the cutoff at both slopes and any resonance.
+- `tests/jigfilter.test.js` holds `ui/curves.js`'s `filterGain` constants to `src/lib.rs`,
+  holds the drawn curve within 0.5 dB of the built module at 8x, and runs the generated
+  editor in a stub frame (handle, gestures, keys, the moving cutoff, reduced motion).
 
 ### Reference
 
@@ -99,7 +116,9 @@ Best guesses, to revisit. Each was an open question.
 - No separate beat-synced envelope. Beat-locked movement comes from the synced LFO, whose shapes include ramps and a square.
 - Latency is a constant 39 frames (the rounded 8x case) at every Oversampling, as in JigDistort. The 4x and 8x filters have delays of 36.5 and 39.25 samples before padding. Integer padding leaves at most half a sample of difference.
 - The SVF's band-pass is scaled to unity at the cutoff. A 24 dB/oct slope puts a plain
-  Butterworth section after the resonant one.
+  Butterworth section after the resonant one, and each section's band output is divided by
+  its own Q. (Until 2026-12-22 both were divided by the resonant section's Q, which left
+  the 24 dB/oct band-pass about 25 dB down at 80% resonance.)
 - The ladder's feedback is 4.4 at full resonance, a little past the 4 where it rings, and the
   loop is bounded by a tanh that gets harder with Drive.
 - Cutoff modulation: the envelope reads 0 at −40 dBFS and 1 at 0 dBFS, and moves the cutoff by

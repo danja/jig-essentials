@@ -1,0 +1,6 @@
+/* plugins/jigdistort/ui/view.css: the transfer curve, after ui/common.css. */
+.shaper { max-width:260px; margin:0 auto 10px; display:block; }
+.axis { stroke:var(--grid); stroke-width:1; }
+.unity { stroke:var(--grid); stroke-dasharray:3 3; }
+.peak { stroke:var(--dim); stroke-dasharray:2 4; }
+.dot { fill:var(--fg); }

@@ -75,6 +75,25 @@ fn the_svf_has_four_types_and_two_slopes() {
 }
 
 #[test]
+fn the_band_pass_is_unity_at_the_cutoff_at_both_slopes() {
+    // Each section is scaled by its own Q; dividing the Butterworth section by the
+    // resonant one's Q once left the 24 dB/oct band 25 dB down at 80%.
+    for slope in [0.0, 1.0] {
+        for resonance in [0.0, 50.0, 80.0] {
+            let mut s = fresh();
+            s.set(param::MODEL, 1.0);
+            s.set(param::TYPE, 2.0);
+            s.set(param::SLOPE, slope);
+            s.set(param::RESONANCE, resonance);
+            s.set(param::CUTOFF, 1000.0);
+            s.run(24000, |_| [0.0; 4]);
+            let centre = response(&mut s, 1000.0);
+            assert!(centre.abs() < 0.5, "slope {slope}, resonance {resonance}: {centre} dB");
+        }
+    }
+}
+
+#[test]
 fn the_envelope_opens_the_filter_for_louder_playing() {
     let level = |amp: f32| {
         let mut s = fresh();

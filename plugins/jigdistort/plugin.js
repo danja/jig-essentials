@@ -39,8 +39,6 @@ export default {
     mix({ displayPriority: 50, comment: 'Blend with the clean signal, for parallel distortion. The clean path is aligned.' }),
     output({ displayPriority: 30 })
   ],
-  readings: ['gain'],
-  meters: [
-    { label: 'Auto-gain', reading: 'gain', kind: 'text', unit: 'dB', digits: 1 }
-  ]
+  // The editor is ui/view.js: the transfer curve, with the input peak marked on it.
+  readings: ['gain', 'input_peak']
 }

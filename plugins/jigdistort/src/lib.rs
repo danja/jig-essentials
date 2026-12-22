@@ -24,6 +24,15 @@ const TONE_SLOPE: f64 = 3.0;
 const AUTO_SECONDS: f64 = 0.3;
 const AUTO_LIMIT_DB: f32 = 30.0;
 const ADAA_EPS: f64 = 1.0e-9;
+// The curves' fixed numbers, named so ui/curves.js can be checked against them.
+/// Fuzz is Tape's tanh at this many times the drive.
+pub const FUZZ_GAIN: f64 = 5.0;
+/// Tube's negative half is tanh at this fraction of the drive, scaled back up, so it saturates later.
+pub const TUBE_SOFTEN: f64 = 0.5;
+/// Full Bias moves the working point by this much, in the drive-scaled domain.
+pub const BIAS_RANGE: f64 = 2.0;
+/// Overdrive is the crate's soft clipper at this threshold.
+pub const OVERDRIVE_THRESHOLD: f64 = 1.0;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Mode {
@@ -60,13 +69,13 @@ impl Mode {
         match self {
             Mode::Tape => libm::tanh(x),
             Mode::Tube => {
-                if x >= 0.0 { libm::tanh(x) } else { libm::tanh(0.5 * x) / 0.5 }
+                if x >= 0.0 { libm::tanh(x) } else { libm::tanh(TUBE_SOFTEN * x) / TUBE_SOFTEN }
             }
             Mode::Soft => {
                 let a = libm::fabs(x);
                 if a <= 1.0 { 1.5 * (x - x * x * x / 3.0) } else { libm::copysign(1.0, x) }
             }
-            Mode::Fuzz => libm::tanh(5.0 * x),
+            Mode::Fuzz => libm::tanh(FUZZ_GAIN * x),
             Mode::Fold => libm::sin(core::f64::consts::FRAC_PI_2 * x),
             _ => x,
         }
@@ -77,13 +86,13 @@ impl Mode {
         match self {
             Mode::Tape => ln_cosh(x),
             Mode::Tube => {
-                if x >= 0.0 { ln_cosh(x) } else { ln_cosh(0.5 * x) / 0.25 }
+                if x >= 0.0 { ln_cosh(x) } else { ln_cosh(TUBE_SOFTEN * x) / (TUBE_SOFTEN * TUBE_SOFTEN) }
             }
             Mode::Soft => {
                 let a = libm::fabs(x);
                 if a <= 1.0 { 1.5 * (0.5 * x * x - x * x * x * x / 12.0) } else { 0.625 + (a - 1.0) }
             }
-            Mode::Fuzz => ln_cosh(5.0 * x) / 5.0,
+            Mode::Fuzz => ln_cosh(FUZZ_GAIN * x) / FUZZ_GAIN,
             Mode::Fold => -libm::cos(core::f64::consts::FRAC_PI_2 * x) / core::f64::consts::FRAC_PI_2,
             _ => 0.5 * x * x,
         }
@@ -141,6 +150,8 @@ struct JigDistort {
     power_in: f64,
     power_out: f64,
     auto_gain: f32,
+    // The largest input after the pre cuts since the last read, for the editor's marker.
+    peak: f32,
     mix: Mix,
     output: Output,
 }
@@ -187,7 +198,7 @@ unsafe impl Plugin for JigDistort {
         self.oversampler = [Oversampler::new(), Oversampler::new()];
         self.clipper = [Clipper::new(), Clipper::new()];
         for c in 0..2 {
-            self.clipper[c].set(Shape::Soft, 1.0);
+            self.clipper[c].set(Shape::Soft, OVERDRIVE_THRESHOLD);
             self.dc[c].set_cutoff(rate, 10.0);
             self.tilt[c] = Tilt::new();
             self.pad[c].set_fade((0.005 * rate) as usize);
@@ -288,6 +299,7 @@ unsafe impl Plugin for JigDistort {
                 if self.high_on {
                     v = self.high[c].process(v);
                 }
+                self.peak = self.peak.max(libm::fabs(v) as f32);
                 let shaped = if self.mode == Mode::Crush {
                     // At the base rate: hold every `hold` samples, then round to the grid.
                     if self.held_count == 0 {
@@ -302,7 +314,7 @@ unsafe impl Plugin for JigDistort {
                     let adaa = &mut self.adaa[c];
                     let clipper = &mut self.clipper[c];
                     let y = self.oversampler[c].process(padded as f32, |s| {
-                        let s = s + bias * 2.0;
+                        let s = s + bias * BIAS_RANGE;
                         if mode == Mode::Overdrive { clipper.process(s) } else { adaa.process(mode, s) }
                     });
                     y as f64
@@ -339,6 +351,8 @@ unsafe impl Plugin for JigDistort {
 
     fn read(&mut self, r: &mut [f32]) {
         r[reading::GAIN] = 20.0 * libm::log10f(self.auto_gain.max(1.0e-6));
+        r[reading::INPUT_PEAK] = self.peak;
+        self.peak = 0.0;
     }
 }
 

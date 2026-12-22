@@ -246,7 +246,9 @@ const jig = (() => {
 //
 // The curves an editor draws from its parameters. Both mirror maths that also
 // lives in Rust: bandGain follows eq.rs's analogue prototype (which the digital
-// bands are matched to), and gainAt follows dynamics.rs's GainComputer. Keeping
+// bands are matched to), gainAt follows dynamics.rs's GainComputer, and shaper
+// follows JigDistort's Mode::curve and shaper.rs's soft Clipper, and
+// filterGain follows JigFilter's SVF and ladder prototypes. Keeping
 // one copy here lets one test hold each against the module, rather than two
 // plugin tests carrying drifting copies.
 //
@@ -258,6 +260,19 @@ const curves = (() => {
   // Caps on the lower stage. Mirrors jig_dsp::dynamics.
   const MAX_BOOST_DB = 24
   const MAX_CUT_DB = -80
+  // JigDistort's curve constants. Mirror plugins/jigdistort/src/lib.rs.
+  const FUZZ_GAIN = 5
+  const TUBE_SOFTEN = 0.5
+  const BIAS_RANGE = 2
+  const OVERDRIVE_THRESHOLD = 1
+  // JigFilter's resonance mapping. Mirrors plugins/jigfilter/src/lib.rs.
+  const LADDER_K_MAX = 4.4
+  const SVF_Q_MIN = 0.70710678
+  const SVF_Q_SPAN = 40
+  // The deepest a filter curve is drawn, so a notch or the far stop band stays finite.
+  const FILTER_FLOOR_DB = -120
+  // Mode index -> name, in JigDistort's scale-point order.
+  const SHAPER_MODES = ['tape', 'tube', 'soft', 'overdrive', 'fuzz', 'fold', 'crush']
 
   /** A band's gain in dB at `hz`. `get(band, key)` reads the band's settings. */
   function bandGain (band, hz, get, extra = 0) {
@@ -308,7 +323,81 @@ const curves = (() => {
     return gain + p('makeup')
   }
 
-  return { ORDERS, MAX_BOOST_DB, MAX_CUT_DB, bandGain, gainAt }
+  /** JigDistort's memoryless curve for a mode, at a drive-scaled, biased sample. */
+  function shape (mode, x) {
+    switch (SHAPER_MODES[mode]) {
+      case 'tape': return Math.tanh(x)
+      case 'tube': return x >= 0 ? Math.tanh(x) : Math.tanh(TUBE_SOFTEN * x) / TUBE_SOFTEN
+      case 'soft': return Math.abs(x) <= 1 ? 1.5 * (x - x ** 3 / 3) : Math.sign(x)
+      case 'overdrive': {
+        const w = OVERDRIVE_THRESHOLD / 2
+        const a = Math.abs(x)
+        return Math.sign(x) * (a <= w ? a : w + w * Math.tanh((a - w) / w))
+      }
+      case 'fuzz': return Math.tanh(FUZZ_GAIN * x)
+      case 'fold': return Math.sin(Math.PI / 2 * x)
+      default: return x
+    }
+  }
+
+  /**
+   * JigDistort's static curve: the shaper's output for an input sample `x`
+   * (after the pre cuts), at a linear `drive`, `bias` from -1 to 1 and
+   * `bits` for Crush. The bias offset at silence is taken out, as the DC
+   * blocker does. Leaves out ADAA, oversampling, tone and auto-gain, which
+   * change the sound over time and not the curve's shape.
+   */
+  function shaper (x, { mode, drive, bias = 0, bits = 8 }) {
+    const m = Math.round(mode)
+    if (SHAPER_MODES[m] === 'crush') {
+      const steps = 2 ** (Math.round(bits) - 1)
+      return Math.round(Math.max(-1, Math.min(1, x * drive)) * steps) / steps
+    }
+    const offset = bias * BIAS_RANGE
+    return shape(m, x * drive + offset) - shape(m, offset)
+  }
+
+  /**
+   * JigFilter's gain in dB at `hz`: the analogue prototype of the SVF or the
+   * ladder, which the zero-delay-feedback filters are bilinear-matched to.
+   * Drive, which saturates, is left out. `model` 0 is the ladder; `type` is
+   * Low-pass, High-pass, Band-pass, Notch; `slope` 1 is two SVF sections;
+   * `resonance` is 0 to 100.
+   */
+  function filterGain (hz, { model, type, slope, cutoff, resonance }) {
+    const w = hz / cutoff
+    const amount = Math.max(0, Math.min(100, resonance)) / 100
+    // Complex numbers as [re, im].
+    const mul = ([a, b], [c, d]) => [a * c - b * d, a * d + b * c]
+    const div = ([a, b], [c, d]) => { const m = c * c + d * d; return [(a * c + b * d) / m, (b * c - a * d) / m] }
+    let h
+    if (Math.round(model) === 0) {
+      // Four one-pole sections, G = 1 / (1 + s), with feedback k: G^4 / (1 + k G^4).
+      const k = LADDER_K_MAX * amount
+      let g4 = [1, 0]
+      for (let i = 0; i < 4; i++) g4 = div(g4, [1, w])
+      h = div(g4, [1 + k * g4[0], k * g4[1]])
+    } else {
+      const q = SVF_Q_MIN * SVF_Q_SPAN ** amount
+      const kind = Math.round(type)
+      h = [1, 0]
+      // The second section, in a 24 dB/oct slope, is a Butterworth. Each band
+      // output is divided by its own section's Q, 1 / (2r), so it peaks at unity.
+      const dampings = Math.round(slope) >= 1 ? [0.5 / q, Math.SQRT1_2] : [0.5 / q]
+      for (const r of dampings) {
+        const d = [1 - w * w, 2 * r * w]
+        const top = kind === 1 ? [-w * w, 0] : kind === 2 ? [0, 2 * r * w] : kind === 3 ? [1 - w * w, 0] : [1, 0]
+        h = mul(h, div(top, d))
+      }
+    }
+    const power = h[0] * h[0] + h[1] * h[1]
+    return Math.max(10 * Math.log10(power), FILTER_FLOOR_DB)
+  }
+
+  return {
+    ORDERS, MAX_BOOST_DB, MAX_CUT_DB, FUZZ_GAIN, TUBE_SOFTEN, BIAS_RANGE, OVERDRIVE_THRESHOLD,
+    SHAPER_MODES, LADDER_K_MAX, SVF_Q_MIN, SVF_Q_SPAN, FILTER_FLOOR_DB, bandGain, gainAt, shaper, filterGain
+  }
 })()
 
 // common.js defines `jig` before this file is inlined; a Node test supplies a

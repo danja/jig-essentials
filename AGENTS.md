@@ -69,7 +69,7 @@ plugins/<name>/
 crates/jig-dsp/    the shared DSP: blocks, stages, the Plugin trait, test helpers
 bin/               generate.js, build-plugin.sh, new-plugin.sh, stages.js
 ui/                common.js and common.css, the shared editor runtime
-tests/             Node tests: cross-plugin checks, plus suites for 9 plugins so far
+tests/             Node tests: cross-plugin checks, plus suites for 12 plugins so far
 ```
 
 A folder holding only `design.md` is a planned plugin. Start its code with

@@ -10,8 +10,8 @@ The governing rules are JigDAW's: contract section 9, `messaging.md` section 2, 
 
 ## 1. Where things stand
 
-The generated panel is still the default. Eleven plugins have a hand-written `ui/view.js`;
-thirteen more use the generated meters-only editor. Every editor is inlined by
+The generated panel is still the default. Fifteen plugins have a hand-written `ui/view.js`;
+ten more use the generated meters-only editor. Every editor is inlined by
 `bin/generate.js` after `ui/common.js` and `ui/common.css`, so the profile digest covers
 everything the page runs. The remaining editor gaps are tracked in `TODO.md`.
 
@@ -51,7 +51,7 @@ From contract section 9 and `docs/plugins.md` under UI:
 | Util, Tilt, Delay, Verb, Mod | panel | — |
 | Meter, Limit, Glue, Gate, Trans | meters editor | level, reduction, held values |
 | EQ, Filter | graph editor | response over spectrum, handles |
-| Comp, Distort | curve editor | transfer curve with live dot, meters |
+| Comp, Distort | curve editor | transfer curve with live dot, meters (Distort's is sample in against sample out) |
 | Spect, Denoise | spectrum editor | spectrum, noise profile |
 | Stereo | meters editor | correlation, goniometer |
 | Duck, TapeStop (curve) | envelope editor | drawn breakpoints |
@@ -142,20 +142,22 @@ further work.
 | `freqGraph` | 20 Hz–20 kHz log axis, dB axis, grid, labels | exists | EQ, Filter, Spect, Denoise, Comp (crossovers), Tilt if it gets an editor |
 | `spectrumLayer` | live spectrum filled under a graph | exists; uses `freqGraph` | EQ, Spect, Denoise |
 | `handle` | focusable, draggable point with keyboard map and gestures | exists; uses `freqGraph` | EQ bands, Comp crossovers, Filter, Duck and TapeStop points, Sampler markers |
-| `transferCurve` | input dB against output dB, unity line, live dot | exists | Comp, Glue, Gate, Distort |
+| `transferCurve` | input dB against output dB, unity line, live dot | exists | Comp, Glue, Gate. Distort draws a waveshaper, sample against sample, in its own view, from `curves.shaper` |
 | `gainHistory` | scrolling history of gain-reduction readings, with the deepest as text | exists; uses `figures` | Glue, Limit (both use it) |
 | `envelopeEditor` | breakpoints over a beat or time axis | to write | Duck, TapeStop |
 | `correlation`, `goniometer` | phase readings, and a scatter of samples | to write | Meter, Stereo |
 | `pitchDisplay` | note, cents, strobe | to write | Tuner, Tune |
 | `waveform` | overview with markers and zones | to write | Sampler, IR |
-| `stepGrid` | lanes of steps, current step | to write | BeatGen, Arp, PMix, BassGen |
+| `stepGrid` | one row of play/rest steps as buttons, with the resting steps in a sentence | exists, one lane; several lanes and the current step still to write | Arp (uses it); BeatGen, PMix, BassGen |
 | `keyboard`, `scaleChooser` | keys held or chosen, scale degrees | to write | Harmony, ChordGen, MelGen, Tune, Arp |
 
 Components that draw a curve from parameters use **`ui/curves.js`** (exists): the analogue EQ
-prototypes from `eq.rs`, the `GainComputer` curve from `dynamics.rs`, and later the SVF and
-ladder responses. Both functions are pure — a caller passes `get(band, key)` for the settings —
-and `jig.curves` exposes them to a view. `tests/curves.test.js` checks the constants against
-the Rust and the maths directly; JigEQ and JigComp hold the curves against their built modules.
+prototypes from `eq.rs`, the `GainComputer` curve from `dynamics.rs`, JigDistort's shaper
+(`shaper`) and JigFilter's SVF and ladder responses (`filterGain`). They are pure: a caller
+passes the settings, so a test can evaluate them without a host. `jig.curves` exposes them to
+a view. `tests/curves.test.js` checks the EQ and dynamics constants against the Rust and the
+maths directly; JigEQ, JigComp and JigFilter hold their curves against their built modules,
+and the JigDistort and JigFilter tests check their own constants.
 
 ## 6. Visual design
 

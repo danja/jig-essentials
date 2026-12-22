@@ -52,7 +52,7 @@
     jig:location <jigfilter.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-Ls144zZ5H5JqTv288w925w3kij67/VVGXbODJ7BnET2fIO4HdMkJ8eU0AMo/I0eT" .
+    jig:integrity "sha384-V/vsw6to+Lls+eWDk6xrB3eiAbsU0BfplBjx8/w7hDzjGsC9VEpKWv4ctbnb3dMa" .
 
 <#processor>
     a jig:Processor ;
@@ -65,7 +65,7 @@
     a jig:UserInterface ;
     jig:location <ui/index.html> ;
     jig:mediaType "text/html" ;
-    jig:integrity "sha384-NE6WVgWJH78GfLZ/ymuKhpBixfXdnvtUJ2WkaNJ+e+knulNhv6JZxJuRPqKQxm1S" .
+    jig:integrity "sha384-4wkghUWJUJcDPy8xPfuU/d4yU20mhrku0wfqe1GE5zu6cyO8JjDfldeigwG6ys7R" .
 
 <#model>
     a lv2:InputPort , lv2:ControlPort ;

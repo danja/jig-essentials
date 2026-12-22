@@ -23,8 +23,13 @@ const PAD: usize = 64;
 /// One LFO cycle in beats (quarter notes), in the order of the Length choices.
 const LFO_BEATS: [f64; 9] = [32.0, 16.0, 8.0, 4.0, 2.0, 1.0, 0.5, 0.25, 0.125];
 const DEFAULT_BEATS_PER_SECOND: f64 = 2.0;
+// Named so ui/curves.js, which draws the response, can be checked against them.
 /// The ladder's feedback at 100%: past the 4 at which it rings by itself.
-const LADDER_K_MAX: f64 = 4.4;
+pub const LADDER_K_MAX: f64 = 4.4;
+/// The SVF's Q at 0% Resonance, a Butterworth section.
+pub const SVF_Q_MIN: f64 = 0.70710678;
+/// The SVF's Q rises by this factor from 0% to 100% Resonance, exponentially.
+pub const SVF_Q_SPAN: f64 = 40.0;
 
 struct JigFilter {
     rate: f32,
@@ -198,7 +203,7 @@ unsafe impl Plugin for JigFilter {
             let drive = self.drive;
             let ladder = self.ladder;
             let (kind, sections) = (self.kind, if self.two_sections { 2 } else { 1 });
-            let q = 0.70710678 * libm::pow(40.0, self.resonance);
+            let q = SVF_Q_MIN * libm::pow(SVF_Q_SPAN, self.resonance);
             let k_ladder = LADDER_K_MAX * self.resonance;
             for c in 0..2 {
                 if ladder {
@@ -220,12 +225,12 @@ unsafe impl Plugin for JigFilter {
                     } else {
                         let s = if drive < 1.0e-3 { s } else { libm::tanh(drive * s) / drive };
                         let mut v = s;
-                        for stage in svf.iter_mut().take(sections) {
+                        for (i, stage) in svf.iter_mut().take(sections).enumerate() {
                             let o = stage.process(v);
                             v = match kind {
                                 1 => o.high,
-                                // The raw band's peak is Q: bring it to unity.
-                                2 => o.band / q,
+                                // Each section's raw band peaks at its own Q: bring it to unity.
+                                2 => o.band / if i == 0 { q } else { core::f64::consts::FRAC_1_SQRT_2 },
                                 3 => o.high + o.low,
                                 _ => o.low,
                             };

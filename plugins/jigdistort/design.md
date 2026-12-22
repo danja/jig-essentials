@@ -54,8 +54,19 @@ same latency so that Mix stays aligned.
 
 ## Editor
 
-Meters only: the auto-gain being applied, in dB. Not yet: the transfer curve of the current
-mode and drive, with the signal's level marked on it.
+The transfer curve of the current Mode, Drive, Bias and (in Crush) Bits: input sample
+across, shaper output up, with the unity line dashed. The curve is scaled to fill the
+height, because auto-gain, not the curve, sets the output level. What it shows is the
+shape. Bias is drawn as the module applies it, with the offset at silence taken out, as
+the DC blocker does. ADAA, oversampling, Tone and auto-gain are left out. They change how
+the sound develops over time, not the curve's shape.
+
+The input peak since the last reading, taken after the pre cuts, is marked by a dot on
+the curve and dotted lines at plus and minus that level. A peak above full scale sits at
+the edge. Below the curve, Input peak (dBFS, with a bar) and Auto-gain (dB) are text.
+The curve's title says the mode, what it does, the drive, the bias or bits, and the
+input peak, so a screen reader hears the same thing. Every control stays in the host's
+panel.
 
 ---
 
@@ -86,6 +97,10 @@ mode and drive, with the signal's level marked on it.
 - The reported latency is true and constant across oversampling factors.
 - Mix 0 equals the input delayed by the latency, bit for bit, at 2x, 4x and 8x. The latency is 39
   frames at every setting, and the shaped path and the Crush path each peak there.
+- The `input_peak` reading is the largest input after the pre cuts since the last read, and
+  it clears when read.
+- `tests/jigdistort.test.js` holds `ui/curves.js`'s `shaper` constants and mode order to
+  `src/lib.rs`, checks each mode's shape, and runs the generated editor in a stub frame.
 - Crush holds and quantises to the grid; Fold stays within 1.05; Tone tilts by more than
   12 dB between 125 Hz and 8 kHz each way; every mode survives NaN and 48 dB of drive.
 

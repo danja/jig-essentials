@@ -1,7 +1,7 @@
 // plugins/jigfilter/plugin.js
 //
 // What JigFilter is; bin/generate.js makes the profile, src/params.rs, the
-// processor and, from `meters`, the editor. design.md says what each port is
+// processor and, with ui/view.js, the editor. design.md says what each port is
 // for. The LFO's beat lengths are in src/lib.rs (LFO_BEATS), in this order.
 import { mix, output } from '../../bin/stages.js'
 
@@ -51,8 +51,6 @@ export default {
     mix({ displayPriority: 50, comment: 'Blend with the unfiltered signal. The unfiltered path is aligned.' }),
     output({ displayPriority: 30 })
   ],
-  readings: ['cutoff'],
-  meters: [
-    { label: 'Cutoff now', reading: 'cutoff', kind: 'text', unit: 'Hz', digits: 0 }
-  ]
+  // The editor is ui/view.js: the response curve, with the moving cutoff.
+  readings: ['cutoff']
 }

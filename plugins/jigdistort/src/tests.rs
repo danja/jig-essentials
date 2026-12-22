@@ -200,3 +200,19 @@ fn bad_input_extremes_and_block_sizes() {
     let n = a.len().min(b.len());
     assert_eq!(a[..n], b[..n]);
 }
+
+#[test]
+fn the_input_peak_is_read_and_cleared() {
+    let mut s = fresh();
+    render(&mut s, 440.0, 0.5, 4800);
+    let r = s.read();
+    assert!((r[reading::INPUT_PEAK] - 0.5).abs() < 0.01, "{}", r[reading::INPUT_PEAK]);
+    s.run(4800, |_| [0.0; 4]);
+    assert_eq!(s.read()[reading::INPUT_PEAK], 0.0);
+    // After the pre cuts: a low cut at 1 kHz takes most of a 50 Hz tone out.
+    s.set(param::PRE_LOW_CUT, 1000.0);
+    render(&mut s, 50.0, 0.5, 9600);
+    s.read();
+    render(&mut s, 50.0, 0.5, 4800);
+    assert!(s.read()[reading::INPUT_PEAK] < 0.01);
+}

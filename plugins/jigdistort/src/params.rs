@@ -37,4 +37,5 @@ pub const PORTS: [[f32; 3]; param::COUNT] = [
 
 pub mod reading {
     pub const GAIN: usize = 0;
+    pub const INPUT_PEAK: usize = 1;
 }

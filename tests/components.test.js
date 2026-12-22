@@ -36,7 +36,7 @@ function node (tag) {
   }
 }
 
-function frame (readingsList = []) {
+function frame (readingsList = [], profilePorts = []) {
   const sent = []
   const listeners = {}
   const parent = { postMessage: (message, origin) => sent.push({ message, origin }) }
@@ -57,7 +57,7 @@ function frame (readingsList = []) {
     readingsList, parent, window, document, ResizeObserver)
   jig.start()
   listeners.message({ source: parent, origin: HOST,
-    data: { type: 'init', parameters: {}, profile: { port: [] } } })
+    data: { type: 'init', parameters: {}, profile: { port: profilePorts } } })
   const after = sent.length
   const fromHost = data => listeners.message({ source: parent, origin: HOST, data })
   return {
@@ -211,12 +211,10 @@ test('gainHistory draws the snapshots oldest to newest and names the deepest', (
 })
 
 test('stepGrid toggles steps through jig.set and lists the resting steps', () => {
-  const { jig, view, sent, fromHost } = frame()
-  // `jig.set` only sends for a port the profile declares; the rest_1..4
-  // ports are declared here, as the real JigArp profile declares them.
-  fromHost({ type: 'init', parameters: {},
-    profile: { port: Array.from({ length: 4 }, (_, i) => ({
-      symbol: `rest_${i + 1}`, name: `Step ${i + 1}`, default: 0, minimum: 0, maximum: 1 })) } })
+  // `jig.set` only sends for a port the profile declares, and only the first
+  // init is heard, so the rest_1..4 ports go in that init, as JigArp's do.
+  const { jig, sent, fromHost } = frame([], Array.from({ length: 4 }, (_, i) => ({
+    symbol: `rest_${i + 1}`, name: `Step ${i + 1}`, default: 0, minimum: 0, maximum: 1 })))
   const rests = [false, true, false, false]
   const grid = jig.components.stepGrid({
     count: 4, label: 'Step rests',
@@ -230,11 +228,17 @@ test('stepGrid toggles steps through jig.set and lists the resting steps', () =>
   assert.equal(grid.buttons[1].textContent, '2 Rest')
   assert.equal(grid.buttons[1].attrs['aria-pressed'], 'true')
   assert.equal(grid.summary.textContent, 'Resting on step 2.', 'singular')
-  grid.buttons[0].fire('click')
+  // The view redraws only on the host's echo (messaging.md 2.3), so the test
+  // plays the host and sends each request back.
+  const press = i => {
+    grid.buttons[i].fire('click')
+    fromHost(sent().at(-1))
+  }
+  press(0)
   assert.deepEqual(sent(), [{ type: 'parameter', symbol: 'rest_1', value: 1 }])
   assert.equal(grid.summary.textContent, 'Resting on steps 1, 2.')
-  grid.buttons[1].fire('click')
+  press(1)
   assert.equal(grid.summary.textContent, 'Resting on step 1.', 'singular')
-  grid.buttons[0].fire('click')
+  press(0)
   assert.equal(grid.summary.textContent, 'No rests: every step plays.')
 })

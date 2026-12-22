@@ -28,6 +28,7 @@ chords.
 | Latch | `latch` | Off, On | Off | Keeps playing after the keys are released. A new chord, played when no key is down, replaces it; a key played while one is down is added. Turning Latch off lets go of what is only latched |
 | Velocity | `velocity` | As played, Fixed | As played | |
 | Seed | `seed` | 1 to 65535 | 1 | For Random: the note at a step is a function of the seed and the step's number |
+| Step 1 to Step 16 | `rest_1` to `rest_16` | Play, Rest | Play | A 16-step cycle, repeated through the pattern. A resting step plays nothing, a whole chord in Chord. The pattern does not wait: the next step plays the note it would have played anyway |
 
 ## Inputs, outputs and latency
 
@@ -46,7 +47,9 @@ transport → steps by stream position → next note → gate, swing → note-on
 
 ## Editor
 
-None needed: the generated panel.
+A row of sixteen buttons, one for each step of the rest cycle, each saying Play or Rest.
+Click one, or press Space or Enter on it, to switch that step. A sentence below lists the
+resting steps. The same switches are Step 1 to Step 16 in the host's panel.
 
 ---
 
@@ -67,6 +70,7 @@ None needed: the generated panel.
 - Down is G E C; Up-down gives C E G E C E G…, with no repeated end notes (and over two octaves C E G C' E' G' E' C' G E C); Down-up is its reverse; Order played follows the order the keys were pressed; Chord plays all three, an octave up on the second of two octaves.
 - Every note-on is matched by a note-off, and Gate sets the length (50% is 3000 frames); a Gate of 200% ends the note it retriggers first. Releasing all keys with Latch off stops at the next step, with no hanging notes. Latch keeps playing with the keys up, a new chord replaces it, and turning it off lets go.
 - Random is deterministic for a seed and a step: another seed differs; starting two beats in plays what playing through to there plays; only held notes are chosen.
+- Rests on steps 2, 3 and 16 skip those steps in every 16, over two cycles. A rest drops that step's note and the pattern does not wait. In Chord a rest silences the whole chord, and the step reading still walks through the rests. `tests/jigarp.test.js` checks the same through the built module and the editor.
 - While stopped it plays on a clock of its own from where it was, at the tempo of the last blocks the host played (120 BPM if none); velocity is as played or 100.
 
 ### Reference
@@ -82,4 +86,4 @@ Best guesses, to revisit. Each was an open question.
 - Built as planned, with these choices. The note at a step depends only on the step's number (from the start of the song, or of the clock it runs on), the held notes and the seed, so a chord change takes effect at the next step and nothing remembers the last note.
 - The clock that runs on while stopped carries on from where the song's clock was and is the song's clock again at play (the transport's own position then takes over, and the notes in flight end as usual).
 - Output is on the channel of the last key played.
-- Not built: a Scale pattern, the editor (the generated panel is used), per-step rests, and sustain pedal as latch (the pedal goes through to the instrument).
+- Not built: a Scale pattern, and sustain pedal as latch (the pedal goes through to the instrument). Per-step rests and their step-grid editor were added on 2026-12-22.
