@@ -6,9 +6,7 @@ cd "$(dirname "$0")"
 site=/etc/nginx/sites-available/strandz.it.conf
 snippet=/etc/nginx/snippets/jig-essentials.conf
 dest=/var/www/jig-essentials
-anchor='include /home/github/jigdaw/deploy/nginx/jigdaw.conf;'
 test "$(id -u)" = 0
-test "$(grep -Fxc "$anchor" "$site")" = 1
 test -s jig-essentials/index.html
 test -s jig-essentials/plugins/jigbass/profile.ttl
 test -z "$(find jig-essentials -type l -print -quit)"
@@ -17,6 +15,11 @@ if grep -Fxq "include $snippet;" "$site"; then
     test -d "$dest" && test -f "$snippet" || exit 1
     updating=true
 else
+    anchor='include /etc/nginx/snippets/jiggy.conf;'
+    if ! grep -Fxq "$anchor" "$site"; then
+        anchor='include /home/github/jigdaw/deploy/nginx/jigdaw.conf;'
+    fi
+    test "$(grep -Fxc "$anchor" "$site")" = 1
     for path in "$dest" "$snippet"; do
         if test -e "$path" || test -L "$path"; then echo "Already exists $path" >&2; exit 1; fi
     done
@@ -46,7 +49,11 @@ trap rollback ERR
 mv "$stage/site" "$dest"
 install -m 644 jig-essentials.conf "$snippet"
 if ! $updating; then
-    sed -i "\\|^include /home/github/jigdaw/deploy/nginx/jigdaw\\.conf;\$|a include $snippet;" "$site"
+    awk -v anchor="$anchor" -v snippet_line="include $snippet;" '
+        $0 == anchor { print; print snippet_line; next }
+        { print }
+    ' "$backup/site.conf" > "$backup/updated.conf"
+    cat "$backup/updated.conf" > "$site"
 fi
 grep -Fxq "include $snippet;" "$site"
 nginx -t
