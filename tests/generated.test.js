@@ -9,9 +9,9 @@ import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { generate } from '../bin/generate.js'
-import { parseText } from '../../jigdaw/src/rdf/parse.js'
-import { readProfile } from '../../jigdaw/src/rdf/ProfileReader.js'
-import { verifyIntegrity } from '../../jigdaw/src/host/Integrity.js'
+import { parseText } from '../../jig-spec/src/rdf/parse.js'
+import { readProfile } from '../../jig-spec/src/rdf/ProfileReader.js'
+import { verifyIntegrity } from '../../jiggy/src/host/Integrity.js'
 
 const plugins = resolve(import.meta.dirname, '../plugins')
 const described = readdirSync(plugins).filter(name => existsSync(join(plugins, name, 'plugin.js')))

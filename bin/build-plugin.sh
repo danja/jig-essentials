@@ -9,7 +9,7 @@ set -euo pipefail
 
 name="$1"
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-jigdaw="${JIGDAW:-$HOME/github/jigdaw}"
+jigdaw="${JIGDAW:-$HOME/github/jiggy}"
 here="$root/plugins/$name"
 
 cd "$root"

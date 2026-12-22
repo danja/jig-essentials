@@ -3,18 +3,18 @@ import { mkdir, readdir, readFile, writeFile, copyFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import jsonld from 'jsonld'
 import { documentation, manual } from './essentials-docs.js'
-import { shapeValidatorFromFile } from '../../jigdaw/src/validate/files.js'
-import { pluginDirs } from '../../jigdaw/src/catalogue/PluginDirectories.js'
-import { listing } from '../../jigdaw/src/catalogue/PluginDirectory.js'
-import { parseText } from '../../jigdaw/src/rdf/parse.js'
-import { readProfile } from '../../jigdaw/src/rdf/ProfileReader.js'
-import { verifyIntegrity, digestOf } from '../../jigdaw/src/host/Integrity.js'
+import { shapeValidatorFromFile } from '../../jig-spec/src/validate/files.js'
+import { pluginDirs } from '../../jiggy/src/catalogue/PluginDirectories.js'
+import { listing } from '../../jiggy/src/catalogue/PluginDirectory.js'
+import { parseText } from '../../jig-spec/src/rdf/parse.js'
+import { readProfile } from '../../jig-spec/src/rdf/ProfileReader.js'
+import { verifyIntegrity, digestOf } from '../../jiggy/src/host/Integrity.js'
 
 const source = resolve('.')
 const out = resolve(process.argv[2] ?? 'dist/jig-essentials')
 await mkdir(out, { recursive: true })
 if ((await readdir(out)).length) throw Error('Choose an empty release directory')
-const validator = await shapeValidatorFromFile(resolve('../jigdaw/vocabs/shapes.ttl'))
+const validator = await shapeValidatorFromFile(resolve('../jig-spec/vocabs/shapes.ttl'))
 const entries = []
 async function put (dir, file, bytes) {
   await mkdir(dir, { recursive: true })

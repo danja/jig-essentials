@@ -3,8 +3,8 @@ Essential plugins in Jig format
 
 ## Publish the collection
 
-Run `npm ci` in this checkout and in the adjacent `jigdaw` checkout. The latter supplies
-the profile reader, shapes and integrity checks. Build the plugins first, then run
+Run `npm ci` in this checkout and in the adjacent `jig-spec` and `jiggy` checkouts.
+The spec supplies the profile reader and shapes. Jiggy supplies catalogue, build and host tools during the migration. Build the plugins first, then run
 `npm run site -- /tmp/release/jig-essentials` with an empty destination.
 Run `node --test tests/site.test.js` to check the published index, profiles and manual links.
 

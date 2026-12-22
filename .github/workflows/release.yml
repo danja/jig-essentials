@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  JIGDAW: ${{ github.workspace }}/jigdaw
+  JIGDAW: ${{ github.workspace }}/jiggy
 
 jobs:
   build:
@@ -25,12 +25,19 @@ jobs:
         with:
           path: jig-essentials
 
-      - name: Check out jigdaw
+      - name: Check out Jiggy
         uses: actions/checkout@v4
         with:
-          repository: danja/jigdaw
+          repository: danja/jiggy
           ref: main
-          path: jigdaw
+          path: jiggy
+
+      - name: Check out Jig specification
+        uses: actions/checkout@v4
+        with:
+          repository: danja/jig-spec
+          ref: main
+          path: jig-spec
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -42,8 +49,12 @@ jobs:
         with:
           targets: wasm32-unknown-unknown
 
-      - name: Install jigdaw dependencies
-        working-directory: jigdaw
+      - name: Install Jiggy dependencies
+        working-directory: jiggy
+        run: npm ci
+
+      - name: Install Jig specification dependencies
+        working-directory: jig-spec
         run: npm ci
 
       - name: Install jig-essentials dependencies

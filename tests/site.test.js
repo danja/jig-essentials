@@ -6,9 +6,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import jsonld from 'jsonld'
-import { publishedEntries } from '../../jigdaw/src/catalogue/Essentials.js'
-import { verifyIntegrity } from '../../jigdaw/src/host/Integrity.js'
-import { parseText } from '../../jigdaw/src/rdf/parse.js'
+import { publishedEntries } from '../../jiggy/src/catalogue/Essentials.js'
+import { verifyIntegrity } from '../../jiggy/src/host/Integrity.js'
+import { parseText } from '../../jig-spec/src/rdf/parse.js'
 
 test('every release entry has a manual and equivalent profiles at the published IRI', async () => {
   const out = mkdtempSync(join(tmpdir(), 'jig-site-'))
