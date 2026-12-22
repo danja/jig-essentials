@@ -36,11 +36,6 @@ function describe (b) {
   return parts.join('; ')
 }
 
-// Curve coordinates: input level across, output level up, both -80 to 0 dB.
-const SIZE = 120
-const toX = level => (level - LOWEST_DB) / -LOWEST_DB * SIZE
-const toY = level => SIZE - Math.max(0, Math.min(SIZE, (level - LOWEST_DB) / -LOWEST_DB * SIZE))
-
 const bandsBox = jig.el('div', { class: 'bands' })
 const overall = jig.el('dl', { class: 'overall' })
 const figure = (list, term) => {
@@ -60,44 +55,29 @@ function build () {
   const bounds = edges()
   cards = []
   for (let b = 1; b <= Math.round(jig.params.bands); b++) {
-    const title = jig.svg('title')
-    const path = jig.svg('path', { class: 'curve' })
-    const dot = jig.svg('circle', { class: 'dot', r: 3, cx: -10, cy: -10 })
+    const card = jig.el('article', { class: 'band' },
+      jig.el('h2', {}, `Band ${b}`),
+      jig.el('p', { class: 'range' }, `${jig.hz(bounds[b - 1])} to ${jig.hz(bounds[b])}`))
+    const curve = jig.components.transferCurve({
+      into: card,
+      lowest: LOWEST_DB,
+      gainAt: level => gainAt(b, level),
+      describe: () => `Band ${b} curve: ${describe(b)}`,
+      level: () => jig.reading(`b${b}_level`)
+    })
     const cut = jig.el('i', { class: 'cut' })
     const lift = jig.el('i', { class: 'lift' })
     const list = jig.el('dl')
     const gain = figure(list, 'Gain')
     const level = figure(list, 'Level')
-    bandsBox.append(jig.el('article', { class: 'band' },
-      jig.el('h2', {}, `Band ${b}`),
-      jig.el('p', { class: 'range' }, `${jig.hz(bounds[b - 1])} to ${jig.hz(bounds[b])}`),
-      jig.svg('svg', { viewBox: `0 0 ${SIZE} ${SIZE}`, role: 'img' }, title,
-        jig.svg('line', { class: 'axis', x1: 0, y1: SIZE, x2: SIZE, y2: SIZE }),
-        jig.svg('line', { class: 'axis', x1: 0, y1: 0, x2: 0, y2: SIZE }),
-        jig.svg('line', { class: 'unity', x1: 0, y1: SIZE, x2: SIZE, y2: 0 }),
-        path, dot),
-      jig.el('div', { class: 'movement', 'aria-hidden': 'true' }, cut, lift),
-      list))
-    cards.push({ b, title, path, dot, cut, lift, gain, level })
+    card.append(jig.el('div', { class: 'movement', 'aria-hidden': 'true' }, cut, lift), list)
+    bandsBox.append(card)
+    cards.push({ b, curve, cut, lift, gain, level })
   }
-  for (const card of cards) drawCurve(card)
-}
-
-function drawCurve ({ b, title, path }) {
-  let d = ''
-  for (let i = 0; i <= SIZE; i += 2) {
-    const level = LOWEST_DB + i / SIZE * -LOWEST_DB
-    d += `${i === 0 ? 'M' : 'L'}${toX(level).toFixed(1)},${toY(level + gainAt(b, level)).toFixed(1)}`
-  }
-  path.setAttribute('d', d)
-  title.textContent = `Band ${b} curve: ${describe(b)}`
 }
 
 jig.onParam.push(symbol => {
-  if (symbol === null || symbol === 'bands' || symbol.startsWith('crossover_')) return build()
-  const match = /^b(\d)_/.exec(symbol)
-  const card = match && cards[Number(match[1]) - 1]
-  if (card) drawCurve(card)
+  if (symbol === null || symbol === 'bands' || symbol.startsWith('crossover_')) build()
 })
 
 jig.onReadings.push(() => {
@@ -113,12 +93,6 @@ jig.onReadings.push(() => {
     card.lift.style.width = most > 0 ? share(most) : '0%'
     const level = jig.reading(`b${b}_level`)
     card.level.textContent = level <= -119 ? 'silent' : jig.fixed(level, 'dB')
-    if (level > LOWEST_DB) {
-      card.dot.setAttribute('cx', toX(Math.min(level, 0)).toFixed(1))
-      card.dot.setAttribute('cy', toY(level + gainAt(b, level)).toFixed(1))
-    } else {
-      card.dot.setAttribute('cx', '-10')
-    }
   }
   const peak = x => x > 0 ? jig.fixed(jig.db(x), 'dBFS') : 'silent'
   inputPeak.textContent = peak(jig.reading('input_peak'))

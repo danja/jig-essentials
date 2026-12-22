@@ -27,6 +27,11 @@ Defects fixed in the survey:
   inlined into every editor by `bin/generate.js`. `tests/curves.test.js` holds the constants
   against the Rust once; the two plugin tests drive the shared functions through the real
   module instead of carrying drifting copies.
+- **Duplicated view code** (fixed 2026-12-22). Seven components were lifted out of
+  the Meter, Limit, Comp, EQ and Glue views into `ui/components/`. `bin/generate.js` inlines only
+  the components a view calls, dependencies first; `tests/components.test.js` drives each
+  against a stub frame, and `tests/editors.test.js` checks that every generated editor
+  inlines the current source of everything it uses.
 
 ## 2. Choosing an interface
 
@@ -106,7 +111,7 @@ the only hand-written part of an editor. It never deals with the handshake.
 
 The `jig` object: `params`, `ports`, `set`, `begin`, `end`, `trigger`, `relay`, `reading`,
 `onParam`, `onReadings`, `reducedMotion`, `onReducedMotion`, `$`, `el`, `svg`, `meters`,
-`fixed`, `minus`, `db`, `hz`, `start`.
+`components`, `fixed`, `minus`, `db`, `hz`, `start`.
 
 - `set(symbol, value)` asks the host. `params` and the view change only on the echoed
   `parameter` (messaging.md 2.3).
@@ -123,20 +128,22 @@ The `jig` object: `params`, `ports`, `set`, `begin`, `end`, `trigger`, `relay`, 
 
 ## 5. Components
 
-Each component is a function in `ui/components/` that returns its element and registers its
-own `onParam`/`onReadings` handlers. The generator inlines the ones a view imports. Every
+Each component is a function on `jig.components` that registers its own
+`onParam`/`onReadings` handlers where needed and returns its elements.
+`bin/generate.js` inlines the component files a view calls, dependencies first. Every
 component meets section 7 on its own, so a view built from components is accessible without
 further work.
 
 | Component | Shows | Status | Plugins |
 |---|---|---|---|
 | `meters` | rows of label, bar, figure: level, gain reduction, text | exists in common.js | Meter, Limit, Comp, Glue, Gate, Trans, Stereo, Voc |
-| `held` | held maxima with a Clear button, kept in the editor | to write; in Meter and Limit | Meter, Limit, Glue |
-| `figures` | a `dl` of named readings with a note against a target | to write; in Meter and Limit | Meter, Limit, Spect |
-| `freqGraph` | 20 Hz–20 kHz log axis, dB axis, grid, labels | to write; in EQ | EQ, Filter, Spect, Denoise, Comp (crossovers), Tilt if it gets an editor |
-| `spectrumLayer` | live spectrum filled under a graph | to write; in EQ | EQ, Spect, Denoise |
-| `handle` | focusable, draggable point with keyboard map and gestures | to write; in EQ | EQ bands, Comp crossovers, Filter, Duck and TapeStop points, Sampler markers |
-| `transferCurve` | input dB against output dB, unity line, live dot | to write; in Comp | Comp, Glue, Gate, Distort |
+| `held` | held maxima with a Clear button, kept in the editor | exists; uses `figures` | Meter, Limit, Glue |
+| `figures` | a `dl` of named readings with a note against a target | exists | Meter, Limit, Spect |
+| `freqGraph` | 20 Hz–20 kHz log axis, dB axis, grid, labels | exists | EQ, Filter, Spect, Denoise, Comp (crossovers), Tilt if it gets an editor |
+| `spectrumLayer` | live spectrum filled under a graph | exists; uses `freqGraph` | EQ, Spect, Denoise |
+| `handle` | focusable, draggable point with keyboard map and gestures | exists; uses `freqGraph` | EQ bands, Comp crossovers, Filter, Duck and TapeStop points, Sampler markers |
+| `transferCurve` | input dB against output dB, unity line, live dot | exists | Comp, Glue, Gate, Distort |
+| `gainHistory` | scrolling history of gain-reduction readings, with the deepest as text | exists; uses `figures` | Glue, Limit (both use it) |
 | `envelopeEditor` | breakpoints over a beat or time axis | to write | Duck, TapeStop |
 | `correlation`, `goniometer` | phase readings, and a scatter of samples | to write | Meter, Stereo |
 | `pitchDisplay` | note, cents, strobe | to write | Tuner, Tune |
@@ -237,7 +244,8 @@ Collection-wide, in `tests/editors.test.js`:
 - no view posts to the host, assigns `jig.params`, or sends a `parameter` message — all
   changes go through `jig.set`;
 - every drag opens with `jig.begin` and closes with `jig.end` on release;
-- every generated editor inlines the current `common.js` and `curves.js`.
+- every generated editor inlines the current `common.js`, `curves.js` and the components its
+  view calls.
 
 Still manual: an axe-core pass over each editor in a headless browser, with a stub host that
 sends `init` and some readings. The project has no browser test dependency, so the rules that
@@ -249,11 +257,13 @@ deliberate release-time check.
 1. Done: `jig.set` no longer renders optimistically; `begin`, `end`, `trigger` and `relay`
    added.
 2. Done: JigMeter, JigLimit and JigComp are `view.js` files on `common.js`. `jig.meters`
-   gained `unit`, `ceiling`, `over` and `linear` to carry them. Still to do: lift the `held`,
-   `figures` and `transferCurve` pieces out of those views into components.
-3. Lift `held`, `figures` and `transferCurve` out of the Meter, Limit and Comp views, and
-   `freqGraph`, `spectrumLayer` and `handle` out of JigEQ's view (section 5).
+   gained `unit`, `ceiling`, `over` and `linear` to carry them.
+3. Done (2026-12-22): `held`, `figures` and `transferCurve` lifted out of the Meter, Limit
+   and Comp views, `freqGraph`, `spectrumLayer` and `handle` out of JigEQ's view, and
+   `gainHistory` added with JigGlue's history. Remaining components in section 5 are still
+   to write.
 4. Done: `ui/curves.js` holds `bandGain` and `gainAt`; `tests/curves.test.js` checks them
    against the crate and the plugin tests check them against the modules.
 5. Done: `tests/editors.test.js` runs the source-level name, `jig.set`, gesture and inlining
-   checks in `npm test`. The axe-core pass remains a manual release audit.
+   checks in `npm test`. `tests/components.test.js` drives each component against a stub
+   frame. The axe-core pass remains a manual release audit.

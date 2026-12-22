@@ -45,27 +45,27 @@
     jig:processor <#processor> ;
     jig:ui <#ui> ;
 
-    lv2:port <#drive> , <#ceiling> , <#release> , <#lookahead> , <#link> , <#clip_mode> , <#clip_level> , <#oversampling> , <#dither> , <#noise_shaping> .
+    lv2:port <#drive> , <#ceiling> , <#release> , <#auto_release> , <#lookahead> , <#link> , <#clip_mode> , <#clip_level> , <#oversampling> , <#dither> , <#noise_shaping> .
 
 <#module>
     a jig:Module ;
     jig:location <jiglimit.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-hcCPFrTiVN3cCikUzsBDmBedcvrWbpepyZegMNyaAVTAcpWQfLChtoQQIhH+zQLr" .
+    jig:integrity "sha384-2oMlb+5vvkysqEskjFuSApbHDJ4w2KS9/Q0byPNBhPvW7gIIO8UcQIBiDS6bPuL/" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jiglimit-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jiglimit" ;
-    jig:integrity "sha384-l3vke4Boy9f2RUUAxQYzY3uvh904n8LjKXZYlj3bP7o575ZMH1Y4BaK800u2WaTa" .
+    jig:integrity "sha384-3rWZQIG219BsmZkkTetLfTP5iu4xgEpBQzbXRap+UqW0b5PgUptgsh7sQjGgph2L" .
 
 <#ui>
     a jig:UserInterface ;
     jig:location <ui/index.html> ;
     jig:mediaType "text/html" ;
-    jig:integrity "sha384-vpm6sBt+ODiIziJ7m0k2x+NTMZseG3wA69gp7/8wQpp6Ua9zUgVqKLFxeayI4ecg" .
+    jig:integrity "sha384-ksbOPp1Q+KcApNDzBBVqUtQ21GJIrG52dObYAQBTrKy4QwAzO0yr8k10Z63DfW+y" .
 
 <#drive>
     a lv2:InputPort , lv2:ControlPort ;
@@ -90,16 +90,25 @@
     lv2:symbol "release" ; lv2:name "Release" ;
     lv2:default 100 ; lv2:minimum 1 ; lv2:maximum 1000 ;
     jig:paramIndex 2 ;
-    rdfs:comment "How fast the gain recovers after a peak. Short is louder and can distort low notes; long is cleaner and pumps." ;
+    rdfs:comment "How fast the gain recovers after a peak. Short is louder and can distort low notes; long is cleaner and pumps. Not used when Auto release is on." ;
     pprops:displayPriority 90 ;
     units:unit units:ms ;
     lv2:portProperty pprops:logarithmic .
+
+<#auto_release>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "auto_release" ; lv2:name "Auto release" ;
+    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+    jig:paramIndex 3 ;
+    rdfs:comment "Program-dependent release: quick after a transient, slower under sustained limiting, so transients breathe and steady peaks do not pump." ;
+    pprops:displayPriority 88 ;
+    lv2:portProperty lv2:toggled .
 
 <#lookahead>
     a lv2:InputPort , lv2:ControlPort ;
     lv2:symbol "lookahead" ; lv2:name "Lookahead" ;
     lv2:default 2 ; lv2:minimum 1 ; lv2:maximum 10 ;
-    jig:paramIndex 3 ;
+    jig:paramIndex 4 ;
     rdfs:comment "How early the gain starts to fall before a peak. Longer is smoother, and adds latency: the only control that changes it." ;
     pprops:displayPriority 40 ;
     units:unit units:ms ;
@@ -125,7 +134,7 @@
     a lv2:InputPort , lv2:ControlPort ;
     lv2:symbol "link" ; lv2:name "Stereo link" ;
     lv2:default 100 ; lv2:minimum 0 ; lv2:maximum 100 ;
-    jig:paramIndex 4 ;
+    jig:paramIndex 5 ;
     rdfs:comment "At 100% both channels take the same reduction, keeping the stereo image; at 0% each is limited alone." ;
     pprops:displayPriority 50 ;
     units:unit units:pc .
@@ -134,7 +143,7 @@
     a lv2:InputPort , lv2:ControlPort ;
     lv2:symbol "clip_mode" ; lv2:name "Clipper" ;
     lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 2 ;
-    jig:paramIndex 5 ;
+    jig:paramIndex 6 ;
     rdfs:comment "Clip the sharpest peaks before the limiter, so it works less on them." ;
     pprops:displayPriority 70 ;
     lv2:portProperty lv2:enumeration ;
@@ -153,7 +162,7 @@
     a lv2:InputPort , lv2:ControlPort ;
     lv2:symbol "clip_level" ; lv2:name "Clip above ceiling" ;
     lv2:default 2 ; lv2:minimum 0 ; lv2:maximum 12 ;
-    jig:paramIndex 6 ;
+    jig:paramIndex 7 ;
     rdfs:comment "How far above the ceiling the clipper starts. Lower clips more." ;
     pprops:displayPriority 65 ;
     units:unit units:db .
@@ -162,7 +171,7 @@
     a lv2:InputPort , lv2:ControlPort ;
     lv2:symbol "oversampling" ; lv2:name "Clipper oversampling" ;
     lv2:default 1 ; lv2:minimum 0 ; lv2:maximum 2 ;
-    jig:paramIndex 7 ;
+    jig:paramIndex 8 ;
     rdfs:comment "Run the clipper at a higher rate so its distortion does not fold back as aliasing." ;
     pprops:displayPriority 30 ;
     lv2:portProperty lv2:enumeration ;
@@ -181,7 +190,7 @@
     a lv2:InputPort , lv2:ControlPort ;
     lv2:symbol "dither" ; lv2:name "Dither" ;
     lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 2 ;
-    jig:paramIndex 8 ;
+    jig:paramIndex 9 ;
     rdfs:comment "Add TPDF dither and round to the delivery word length. Use only on the final export." ;
     pprops:displayPriority 20 ;
     lv2:portProperty lv2:enumeration ;
@@ -200,7 +209,7 @@
     a lv2:InputPort , lv2:ControlPort ;
     lv2:symbol "noise_shaping" ; lv2:name "Noise shaping" ;
     lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
-    jig:paramIndex 9 ;
+    jig:paramIndex 10 ;
     rdfs:comment "Move the dither noise towards high frequencies, where it is harder to hear." ;
     pprops:displayPriority 10 ;
     lv2:portProperty lv2:toggled .

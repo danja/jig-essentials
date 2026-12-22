@@ -1,7 +1,7 @@
 // plugins/jigglue/plugin.js
 //
 // What JigGlue is; bin/generate.js makes the profile, src/params.rs, the
-// processor and, from `meters`, the editor. design.md says what each port is
+// processor and, with ui/view.js, the editor. design.md says what each port is
 // for. The stepped controls are choices: their values are indices, and
 // src/lib.rs maps each index to its time or ratio (RATIOS, ATTACKS_MS,
 // RELEASES_MS, KEY_HIGH_PASS_HZ), which tests/jigglue.test.js holds to the
@@ -9,6 +9,8 @@
 import { mix, output } from '../../bin/stages.js'
 
 const choices = labels => labels.map((label, value) => ({ label, value }))
+// The editor's gain-reduction history: 24 snapshots at about 10 Hz.
+const HISTORY = 24
 
 export default {
   name: 'jigglue',
@@ -35,10 +37,6 @@ export default {
     mix({ displayPriority: 50, comment: 'Blend with the uncompressed signal, for parallel compression.' }),
     output({ displayPriority: 40 })
   ],
-  readings: ['reduction', 'input_peak', 'output_peak'],
-  meters: [
-    { label: 'Reduction', reading: 'reduction', kind: 'gain', range: 20 },
-    { label: 'In', reading: 'input_peak', kind: 'level', unit: 'dBFS' },
-    { label: 'Out', reading: 'output_peak', kind: 'level', unit: 'dBFS' }
-  ]
+  readings: ['reduction', 'input_peak', 'output_peak',
+    ...Array.from({ length: HISTORY }, (_, i) => `history${i}`)]
 }

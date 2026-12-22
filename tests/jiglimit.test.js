@@ -127,3 +127,42 @@ test('loud noise through the real processor stays under the ceiling, delayed by 
   const last = posted.filter(m => m.type === 'plugin').at(-1).payload.readings
   assert.ok(last[0] < 0.7, `gain reduction reported: ${last[0]}`)
 })
+
+test('auto release recovers more slowly after sustained limiting', { skip }, async () => {
+  const recovery = async auto => {
+    const { processor, posted } = await start()
+    const params = parametersWith({ drive: 12, ceiling: -1, lookahead: 1, release: 100, auto_release: auto })
+    const quiet = () => [0.001, 0.001]
+    const loud = () => [0.5, 0.5]
+    render(processor, params, 400, quiet)
+    render(processor, params, 400, loud)
+    const snapshots = () => posted.filter(m => m.type === 'plugin')
+    const before = snapshots().length
+    for (let chunk = 1; chunk <= 40; chunk++) {
+      render(processor, params, 38, quiet)
+      if (snapshots().length > before + chunk - 2 && snapshots().at(-1).payload.readings[0] > 0.9) return chunk
+    }
+    return 41
+  }
+  const fixed = await recovery(0)
+  const auto = await recovery(1)
+  assert.ok(auto > fixed * 1.4, `fixed recovered in ${fixed} snapshots, auto in ${auto}`)
+})
+
+test('the built module and the editor agree on the gain-reduction history', { skip }, async () => {
+  const { processor, posted } = await start()
+  const params = parametersWith({ drive: 12, ceiling: -1 })
+  const quiet = () => [0.001, 0.001]
+  const loud = () => [0.5, 0.5]
+  for (let i = 0; i < 20; i++) render(processor, params, 38, quiet)
+  for (let i = 0; i < 5; i++) render(processor, params, 38, loud)
+  for (let i = 0; i < 3; i++) render(processor, params, 38, quiet)
+  const readings = posted.filter(m => m.type === 'plugin').at(-1).payload.readings
+  const history = readings.slice(6)
+  assert.equal(history.length, 24)
+  assert.ok(history.slice(0, 16).every(v => v === 0), `earlier quiet snapshots: ${history}`)
+  assert.ok(history.slice(16, 22).every(v => v < -1), `loud snapshots: ${history}`)
+  assert.ok(history[23] > history[22], 'recovery at the end')
+  assert.match(view, /jig\.components\.gainHistory\(/)
+  assert.equal(JSON.parse(ui.match(/const READINGS = (\[[^\]]*\])/)[1]).length, 30)
+})

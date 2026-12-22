@@ -53,9 +53,10 @@ compressors.
 
 ## Editor
 
-Meters only: gain reduction (down to 20 dB) with a text value, and input and output peaks.
-Every control is a port, drawn by the host's panel. Not yet: a scrolling history of gain
-reduction.
+Meters and a gain-reduction history: gain reduction (down to 20 dB) with a text value, input
+and output peaks, and a scrolling curve of the last 24 snapshot reductions (about 2.4 seconds
+at 10 Hz), with the deepest reduction in the window written as text. Every control is a port,
+drawn by the host's panel.
 
 ---
 
@@ -100,6 +101,9 @@ All pass, in `plugins/jigglue/src/tests.rs`, `crates/jig-dsp/src/dynamics.rs` (A
 - Changing the release between Auto and the steps produces no step beyond the signal's own.
 - A non-finite input is silence, not a stuck gain; the same output in blocks of 1, 37, 100, 7,
   128, 1000 and 727 as in 128; the meters read the reduction and both peaks.
+- The 24-slot history holds the last snapshots oldest first, including the gain carried into
+  the first quiet interval and the following recovery; the editor draws them and names the
+  deepest reduction.
 
 ### Reference
 

@@ -211,4 +211,67 @@ fn readings_report_the_reduction() {
     assert!(r[reading::MOMENTARY] > -10.0);
 }
 
+#[test]
+fn auto_release_recovers_faster_after_a_transient_than_sustained_limiting() {
+    let recovery = |hold: usize| -> usize {
+        let mut s = fresh();
+        s.set(param::CEILING, -1.0);
+        s.set(param::DRIVE, 12.0);
+        s.set(param::LOOKAHEAD, 1.0);
+        s.set(param::AUTO_RELEASE, 1.0);
+        let quiet = 0.001;
+        let tone = sine(quiet, 1000.0);
+        // Let the drive smoother reach 12 dB, and measure peak amplitude.
+        let settled = run(&mut s, 48000, |n| (tone(n), tone(n)));
+        let unity = settled[0][47872..].iter().map(|v| v.abs()).fold(0.0f32, f32::max);
+        let loud = sine(0.5, 1000.0);
+        run(&mut s, hold, |n| (loud(n), loud(n)));
+        // Let the delayed loud audio leave before measuring the recovery.
+        let skip = s.plugin.latency() as usize;
+        run(&mut s, skip, |n| (tone(hold + n), tone(hold + n)));
+        let mut at = 0;
+        loop {
+            let y = run(&mut s, 128, |n| (tone(hold + skip + at + n), tone(hold + skip + at + n)));
+            let peak = y[0].iter().map(|v| v.abs()).fold(0.0f32, f32::max);
+            if peak > unity * 0.85 {
+                return at;
+            }
+            at += 128;
+            assert!(at < 200000, "did not recover");
+        }
+    };
+    let fast = recovery(480);   // 10 ms transient
+    let slow = recovery(48000); // 1 s sustained
+    assert!(slow > fast * 2, "transient {fast}, sustained {slow}");
+    assert!(fast < 12000, "transient took {fast} frames");
+}
+
+#[test]
+fn the_history_holds_the_last_snapshots_oldest_first() {
+    let mut s = fresh();
+    s.set(param::CEILING, -1.0);
+    s.set(param::DRIVE, 12.0);
+    let quiet = 0.0001;
+    let loud = sine(0.3, 1000.0);
+    let mut reductions = Vec::new();
+    for (count, signal) in [(20, None), (5, Some(loud)), (3, None)] {
+        for _ in 0..count {
+            run(&mut s, 4800, |n| {
+                let v = signal.as_ref().map(|f| f(n)).unwrap_or(quiet);
+                (v, v)
+            });
+            reductions.push(s.read()[reading::GAIN_LEFT]);
+        }
+    }
+    let start = reading::SHORT_TERM + 1;
+    let history = &s.readings[start..start + HISTORY];
+    assert_eq!(reductions.len(), 28);
+    assert!(history[..16].iter().all(|&db| db == 0.0), "earlier quiet snapshots: {history:?}");
+    assert!(history[16..22].iter().all(|&db| db < -1.0), "loud snapshots: {history:?}");
+    assert!(history[22] > history[21] && history[23] > history[22], "recovery: {history:?}");
+    assert_eq!(history[0], gain_to_db(reductions[4]), "oldest kept is the fifth snapshot");
+    assert_eq!(history[16], gain_to_db(reductions[20]), "first loud snapshot");
+    assert_eq!(history[HISTORY - 1], gain_to_db(reductions[27]), "newest is the last snapshot");
+}
+
 

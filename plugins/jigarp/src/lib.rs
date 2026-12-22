@@ -29,6 +29,8 @@ const PLAYED: usize = 4;
 const RANDOM: usize = 5;
 const CHORD: usize = 6;
 const FIXED_VELOCITY: u8 = 100;
+/// The play/rest cycle repeats every 16 steps.
+const REST_STEPS: usize = 16;
 
 #[derive(Clone, Copy)]
 struct Held {
@@ -189,9 +191,13 @@ unsafe impl Plugin for JigArp {
         let m = if self.count > 0 { self.sequence(&mut seq, pattern) } else { 0 };
         let mut step_now = self.step;
         if m > 0 {
+            let rests = &self.p[param::REST_1 as usize..param::REST_1 as usize + REST_STEPS];
             let notes = &mut self.driver.notes;
             steps(t.beat, t.beats_per_frame, frames, len, swing * 0.5 * len, |k, frame| {
                 step_now = k as f32;
+                if rests[k.rem_euclid(REST_STEPS as i64) as usize] >= 0.5 {
+                    return;
+                }
                 let off = t.beat + frame as f64 * t.beats_per_frame + len * gate;
                 let vel = |v: u8| if fixed { FIXED_VELOCITY } else { v };
                 let j = k.rem_euclid(m as i64) as usize;

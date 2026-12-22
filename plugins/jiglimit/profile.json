@@ -69,8 +69,19 @@
       "unit": "ms",
       "logarithmic": true,
       "displayPriority": 90,
-      "comment": "How fast the gain recovers after a peak. Short is louder and can distort low notes; long is cleaner and pumps.",
+      "comment": "How fast the gain recovers after a peak. Short is louder and can distort low notes; long is cleaner and pumps. Not used when Auto release is on.",
       "paramIndex": 2
+    },
+    {
+      "symbol": "auto_release",
+      "name": "Auto release",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "toggled": true,
+      "displayPriority": 88,
+      "comment": "Program-dependent release: quick after a transient, slower under sustained limiting, so transients breathe and steady peaks do not pump.",
+      "paramIndex": 3
     },
     {
       "symbol": "lookahead",
@@ -103,7 +114,7 @@
         }
       ],
       "comment": "How early the gain starts to fall before a peak. Longer is smoother, and adds latency: the only control that changes it.",
-      "paramIndex": 3
+      "paramIndex": 4
     },
     {
       "symbol": "link",
@@ -114,7 +125,7 @@
       "unit": "pc",
       "comment": "At 100% both channels take the same reduction, keeping the stereo image; at 0% each is limited alone.",
       "displayPriority": 50,
-      "paramIndex": 4
+      "paramIndex": 5
     },
     {
       "symbol": "clip_mode",
@@ -138,7 +149,7 @@
         }
       ],
       "comment": "Clip the sharpest peaks before the limiter, so it works less on them.",
-      "paramIndex": 5
+      "paramIndex": 6
     },
     {
       "symbol": "clip_level",
@@ -149,7 +160,7 @@
       "unit": "db",
       "displayPriority": 65,
       "comment": "How far above the ceiling the clipper starts. Lower clips more.",
-      "paramIndex": 6
+      "paramIndex": 7
     },
     {
       "symbol": "oversampling",
@@ -173,7 +184,7 @@
         }
       ],
       "comment": "Run the clipper at a higher rate so its distortion does not fold back as aliasing.",
-      "paramIndex": 7
+      "paramIndex": 8
     },
     {
       "symbol": "dither",
@@ -197,7 +208,7 @@
         }
       ],
       "comment": "Add TPDF dither and round to the delivery word length. Use only on the final export.",
-      "paramIndex": 8
+      "paramIndex": 9
     },
     {
       "symbol": "noise_shaping",
@@ -208,7 +219,7 @@
       "toggled": true,
       "displayPriority": 10,
       "comment": "Move the dither noise towards high frequencies, where it is harder to hear.",
-      "paramIndex": 9
+      "paramIndex": 10
     }
   ]
 }

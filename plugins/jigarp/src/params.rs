@@ -12,7 +12,23 @@ pub mod param {
     pub const LATCH: u32 = 5;
     pub const VELOCITY: u32 = 6;
     pub const SEED: u32 = 7;
-    pub const COUNT: usize = 8;
+    pub const REST_1: u32 = 8;
+    pub const REST_2: u32 = 9;
+    pub const REST_3: u32 = 10;
+    pub const REST_4: u32 = 11;
+    pub const REST_5: u32 = 12;
+    pub const REST_6: u32 = 13;
+    pub const REST_7: u32 = 14;
+    pub const REST_8: u32 = 15;
+    pub const REST_9: u32 = 16;
+    pub const REST_10: u32 = 17;
+    pub const REST_11: u32 = 18;
+    pub const REST_12: u32 = 19;
+    pub const REST_13: u32 = 20;
+    pub const REST_14: u32 = 21;
+    pub const REST_15: u32 = 22;
+    pub const REST_16: u32 = 23;
+    pub const COUNT: usize = 24;
 }
 
 /// Default, minimum and maximum of each port.
@@ -25,6 +41,22 @@ pub const PORTS: [[f32; 3]; param::COUNT] = [
     [0.0, 0.0, 1.0],
     [0.0, 0.0, 1.0],
     [1.0, 1.0, 65535.0],
+    [0.0, 0.0, 1.0],
+    [0.0, 0.0, 1.0],
+    [0.0, 0.0, 1.0],
+    [0.0, 0.0, 1.0],
+    [0.0, 0.0, 1.0],
+    [0.0, 0.0, 1.0],
+    [0.0, 0.0, 1.0],
+    [0.0, 0.0, 1.0],
+    [0.0, 0.0, 1.0],
+    [0.0, 0.0, 1.0],
+    [0.0, 0.0, 1.0],
+    [0.0, 0.0, 1.0],
+    [0.0, 0.0, 1.0],
+    [0.0, 0.0, 1.0],
+    [0.0, 0.0, 1.0],
+    [0.0, 0.0, 1.0],
 ];
 
 pub mod reading {

@@ -44,22 +44,29 @@
 
     jig:module <#module> ;
     jig:processor <#processor> ;
+    jig:ui <#ui> ;
 
-    lv2:port <#pattern> , <#rate> , <#octaves> , <#gate> , <#swing> , <#latch> , <#velocity> , <#seed> .
+    lv2:port <#pattern> , <#rate> , <#octaves> , <#gate> , <#swing> , <#latch> , <#velocity> , <#seed> , <#rest_1> , <#rest_2> , <#rest_3> , <#rest_4> , <#rest_5> , <#rest_6> , <#rest_7> , <#rest_8> , <#rest_9> , <#rest_10> , <#rest_11> , <#rest_12> , <#rest_13> , <#rest_14> , <#rest_15> , <#rest_16> .
 
 <#module>
     a jig:Module ;
     jig:location <jigarp.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-fA/eZp9DN3qJLq6HOt4iQ0GMN1GzJNusLN1RPVO4CJmhGOBwvfrBSTPifjyfIRWH" .
+    jig:integrity "sha384-SS1lPkc9heyRrKIX6Pg0xiuldl988IyhFuyoFcwpz+MI1AoYnKGcdE74n50Furaq" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigarp-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigarp" ;
-    jig:integrity "sha384-0Pn3Xg5OdVZPIr8l83ZETwbByug2AS59IXwpaHyIbiD+t0MsjfQWYg/xXRl7TuWB" .
+    jig:integrity "sha384-hRD4iCEsE3Ch+Tvne1eloJzrppXzXpN9+UJGkqhs0FFxWBBcDyyrRlpZCh/M/wRc" .
+
+<#ui>
+    a jig:UserInterface ;
+    jig:location <ui/index.html> ;
+    jig:mediaType "text/html" ;
+    jig:integrity "sha384-Avz5Gm9jj8hkLXGguK/wtt+IJPX/VMKDQLbYIGv5C1C387Jegejw0Fb255Sd+Ywo" .
 
 <#pattern>
     a lv2:InputPort , lv2:ControlPort ;
@@ -183,3 +190,259 @@
     jig:paramIndex 7 ;
     rdfs:comment "For the Random pattern." ;
     pprops:displayPriority 65 .
+
+<#rest_1>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "rest_1" ; lv2:name "Step 1" ;
+    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+    jig:paramIndex 8 ;
+    rdfs:comment "Step 1 of the 16-step cycle: play a note or rest. The cycle repeats." ;
+    pprops:displayPriority 60 ;
+    lv2:portProperty lv2:enumeration ;
+    lv2:scalePoint
+        <#rest_1-0> ,
+        <#rest_1-1> .
+
+<#rest_1-0> rdfs:label "Play" ; rdf:value 0 .
+
+<#rest_1-1> rdfs:label "Rest" ; rdf:value 1 .
+
+<#rest_2>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "rest_2" ; lv2:name "Step 2" ;
+    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+    jig:paramIndex 9 ;
+    rdfs:comment "Step 2 of the 16-step cycle: play a note or rest. The cycle repeats." ;
+    pprops:displayPriority 59 ;
+    lv2:portProperty lv2:enumeration ;
+    lv2:scalePoint
+        <#rest_2-0> ,
+        <#rest_2-1> .
+
+<#rest_2-0> rdfs:label "Play" ; rdf:value 0 .
+
+<#rest_2-1> rdfs:label "Rest" ; rdf:value 1 .
+
+<#rest_3>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "rest_3" ; lv2:name "Step 3" ;
+    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+    jig:paramIndex 10 ;
+    rdfs:comment "Step 3 of the 16-step cycle: play a note or rest. The cycle repeats." ;
+    pprops:displayPriority 58 ;
+    lv2:portProperty lv2:enumeration ;
+    lv2:scalePoint
+        <#rest_3-0> ,
+        <#rest_3-1> .
+
+<#rest_3-0> rdfs:label "Play" ; rdf:value 0 .
+
+<#rest_3-1> rdfs:label "Rest" ; rdf:value 1 .
+
+<#rest_4>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "rest_4" ; lv2:name "Step 4" ;
+    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+    jig:paramIndex 11 ;
+    rdfs:comment "Step 4 of the 16-step cycle: play a note or rest. The cycle repeats." ;
+    pprops:displayPriority 57 ;
+    lv2:portProperty lv2:enumeration ;
+    lv2:scalePoint
+        <#rest_4-0> ,
+        <#rest_4-1> .
+
+<#rest_4-0> rdfs:label "Play" ; rdf:value 0 .
+
+<#rest_4-1> rdfs:label "Rest" ; rdf:value 1 .
+
+<#rest_5>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "rest_5" ; lv2:name "Step 5" ;
+    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+    jig:paramIndex 12 ;
+    rdfs:comment "Step 5 of the 16-step cycle: play a note or rest. The cycle repeats." ;
+    pprops:displayPriority 56 ;
+    lv2:portProperty lv2:enumeration ;
+    lv2:scalePoint
+        <#rest_5-0> ,
+        <#rest_5-1> .
+
+<#rest_5-0> rdfs:label "Play" ; rdf:value 0 .
+
+<#rest_5-1> rdfs:label "Rest" ; rdf:value 1 .
+
+<#rest_6>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "rest_6" ; lv2:name "Step 6" ;
+    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+    jig:paramIndex 13 ;
+    rdfs:comment "Step 6 of the 16-step cycle: play a note or rest. The cycle repeats." ;
+    pprops:displayPriority 55 ;
+    lv2:portProperty lv2:enumeration ;
+    lv2:scalePoint
+        <#rest_6-0> ,
+        <#rest_6-1> .
+
+<#rest_6-0> rdfs:label "Play" ; rdf:value 0 .
+
+<#rest_6-1> rdfs:label "Rest" ; rdf:value 1 .
+
+<#rest_7>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "rest_7" ; lv2:name "Step 7" ;
+    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+    jig:paramIndex 14 ;
+    rdfs:comment "Step 7 of the 16-step cycle: play a note or rest. The cycle repeats." ;
+    pprops:displayPriority 54 ;
+    lv2:portProperty lv2:enumeration ;
+    lv2:scalePoint
+        <#rest_7-0> ,
+        <#rest_7-1> .
+
+<#rest_7-0> rdfs:label "Play" ; rdf:value 0 .
+
+<#rest_7-1> rdfs:label "Rest" ; rdf:value 1 .
+
+<#rest_8>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "rest_8" ; lv2:name "Step 8" ;
+    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+    jig:paramIndex 15 ;
+    rdfs:comment "Step 8 of the 16-step cycle: play a note or rest. The cycle repeats." ;
+    pprops:displayPriority 53 ;
+    lv2:portProperty lv2:enumeration ;
+    lv2:scalePoint
+        <#rest_8-0> ,
+        <#rest_8-1> .
+
+<#rest_8-0> rdfs:label "Play" ; rdf:value 0 .
+
+<#rest_8-1> rdfs:label "Rest" ; rdf:value 1 .
+
+<#rest_9>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "rest_9" ; lv2:name "Step 9" ;
+    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+    jig:paramIndex 16 ;
+    rdfs:comment "Step 9 of the 16-step cycle: play a note or rest. The cycle repeats." ;
+    pprops:displayPriority 52 ;
+    lv2:portProperty lv2:enumeration ;
+    lv2:scalePoint
+        <#rest_9-0> ,
+        <#rest_9-1> .
+
+<#rest_9-0> rdfs:label "Play" ; rdf:value 0 .
+
+<#rest_9-1> rdfs:label "Rest" ; rdf:value 1 .
+
+<#rest_10>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "rest_10" ; lv2:name "Step 10" ;
+    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+    jig:paramIndex 17 ;
+    rdfs:comment "Step 10 of the 16-step cycle: play a note or rest. The cycle repeats." ;
+    pprops:displayPriority 51 ;
+    lv2:portProperty lv2:enumeration ;
+    lv2:scalePoint
+        <#rest_10-0> ,
+        <#rest_10-1> .
+
+<#rest_10-0> rdfs:label "Play" ; rdf:value 0 .
+
+<#rest_10-1> rdfs:label "Rest" ; rdf:value 1 .
+
+<#rest_11>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "rest_11" ; lv2:name "Step 11" ;
+    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+    jig:paramIndex 18 ;
+    rdfs:comment "Step 11 of the 16-step cycle: play a note or rest. The cycle repeats." ;
+    pprops:displayPriority 50 ;
+    lv2:portProperty lv2:enumeration ;
+    lv2:scalePoint
+        <#rest_11-0> ,
+        <#rest_11-1> .
+
+<#rest_11-0> rdfs:label "Play" ; rdf:value 0 .
+
+<#rest_11-1> rdfs:label "Rest" ; rdf:value 1 .
+
+<#rest_12>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "rest_12" ; lv2:name "Step 12" ;
+    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+    jig:paramIndex 19 ;
+    rdfs:comment "Step 12 of the 16-step cycle: play a note or rest. The cycle repeats." ;
+    pprops:displayPriority 49 ;
+    lv2:portProperty lv2:enumeration ;
+    lv2:scalePoint
+        <#rest_12-0> ,
+        <#rest_12-1> .
+
+<#rest_12-0> rdfs:label "Play" ; rdf:value 0 .
+
+<#rest_12-1> rdfs:label "Rest" ; rdf:value 1 .
+
+<#rest_13>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "rest_13" ; lv2:name "Step 13" ;
+    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+    jig:paramIndex 20 ;
+    rdfs:comment "Step 13 of the 16-step cycle: play a note or rest. The cycle repeats." ;
+    pprops:displayPriority 48 ;
+    lv2:portProperty lv2:enumeration ;
+    lv2:scalePoint
+        <#rest_13-0> ,
+        <#rest_13-1> .
+
+<#rest_13-0> rdfs:label "Play" ; rdf:value 0 .
+
+<#rest_13-1> rdfs:label "Rest" ; rdf:value 1 .
+
+<#rest_14>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "rest_14" ; lv2:name "Step 14" ;
+    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+    jig:paramIndex 21 ;
+    rdfs:comment "Step 14 of the 16-step cycle: play a note or rest. The cycle repeats." ;
+    pprops:displayPriority 47 ;
+    lv2:portProperty lv2:enumeration ;
+    lv2:scalePoint
+        <#rest_14-0> ,
+        <#rest_14-1> .
+
+<#rest_14-0> rdfs:label "Play" ; rdf:value 0 .
+
+<#rest_14-1> rdfs:label "Rest" ; rdf:value 1 .
+
+<#rest_15>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "rest_15" ; lv2:name "Step 15" ;
+    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+    jig:paramIndex 22 ;
+    rdfs:comment "Step 15 of the 16-step cycle: play a note or rest. The cycle repeats." ;
+    pprops:displayPriority 46 ;
+    lv2:portProperty lv2:enumeration ;
+    lv2:scalePoint
+        <#rest_15-0> ,
+        <#rest_15-1> .
+
+<#rest_15-0> rdfs:label "Play" ; rdf:value 0 .
+
+<#rest_15-1> rdfs:label "Rest" ; rdf:value 1 .
+
+<#rest_16>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "rest_16" ; lv2:name "Step 16" ;
+    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+    jig:paramIndex 23 ;
+    rdfs:comment "Step 16 of the 16-step cycle: play a note or rest. The cycle repeats." ;
+    pprops:displayPriority 45 ;
+    lv2:portProperty lv2:enumeration ;
+    lv2:scalePoint
+        <#rest_16-0> ,
+        <#rest_16-1> .
+
+<#rest_16-0> rdfs:label "Play" ; rdf:value 0 .
+
+<#rest_16-1> rdfs:label "Rest" ; rdf:value 1 .

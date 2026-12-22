@@ -18,7 +18,23 @@ const PARAMS = [
   { name: 'swing', defaultValue: 0, minValue: 0, maxValue: 75 },
   { name: 'latch', defaultValue: 0, minValue: 0, maxValue: 1 },
   { name: 'velocity', defaultValue: 0, minValue: 0, maxValue: 1 },
-  { name: 'seed', defaultValue: 1, minValue: 1, maxValue: 65535 }
+  { name: 'seed', defaultValue: 1, minValue: 1, maxValue: 65535 },
+  { name: 'rest_1', defaultValue: 0, minValue: 0, maxValue: 1 },
+  { name: 'rest_2', defaultValue: 0, minValue: 0, maxValue: 1 },
+  { name: 'rest_3', defaultValue: 0, minValue: 0, maxValue: 1 },
+  { name: 'rest_4', defaultValue: 0, minValue: 0, maxValue: 1 },
+  { name: 'rest_5', defaultValue: 0, minValue: 0, maxValue: 1 },
+  { name: 'rest_6', defaultValue: 0, minValue: 0, maxValue: 1 },
+  { name: 'rest_7', defaultValue: 0, minValue: 0, maxValue: 1 },
+  { name: 'rest_8', defaultValue: 0, minValue: 0, maxValue: 1 },
+  { name: 'rest_9', defaultValue: 0, minValue: 0, maxValue: 1 },
+  { name: 'rest_10', defaultValue: 0, minValue: 0, maxValue: 1 },
+  { name: 'rest_11', defaultValue: 0, minValue: 0, maxValue: 1 },
+  { name: 'rest_12', defaultValue: 0, minValue: 0, maxValue: 1 },
+  { name: 'rest_13', defaultValue: 0, minValue: 0, maxValue: 1 },
+  { name: 'rest_14', defaultValue: 0, minValue: 0, maxValue: 1 },
+  { name: 'rest_15', defaultValue: 0, minValue: 0, maxValue: 1 },
+  { name: 'rest_16', defaultValue: 0, minValue: 0, maxValue: 1 }
 ]
 const NAMES = PARAMS.map(p => p.name)
 const OPTIONS = {"audioIn":false,"sidechain":false,"midi":true,"midiOut":true,"transport":true,"readings":2,"asset":null,"state":false,"tailFrames":0}

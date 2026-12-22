@@ -27,6 +27,14 @@ pub struct LookaheadGain<const CAP: usize> {
     sum: f64,
     release: f32,
     envelope: f32,
+    // Auto release slows the recovery while the signal keeps asking for
+    // reduction, so a transient lets go quickly and a sustained peak does not pump.
+    auto: bool,
+    fast: f32,
+    slow: f32,
+    sustain: f32,
+    rise: f32,
+    fall: f32,
 }
 
 impl<const CAP: usize> LookaheadGain<CAP> {
@@ -47,6 +55,12 @@ impl<const CAP: usize> LookaheadGain<CAP> {
             sum: 0.0,
             release: 0.0,
             envelope: 0.0,
+            auto: false,
+            fast: 0.0,
+            slow: 0.0,
+            sustain: 0.0,
+            rise: 0.0,
+            fall: 0.0,
         }
     }
 
@@ -74,6 +88,18 @@ impl<const CAP: usize> LookaheadGain<CAP> {
         self.release = libm::expf(-1.0 / samples);
     }
 
+    /// Turn program-dependent release on or off. Fast is 40 ms, slow 800 ms,
+    /// and how long a run of peaks lasts moves between them over 500 ms (held
+    /// for 1.5 s after it stops), as on a bus compressor's Auto release.
+    pub fn set_auto_release(&mut self, sample_rate: f32, on: bool) {
+        self.auto = on;
+        self.fast = libm::expf(-1.0 / (40.0 * 0.001 * sample_rate).max(1.0));
+        self.slow = libm::expf(-1.0 / (800.0 * 0.001 * sample_rate).max(1.0));
+        self.rise = 1.0 / (500.0 * 0.001 * sample_rate).max(1.0);
+        self.fall = 1.0 / (1500.0 * 0.001 * sample_rate).max(1.0);
+        self.sustain = 0.0;
+    }
+
     pub fn reset(&mut self) {
         self.deque_head = 0;
         self.deque_count = 0;
@@ -82,6 +108,7 @@ impl<const CAP: usize> LookaheadGain<CAP> {
         self.pos = 0;
         self.sum = self.len as f64;
         self.envelope = 1.0;
+        self.sustain = 0.0;
     }
 
     /// Feed the gain this sample needs (0 to 1); returns the gain for the
@@ -123,10 +150,20 @@ impl<const CAP: usize> LookaheadGain<CAP> {
         self.pos = (pos + 1) % CAP;
         let mean = (self.sum / len as f64) as f32;
 
+        let release = if self.auto {
+            if need < 0.999 {
+                self.sustain = (self.sustain + self.rise).min(1.0);
+            } else {
+                self.sustain = (self.sustain - self.fall).max(0.0);
+            }
+            self.fast + (self.slow - self.fast) * self.sustain
+        } else {
+            self.release
+        };
         self.envelope = if mean < self.envelope {
             mean
         } else {
-            mean + (self.envelope - mean) * self.release
+            mean + (self.envelope - mean) * release
         };
         self.envelope.min(due)
     }
@@ -231,5 +268,36 @@ mod tests {
     fn unity_in_is_unity_out() {
         let out = run(32, &[1.0; 500]);
         assert!(out.iter().all(|&g| g == 1.0));
+    }
+
+    #[test]
+    fn auto_release_lets_a_transient_go_faster_than_a_sustained_peak() {
+        let len = 16;
+        let recovery = |hold: usize| -> usize {
+            let mut g = Box::new(LookaheadGain::<64>::new());
+            g.set_len(len);
+            g.set_auto_release(48000.0, true);
+            for _ in 0..1000 {
+                assert_eq!(g.process(1.0), 1.0);
+            }
+            for _ in 0..hold {
+                assert!(g.process(0.5) <= 1.0);
+            }
+            // The first frame of release; count until the gain is back near unity.
+            let mut at = 0;
+            loop {
+                let gain = g.process(1.0);
+                assert!(gain <= 1.0);
+                if gain > 0.95 {
+                    return at;
+                }
+                at += 1;
+                assert!(at < 200000, "did not recover");
+            }
+        };
+        let fast = recovery(480);   // 10 ms burst
+        let slow = recovery(48000); // 1 s sustained
+        assert!(slow > fast * 2, "transient {fast}, sustained {slow}");
+        assert!(fast < 8000, "a transient took {fast} samples");
     }
 }

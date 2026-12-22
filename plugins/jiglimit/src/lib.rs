@@ -24,7 +24,7 @@
 
 use jig_dsp::truepeak::LATENCY as DETECTOR_DELAY;
 mod params;
-use jig_dsp::{db_to_gain, Clipper, Dither, Io, Link, LookaheadGain, Loudness, Oversampler, Peak, Plugin, Shape, Smoother, TruePeak, SMOOTH_MS};
+use jig_dsp::{db_to_gain, gain_to_db, Clipper, Dither, Io, Link, LookaheadGain, Loudness, Oversampler, Peak, Plugin, Shape, Smoother, TruePeak, SMOOTH_MS};
 use params::{param, reading, PORTS};
 
 const CHANNELS: usize = 2;
@@ -37,6 +37,8 @@ const DELAY_CAP: usize = 4096;
 const CLIP_WORST: usize = 37;
 /// Room for the padding, to a power of two.
 const PAD_CAP: usize = 64;
+/// Snapshots of gain reduction kept for the editor, oldest first.
+const HISTORY: usize = 24;
 
 struct Limit {
     rate: f32,
@@ -60,6 +62,7 @@ struct Limit {
     output_detector: [TruePeak; CHANNELS],
     loudness: Loudness,
     min_gain: [f32; CHANNELS],
+    history: [f32; HISTORY],
     input_peak: Peak,
     output_peak: Peak,
 }
@@ -72,6 +75,11 @@ impl Limit {
             param::RELEASE => {
                 for l in self.limiter.iter_mut() {
                     l.set_release(self.rate, value.clamp(1.0, 1000.0));
+                }
+            }
+            param::AUTO_RELEASE => {
+                for l in self.limiter.iter_mut() {
+                    l.set_auto_release(self.rate, value >= 0.5);
                 }
             }
             param::LOOKAHEAD => {
@@ -262,6 +270,14 @@ unsafe impl Plugin for Limit {
         r[reading::OUTPUT_TRUE_PEAK] = self.output_peak.take();
         r[reading::MOMENTARY] = self.loudness.momentary() as f32;
         r[reading::SHORT_TERM] = self.loudness.short_term() as f32;
+        for i in 1..HISTORY {
+            self.history[i - 1] = self.history[i];
+        }
+        self.history[HISTORY - 1] = gain_to_db(self.min_gain[0].min(self.min_gain[1])).min(0.0);
+        let start = reading::SHORT_TERM + 1;
+        if r.len() >= start + HISTORY {
+            r[start..start + HISTORY].copy_from_slice(&self.history);
+        }
         self.min_gain = [1.0; CHANNELS];
     }
 }

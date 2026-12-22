@@ -7,14 +7,15 @@ pub mod param {
     pub const DRIVE: u32 = 0;
     pub const CEILING: u32 = 1;
     pub const RELEASE: u32 = 2;
-    pub const LOOKAHEAD: u32 = 3;
-    pub const LINK: u32 = 4;
-    pub const CLIP_MODE: u32 = 5;
-    pub const CLIP_LEVEL: u32 = 6;
-    pub const OVERSAMPLING: u32 = 7;
-    pub const DITHER: u32 = 8;
-    pub const NOISE_SHAPING: u32 = 9;
-    pub const COUNT: usize = 10;
+    pub const AUTO_RELEASE: u32 = 3;
+    pub const LOOKAHEAD: u32 = 4;
+    pub const LINK: u32 = 5;
+    pub const CLIP_MODE: u32 = 6;
+    pub const CLIP_LEVEL: u32 = 7;
+    pub const OVERSAMPLING: u32 = 8;
+    pub const DITHER: u32 = 9;
+    pub const NOISE_SHAPING: u32 = 10;
+    pub const COUNT: usize = 11;
 }
 
 /// Default, minimum and maximum of each port.
@@ -22,6 +23,7 @@ pub const PORTS: [[f32; 3]; param::COUNT] = [
     [0.0, 0.0, 24.0],
     [-1.0, -12.0, 0.0],
     [100.0, 1.0, 1000.0],
+    [0.0, 0.0, 1.0],
     [2.0, 1.0, 10.0],
     [100.0, 0.0, 100.0],
     [0.0, 0.0, 2.0],
@@ -38,4 +40,28 @@ pub mod reading {
     pub const OUTPUT_TRUE_PEAK: usize = 3;
     pub const MOMENTARY: usize = 4;
     pub const SHORT_TERM: usize = 5;
+    pub const HISTORY0: usize = 6;
+    pub const HISTORY1: usize = 7;
+    pub const HISTORY2: usize = 8;
+    pub const HISTORY3: usize = 9;
+    pub const HISTORY4: usize = 10;
+    pub const HISTORY5: usize = 11;
+    pub const HISTORY6: usize = 12;
+    pub const HISTORY7: usize = 13;
+    pub const HISTORY8: usize = 14;
+    pub const HISTORY9: usize = 15;
+    pub const HISTORY10: usize = 16;
+    pub const HISTORY11: usize = 17;
+    pub const HISTORY12: usize = 18;
+    pub const HISTORY13: usize = 19;
+    pub const HISTORY14: usize = 20;
+    pub const HISTORY15: usize = 21;
+    pub const HISTORY16: usize = 22;
+    pub const HISTORY17: usize = 23;
+    pub const HISTORY18: usize = 24;
+    pub const HISTORY19: usize = 25;
+    pub const HISTORY20: usize = 26;
+    pub const HISTORY21: usize = 27;
+    pub const HISTORY22: usize = 28;
+    pub const HISTORY23: usize = 29;
 }

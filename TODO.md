@@ -60,8 +60,11 @@ not per plugin. `crates/jig-dsp/src/plugin.rs` currently offers `instance`, `run
 - [x] `ui/common.js`: `ports` are read from `init.profile` with the inlined `PORTS` fallback,
       and `reducedMotion()` / `onReducedMotion()` expose `prefers-reduced-motion`
       (`docs/common-ui.md` section 4).
-- [ ] Lift shared components out of the existing views: `held`, `figures`, `freqGraph`,
-      `spectrumLayer`, `handle`, `transferCurve`; then the remaining planned ones
+- [x] Lifted seven shared components into `ui/components/`:
+      `held`, `figures`, `freqGraph`, `spectrumLayer`, `handle`, `transferCurve`, `gainHistory`.
+      `bin/generate.js` inlines the ones each view calls, dependencies first;
+      `tests/components.test.js` drives them against a stub frame and
+      `tests/editors.test.js` checks inlining. Still to write: the remaining planned ones
       (`envelopeEditor`, `correlation`/`goniometer`, `pitchDisplay`, `waveform`,
       `stepGrid`, `keyboard`/`scaleChooser`).
 - [x] Create `ui/curves.js` from JigEQ's `bandGain` and JigComp's `gainAt`; the generator
@@ -83,10 +86,12 @@ not per plugin. `crates/jig-dsp/src/plugin.rs` currently offers `instance`, `run
 These are deliberate scope gaps, not hidden code defects. Work them one plugin at a time.
 
 - [ ] JigMeter and JigStereo: goniometer, which needs sample data streamed to the editor.
-- [ ] JigLimit: auto-release and gain-reduction history.
+- [x] JigLimit: program-dependent Auto release in `jig_dsp::LookaheadGain`, and a 24-snapshot
+      gain-reduction history drawn by `gainHistory`.
 - [ ] JigEQ: dynamic bands in linear phase; accurate linear-phase low cut below ~40 Hz.
 - [x] JigComp: lookahead and sidechain filter.
-- [ ] JigGlue: gain-reduction history.
+- [x] JigGlue: gain-reduction history — 24 snapshots of reduction in the readings, drawn by
+      the new `gainHistory` component with a text value for the deepest cut.
 - [ ] JigDelay: looper and tap tempo.
 - [ ] JigVerb: shimmer and other effects; decay plot.
 - [ ] JigDistort: transfer-curve editor.
@@ -108,11 +113,12 @@ These are deliberate scope gaps, not hidden code defects. Work them one plugin a
 
 ## 6. Documentation per plugin
 
-- [ ] Five built plugins have no `design.md` manual: JigEQ, JigComp, JigLimit, JigMeter,
-      JigUtil (`site.test.js` passes because the site builder falls back to profile
-      controls). Write the manuals or record the exception.
-- [ ] After each feature in section 5, update `plugins/<name>/design.md` and that
-      plugin's row in `docs/plugins.md`.
+- [x] Wrote the missing `design.md` manuals for JigLimit, JigMeter and JigUtil; JigEQ and
+      JigComp already had manuals, so all 40 built plugins now have one and `site.test.js`
+      checks them.
+- [x] After each feature in section 5, update `plugins/<name>/design.md`, that
+      plugin's row in `docs/plugins.md`, and any shared-doc status table
+      (done for the JigGlue history and the shared components).
 
 ## 7. Definition of done for an item
 

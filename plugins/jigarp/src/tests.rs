@@ -142,6 +142,30 @@ fn latch_holds_until_a_new_chord_and_turning_it_off_lets_go() {
 }
 
 #[test]
+fn rests_skip_steps_in_a_repeating_sixteen_step_cycle() {
+    let mut s = fresh();
+    // Rest on steps 2, 3 and 16 (1-based).
+    s.set(param::REST_2, 1.0);
+    s.set(param::REST_3, 1.0);
+    s.set(param::REST_16, 1.0);
+    let on = ons(&play(&mut s, 32 * STEP));
+    let at: Vec<usize> = on.iter().map(|(frame, _)| frame / STEP).collect();
+    let expected: Vec<usize> = (0..32).filter(|k| ![1, 2, 15].contains(&(k % 16))).collect();
+    assert_eq!(at, expected);
+    // Resting does not consume a note of the underlying pattern.
+    assert_eq!(on.iter().map(|e| e.1).collect::<Vec<_>>(),
+        expected.iter().map(|k| [C, E, G][k % 3]).collect::<Vec<_>>());
+    // The step reading still walks through the rests.
+    assert_eq!(s.read()[reading::STEP], 31.0);
+    // A rest silences the whole chord on that step.
+    let mut s = fresh();
+    s.set(param::PATTERN, 6.0);
+    s.set(param::REST_2, 1.0);
+    let m = ons(&play(&mut s, 4 * STEP));
+    assert_eq!(m.iter().map(|e| e.0 / STEP).collect::<Vec<_>>(), [0, 0, 0, 2, 2, 2, 3, 3, 3]);
+}
+
+#[test]
 fn rate_swing_and_velocity() {
     let first = |rate: f32| {
         let mut s = fresh();

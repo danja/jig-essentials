@@ -25,6 +25,8 @@ const KEY_HIGH_PASS_HZ: [f64; 5] = [0.0, 60.0, 90.0, 120.0, 150.0];
 /// The last release step.
 const AUTO: usize = 4;
 const KNEE_DB: f32 = 6.0;
+/// Snapshots of gain reduction kept for the editor, oldest first.
+const HISTORY: usize = 24;
 
 struct JigGlue {
     rate: f32,
@@ -42,6 +44,7 @@ struct JigGlue {
     mix: Mix,
     output: Output,
     deepest: f32,
+    history: [f32; HISTORY],
     input_peak: Peak,
     output_peak: Peak,
 }
@@ -147,6 +150,14 @@ unsafe impl Plugin for JigGlue {
         self.deepest = now.min(0.0);
         r[reading::INPUT_PEAK] = self.input_peak.take();
         r[reading::OUTPUT_PEAK] = self.output_peak.take();
+        for i in 1..HISTORY {
+            self.history[i - 1] = self.history[i];
+        }
+        self.history[HISTORY - 1] = r[reading::REDUCTION];
+        let start = reading::OUTPUT_PEAK + 1;
+        if r.len() >= start + HISTORY {
+            r[start..start + HISTORY].copy_from_slice(&self.history);
+        }
     }
 }
 

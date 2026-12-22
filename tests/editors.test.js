@@ -75,3 +75,35 @@ test('every generated editor inlines the shared runtime and curves', async () =>
   }
   assert.ok(checked > 10, 'the collection has generated editors to check')
 })
+
+test('every generated editor inlines the current components its view uses', async () => {
+  const dir = resolve(root, 'ui/components')
+  const files = (await readdir(dir)).filter(f => f.endsWith('.js')).sort()
+  const components = new Map(await Promise.all(files.map(async f =>
+    [f.slice(0, -3), (await readFile(resolve(dir, f), 'utf8')).trim()])))
+  let checked = 0
+  for (const name of names) {
+    let view, html
+    try {
+      [view, html] = await Promise.all([
+        readFile(resolve(plugins, name, 'ui/view.js'), 'utf8'),
+        readFile(resolve(plugins, name, 'ui/index.html'), 'utf8')
+      ])
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error
+      continue
+    }
+    const used = new Set()
+    const need = source => {
+      for (const [component, code] of components) {
+        if (used.has(component) || !new RegExp(`jig\\.components\\.${component}\\b`).test(source)) continue
+        used.add(component)
+        assert.ok(html.includes(code), `${name}: ui/index.html has an old ${component}.js`)
+        need(code)
+      }
+    }
+    need(view)
+    checked += used.size
+  }
+  assert.ok(checked >= 6, 'the collection uses shared components')
+})

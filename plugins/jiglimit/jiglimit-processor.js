@@ -14,6 +14,7 @@ const PARAMS = [
   { name: 'drive', defaultValue: 0, minValue: 0, maxValue: 24 },
   { name: 'ceiling', defaultValue: -1, minValue: -12, maxValue: 0 },
   { name: 'release', defaultValue: 100, minValue: 1, maxValue: 1000 },
+  { name: 'auto_release', defaultValue: 0, minValue: 0, maxValue: 1 },
   { name: 'lookahead', defaultValue: 2, minValue: 1, maxValue: 10 },
   { name: 'link', defaultValue: 100, minValue: 0, maxValue: 100 },
   { name: 'clip_mode', defaultValue: 0, minValue: 0, maxValue: 2 },
@@ -23,7 +24,7 @@ const PARAMS = [
   { name: 'noise_shaping', defaultValue: 0, minValue: 0, maxValue: 1 }
 ]
 const NAMES = PARAMS.map(p => p.name)
-const OPTIONS = {"audioIn":true,"sidechain":false,"midi":false,"midiOut":false,"transport":false,"readings":6,"asset":null,"state":false,"tailFrames":0}
+const OPTIONS = {"audioIn":true,"sidechain":false,"midi":false,"midiOut":false,"transport":false,"readings":30,"asset":null,"state":false,"tailFrames":0}
 const REQUIRED_EXPORTS = ['memory', 'jig_init', 'jig_max_frames', 'jig_input_ptr', 'jig_output_ptr', 'jig_set_param',
   'jig_process', 'jig_latency', 'jig_set_sidechain_active', 'jig_transport', 'jig_midi', 'jig_midi_out_count',
   'jig_midi_out_ptr', 'jig_take_readings', 'jig_readings_ptr', 'jig_asset_ptr', 'jig_asset_loaded',

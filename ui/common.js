@@ -170,5 +170,5 @@ const jig = (() => {
   }
 
   return { params, ports: PORTS, set, begin, end, trigger, relay, reading, onParam, onReadings,
-    reducedMotion, onReducedMotion, $, el, svg, meters, fixed, minus, db, hz, start }
+    reducedMotion, onReducedMotion, $, el, svg, meters, components: {}, fixed, minus, db, hz, start }
 })()

@@ -52,20 +52,20 @@
     jig:location <jigglue.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-Nc98cFOcc2j1RCy72KeSH+SA3anZ3MYiAvzfHGWb4uVgRFWYM+pIYl/YFZ4f7FYR" .
+    jig:integrity "sha384-XtYWY4VEk/jIVl2mkJzHq+9QI77tNNuMuMkxZWSbCY5Hdahy4R2y6lBtRmVGr3k/" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigglue-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigglue" ;
-    jig:integrity "sha384-5AogYMCeRVsq0BJEU1dv7n8qoGrKjNLEDvY3pJg+6FLeRrTcFPvdOMo2Ffk/e5Wf" .
+    jig:integrity "sha384-E0hlRRs1nefkzHFBuqaOIkb5hr05JJ8mJZYwT8HgA6/ate/7r/sU3cEkXQQo8Ld9" .
 
 <#ui>
     a jig:UserInterface ;
     jig:location <ui/index.html> ;
     jig:mediaType "text/html" ;
-    jig:integrity "sha384-mfcxaRaewauHXJ7y8pVK5sN1kbmyvP5fE2EPnLF7DaaIgvPMSYsmk97SrdVEhyYv" .
+    jig:integrity "sha384-TjOhvqOuI89ygV0sAZfhGROYTRm7ostiBqXJ65Xsl03h2cTC7feEgEQzDrld36vf" .
 
 <#threshold>
     a lv2:InputPort , lv2:ControlPort ;

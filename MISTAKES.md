@@ -2,6 +2,33 @@
 
 Newest first. What happened, root cause, prevention.
 
+## 2026-12-22: JigLimit auto-release test measured the delayed loud signal
+
+The first recovery test checked the output immediately after the loud burst ended and saw the
+ceiling: the lookahead and clipper delay meant loud audio was still arriving for `latency()`
+frames. Wait `latency()` frames of quiet before measuring the gain recovery. The history test
+likewise expected linear gains while `read()` stores dB reductions, and its `Option<impl Fn>`
+was moved into a reused `Fn` closure; use `signal.as_ref()` and assert negative dB.
+
+## 2026-12-22: component inlining made every other generated editor stale
+
+Adding `componentsFor` to `bin/generate.js` emitted an extra blank line in editors with no
+components, so `tests/generated.test.js` failed on every plugin but the four refactored ones.
+Root cause was a template that appended a newline whenever `components.sources.length` was
+non-zero but emitted bare `${view}` otherwise, changing the surrounding join. Make the
+generated string identical for the empty case (`components.sources.length ? ... + '\n' : ''`)
+and run `npm run build` after changing the generator, not just the four affected plugins.
+
+## 2026-12-22: JigGlue history test assumed intervals reset on the input change
+
+The first Rust history test ran three long blocks and called `read()` once per block, expecting
+28 snapshots, and then asserted recovery immediately after the loud passage. `read()` is the
+snapshot boundary: it must be called every 4800 frames. It also seeds the next interval's
+`deepest` with the current gain, so the first quiet snapshot repeats the loud depth and
+recovery appears two snapshots later. Call `read()` at each snapshot boundary and assert the
+gain carried into the first quiet interval; make the Node test read the reduction at index 0
+rather than the first history bin.
+
 ## 2026-12-21: patches used unchecked source context
 
 Two draft patches failed to match the JigComp header. Use the exact source

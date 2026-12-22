@@ -35,7 +35,8 @@
   },
   "resources": {
     "module": "jigarp.wasm",
-    "processor": "jigarp-processor.js"
+    "processor": "jigarp-processor.js",
+    "ui": "ui/index.html"
   },
   "abi": "jig:Abi1",
   "ports": [
@@ -194,6 +195,326 @@
       "displayPriority": 65,
       "comment": "For the Random pattern.",
       "paramIndex": 7
+    },
+    {
+      "symbol": "rest_1",
+      "name": "Step 1",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 60,
+      "scalePoints": [
+        {
+          "label": "Play",
+          "value": 0
+        },
+        {
+          "label": "Rest",
+          "value": 1
+        }
+      ],
+      "comment": "Step 1 of the 16-step cycle: play a note or rest. The cycle repeats.",
+      "paramIndex": 8
+    },
+    {
+      "symbol": "rest_2",
+      "name": "Step 2",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 59,
+      "scalePoints": [
+        {
+          "label": "Play",
+          "value": 0
+        },
+        {
+          "label": "Rest",
+          "value": 1
+        }
+      ],
+      "comment": "Step 2 of the 16-step cycle: play a note or rest. The cycle repeats.",
+      "paramIndex": 9
+    },
+    {
+      "symbol": "rest_3",
+      "name": "Step 3",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 58,
+      "scalePoints": [
+        {
+          "label": "Play",
+          "value": 0
+        },
+        {
+          "label": "Rest",
+          "value": 1
+        }
+      ],
+      "comment": "Step 3 of the 16-step cycle: play a note or rest. The cycle repeats.",
+      "paramIndex": 10
+    },
+    {
+      "symbol": "rest_4",
+      "name": "Step 4",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 57,
+      "scalePoints": [
+        {
+          "label": "Play",
+          "value": 0
+        },
+        {
+          "label": "Rest",
+          "value": 1
+        }
+      ],
+      "comment": "Step 4 of the 16-step cycle: play a note or rest. The cycle repeats.",
+      "paramIndex": 11
+    },
+    {
+      "symbol": "rest_5",
+      "name": "Step 5",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 56,
+      "scalePoints": [
+        {
+          "label": "Play",
+          "value": 0
+        },
+        {
+          "label": "Rest",
+          "value": 1
+        }
+      ],
+      "comment": "Step 5 of the 16-step cycle: play a note or rest. The cycle repeats.",
+      "paramIndex": 12
+    },
+    {
+      "symbol": "rest_6",
+      "name": "Step 6",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 55,
+      "scalePoints": [
+        {
+          "label": "Play",
+          "value": 0
+        },
+        {
+          "label": "Rest",
+          "value": 1
+        }
+      ],
+      "comment": "Step 6 of the 16-step cycle: play a note or rest. The cycle repeats.",
+      "paramIndex": 13
+    },
+    {
+      "symbol": "rest_7",
+      "name": "Step 7",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 54,
+      "scalePoints": [
+        {
+          "label": "Play",
+          "value": 0
+        },
+        {
+          "label": "Rest",
+          "value": 1
+        }
+      ],
+      "comment": "Step 7 of the 16-step cycle: play a note or rest. The cycle repeats.",
+      "paramIndex": 14
+    },
+    {
+      "symbol": "rest_8",
+      "name": "Step 8",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 53,
+      "scalePoints": [
+        {
+          "label": "Play",
+          "value": 0
+        },
+        {
+          "label": "Rest",
+          "value": 1
+        }
+      ],
+      "comment": "Step 8 of the 16-step cycle: play a note or rest. The cycle repeats.",
+      "paramIndex": 15
+    },
+    {
+      "symbol": "rest_9",
+      "name": "Step 9",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 52,
+      "scalePoints": [
+        {
+          "label": "Play",
+          "value": 0
+        },
+        {
+          "label": "Rest",
+          "value": 1
+        }
+      ],
+      "comment": "Step 9 of the 16-step cycle: play a note or rest. The cycle repeats.",
+      "paramIndex": 16
+    },
+    {
+      "symbol": "rest_10",
+      "name": "Step 10",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 51,
+      "scalePoints": [
+        {
+          "label": "Play",
+          "value": 0
+        },
+        {
+          "label": "Rest",
+          "value": 1
+        }
+      ],
+      "comment": "Step 10 of the 16-step cycle: play a note or rest. The cycle repeats.",
+      "paramIndex": 17
+    },
+    {
+      "symbol": "rest_11",
+      "name": "Step 11",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 50,
+      "scalePoints": [
+        {
+          "label": "Play",
+          "value": 0
+        },
+        {
+          "label": "Rest",
+          "value": 1
+        }
+      ],
+      "comment": "Step 11 of the 16-step cycle: play a note or rest. The cycle repeats.",
+      "paramIndex": 18
+    },
+    {
+      "symbol": "rest_12",
+      "name": "Step 12",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 49,
+      "scalePoints": [
+        {
+          "label": "Play",
+          "value": 0
+        },
+        {
+          "label": "Rest",
+          "value": 1
+        }
+      ],
+      "comment": "Step 12 of the 16-step cycle: play a note or rest. The cycle repeats.",
+      "paramIndex": 19
+    },
+    {
+      "symbol": "rest_13",
+      "name": "Step 13",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 48,
+      "scalePoints": [
+        {
+          "label": "Play",
+          "value": 0
+        },
+        {
+          "label": "Rest",
+          "value": 1
+        }
+      ],
+      "comment": "Step 13 of the 16-step cycle: play a note or rest. The cycle repeats.",
+      "paramIndex": 20
+    },
+    {
+      "symbol": "rest_14",
+      "name": "Step 14",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 47,
+      "scalePoints": [
+        {
+          "label": "Play",
+          "value": 0
+        },
+        {
+          "label": "Rest",
+          "value": 1
+        }
+      ],
+      "comment": "Step 14 of the 16-step cycle: play a note or rest. The cycle repeats.",
+      "paramIndex": 21
+    },
+    {
+      "symbol": "rest_15",
+      "name": "Step 15",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 46,
+      "scalePoints": [
+        {
+          "label": "Play",
+          "value": 0
+        },
+        {
+          "label": "Rest",
+          "value": 1
+        }
+      ],
+      "comment": "Step 15 of the 16-step cycle: play a note or rest. The cycle repeats.",
+      "paramIndex": 22
+    },
+    {
+      "symbol": "rest_16",
+      "name": "Step 16",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 45,
+      "scalePoints": [
+        {
+          "label": "Play",
+          "value": 0
+        },
+        {
+          "label": "Rest",
+          "value": 1
+        }
+      ],
+      "comment": "Step 16 of the 16-step cycle: play a note or rest. The cycle repeats.",
+      "paramIndex": 23
     }
   ]
 }

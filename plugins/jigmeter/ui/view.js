@@ -23,27 +23,14 @@ jig.meters([
   { label: 'Right', reading: 'peak_right', kind: 'level', unit: 'dBTP', ceiling: PEAK_CEILING_DB }
 ])
 
-/** A figure, and optionally a note beside it, in the list. */
-function figure (list, term) {
-  const value = jig.el('span', {}, '—')
-  const note = jig.el('span', { class: 'note' })
-  list.append(jig.el('dt', {}, term), jig.el('dd', {}, value, ' ', note))
-  return { value, note }
-}
-const list = jig.el('dl')
-const integrated = figure(list, 'Integrated')
-const shortTerm = figure(list, 'Short-term')
-const momentary = figure(list, 'Momentary')
-const momentaryMax = figure(list, 'Momentary max')
-const range = figure(list, 'Loudness range')
-const truePeakMax = figure(list, 'True peak max')
-const samplePeakMax = figure(list, 'Sample peak max')
-const rms = figure(list, 'RMS left / right')
-const correlation = figure(list, 'Correlation')
+const figs = jig.components.figures([
+  'Integrated', 'Short-term', 'Momentary', 'Momentary max', 'Loudness range',
+  'True peak max', 'Sample peak max', 'RMS left / right', 'Correlation'
+])
 
 const target = jig.el('select', { id: 'target', onchange: () => jig.set('target', Number(target.value)) },
   ...TARGETS.map(t => jig.el('option', { value: t.value }, t.label)))
-view.append(jig.el('h2', {}, 'Loudness'), list,
+view.append(jig.el('h2', {}, 'Loudness'), figs.list,
   jig.el('div', { class: 'row' },
     jig.el('label', { for: 'target' }, 'Target'), target,
     jig.el('button', { type: 'button', onclick: () => jig.trigger('reset') }, 'Reset')))
@@ -55,30 +42,28 @@ jig.onReadings.push(() => {
   const lufs = x => jig.fixed(x, 'LUFS')
   const goal = TARGETS[Math.round(jig.params.target)] ?? TARGETS[0]
   const level = r('integrated')
-  integrated.value.textContent = lufs(level)
+  figs.show('Integrated', lufs(level))
   if (Number.isFinite(level)) {
     const off = level - goal.lufs
-    integrated.note.textContent = Math.abs(off) < 0.05
+    figs.show('Integrated', lufs(level), Math.abs(off) < 0.05
       ? `on target (${jig.minus(String(goal.lufs))})`
-      : `${Math.abs(off).toFixed(1)} LU ${off > 0 ? 'above' : 'below'} ${jig.minus(String(goal.lufs))}`
+      : `${Math.abs(off).toFixed(1)} LU ${off > 0 ? 'above' : 'below'} ${jig.minus(String(goal.lufs))}`)
   } else {
-    integrated.note.textContent = ''
+    figs.show('Integrated', '—')
   }
-  shortTerm.value.textContent = lufs(r('short_term'))
-  momentary.value.textContent = lufs(r('momentary'))
-  momentaryMax.value.textContent = lufs(r('momentary_max'))
-  range.value.textContent = Number.isFinite(level) ? jig.fixed(r('range'), 'LU') : '—'
+  figs.show('Short-term', lufs(r('short_term')))
+  figs.show('Momentary', lufs(r('momentary')))
+  figs.show('Momentary max', lufs(r('momentary_max')))
+  figs.show('Loudness range', Number.isFinite(level) ? jig.fixed(r('range'), 'LU') : '—')
 
   const peak = jig.db(r('true_peak_max'))
-  truePeakMax.value.textContent = jig.fixed(peak, 'dBTP')
-  truePeakMax.note.textContent = peak > 0 ? 'over full scale'
-    : peak > PEAK_CEILING_DB ? `above ${jig.minus(String(PEAK_CEILING_DB))} dBTP` : ''
-  samplePeakMax.value.textContent = jig.fixed(jig.db(r('sample_peak_max')), 'dBFS')
-  rms.value.textContent = `${jig.fixed(jig.db(r('rms_left')), 'dB')} / ${jig.fixed(jig.db(r('rms_right')), 'dB')}`
+  figs.show('True peak max', jig.fixed(peak, 'dBTP'), peak > 0 ? 'over full scale'
+    : peak > PEAK_CEILING_DB ? `above ${jig.minus(String(PEAK_CEILING_DB))} dBTP` : '')
+  figs.show('Sample peak max', jig.fixed(jig.db(r('sample_peak_max')), 'dBFS'))
+  figs.show('RMS left / right', `${jig.fixed(jig.db(r('rms_left')), 'dB')} / ${jig.fixed(jig.db(r('rms_right')), 'dB')}`)
 
   const c = r('correlation')
-  correlation.value.textContent = Number.isFinite(c) ? jig.minus(c.toFixed(2)) : '—'
-  correlation.note.textContent = !Number.isFinite(c) ? 'no signal'
+  figs.show('Correlation', Number.isFinite(c) ? jig.minus(c.toFixed(2)) : '—', !Number.isFinite(c) ? 'no signal'
     : c < 0 ? 'out of phase: mono will cancel'
-      : c > 0.95 ? 'close to mono' : ''
+      : c > 0.95 ? 'close to mono' : '')
 })

@@ -244,3 +244,34 @@ fn it_reports_reduction_and_levels_for_the_meters() {
     assert!((r[reading::INPUT_PEAK] - 0.5).abs() < 0.01);
     assert!(r[reading::OUTPUT_PEAK] < r[reading::INPUT_PEAK]);
 }
+
+#[test]
+fn the_history_holds_the_last_snapshots_oldest_first() {
+    let mut s = fresh();
+    s.set(param::THRESHOLD, -30.0);
+    s.set(param::ATTACK, 0.0);
+    s.set(param::RELEASE, 1.0);
+    let quiet = 0.0001;
+    let loud = 0.5;
+    // Twenty quiet snapshots, five loud, three quiet: the 24-slot window holds
+    // the last sixteen quiet snapshots and all eight around the loud passage.
+    let mut reductions = Vec::new();
+    for (count, amp) in [(20, quiet), (5, loud), (3, quiet)] {
+        for _ in 0..count {
+            s.run(4800, |_| [amp, amp, 0.0, 0.0]);
+            reductions.push(s.read()[reading::REDUCTION]);
+        }
+    }
+    let r = s.readings;
+    let start = reading::OUTPUT_PEAK + 1;
+    assert_eq!(reductions.len(), 28);
+    let history = &r[start..start + HISTORY];
+    assert!(history[..16].iter().all(|&v| v == 0.0), "earlier quiet snapshots: {history:?}");
+    // The first quiet interval inherits the gain at the end of the loud one.
+    assert!(history[16..22].iter().all(|&v| v < -3.0), "loud snapshots: {history:?}");
+    assert!(history[22] > history[21] && history[23] > history[22], "recovery: {history:?}");
+    assert_eq!(history[0], reductions[4], "oldest kept is the fifth snapshot");
+    assert_eq!(history[16], reductions[20], "first loud snapshot");
+    assert_eq!(history[20], reductions[24], "last loud snapshot");
+    assert_eq!(history[HISTORY - 1], reductions[27], "newest is the last snapshot");
+}

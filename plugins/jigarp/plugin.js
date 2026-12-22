@@ -25,7 +25,13 @@ export default {
     { symbol: 'latch', name: 'Latch', default: 0, minimum: 0, maximum: 1, displayPriority: 75, scalePoints: choices(['Off', 'On']),
       comment: 'Keeps playing after the keys are released, until a new chord.' },
     { symbol: 'velocity', name: 'Velocity', default: 0, minimum: 0, maximum: 1, displayPriority: 70, scalePoints: choices(['As played', 'Fixed']) },
-    { symbol: 'seed', name: 'Seed', default: 1, minimum: 1, maximum: 65535, displayPriority: 65, comment: 'For the Random pattern.' }
+    { symbol: 'seed', name: 'Seed', default: 1, minimum: 1, maximum: 65535, displayPriority: 65, comment: 'For the Random pattern.' },
+    // A 16-step cycle of play/rest switches, repeated across the pattern.
+    ...Array.from({ length: 16 }, (_, i) => ({
+      symbol: `rest_${i + 1}`, name: `Step ${i + 1}`, default: 0, minimum: 0, maximum: 1,
+      displayPriority: 60 - i, scalePoints: choices(['Play', 'Rest']),
+      comment: `Step ${i + 1} of the 16-step cycle: play a note or rest. The cycle repeats.`
+    }))
   ],
   readings: ['held', 'step']
 }

@@ -21,46 +21,31 @@ jig.meters([
   { label: 'Out', reading: 'output_true_peak', kind: 'level', unit: 'dBTP', over: () => ceiling() + 0.05 }
 ])
 
-const held = { reduction: 0, input: -Infinity, output: -Infinity }
-const list = jig.el('dl')
-const figure = term => {
-  const value = jig.el('span', {}, '—')
-  const note = jig.el('span', { class: 'note' })
-  list.append(jig.el('dt', {}, term), jig.el('dd', {}, value, ' ', note))
-  return { value, note }
-}
-const most = figure('Most reduction')
-const highestIn = figure('Highest input')
-const highestOut = figure('Highest output')
-const momentary = figure('Momentary')
-const shortTerm = figure('Short-term')
-
-function showHeld () {
-  most.value.textContent = held.reduction < 0.05 ? 'none' : jig.fixed(-held.reduction, 'dB')
-  highestIn.value.textContent = jig.fixed(held.input, 'dBFS')
-  highestOut.value.textContent = jig.fixed(held.output, 'dBTP')
-  highestOut.note.textContent = held.output > ceiling() + 0.05
-    ? `above the ${jig.minus(ceiling().toFixed(1))} dBTP ceiling` : ''
-}
-
-view.append(jig.el('h2', {}, 'Held since cleared'), list,
-  jig.el('div', { class: 'row' }, jig.el('button', {
-    type: 'button',
-    onclick: () => {
-      held.reduction = 0
-      held.input = -Infinity
-      held.output = -Infinity
-      showHeld()
-    }
-  }, 'Clear held values')))
-
-jig.onParam.push(symbol => { if (symbol === null || symbol === 'ceiling') showHeld() })
-jig.onReadings.push(() => {
-  const reduction = gain => gain > 0 ? -jig.db(gain) : 24
-  held.reduction = Math.max(held.reduction, reduction(jig.reading('gain_left')), reduction(jig.reading('gain_right')))
-  held.input = Math.max(held.input, jig.db(jig.reading('input_peak')))
-  held.output = Math.max(held.output, jig.db(jig.reading('output_true_peak')))
-  showHeld()
-  momentary.value.textContent = jig.fixed(jig.reading('momentary'), 'LUFS')
-  shortTerm.value.textContent = jig.fixed(jig.reading('short_term'), 'LUFS')
+const held = jig.components.held({
+  terms: ['Most reduction', 'Highest input', 'Highest output', 'Momentary', 'Short-term'],
+  reset: () => ({ reduction: 0, input: -Infinity, output: -Infinity }),
+  sample: state => {
+    const reduction = gain => gain > 0 ? -jig.db(gain) : 24
+    state.reduction = Math.max(state.reduction, reduction(jig.reading('gain_left')), reduction(jig.reading('gain_right')))
+    state.input = Math.max(state.input, jig.db(jig.reading('input_peak')))
+    state.output = Math.max(state.output, jig.db(jig.reading('output_true_peak')))
+  },
+  show: (state, rows) => {
+    rows['Most reduction'].value.textContent = state.reduction < 0.05 ? 'none' : jig.fixed(-state.reduction, 'dB')
+    rows['Highest input'].value.textContent = jig.fixed(state.input, 'dBFS')
+    rows['Highest output'].value.textContent = jig.fixed(state.output, 'dBTP')
+    rows['Highest output'].note.textContent = state.output > ceiling() + 0.05
+      ? `above the ${jig.minus(ceiling().toFixed(1))} dBTP ceiling` : ''
+    rows['Momentary'].value.textContent = jig.fixed(jig.reading('momentary'), 'LUFS')
+    rows['Short-term'].value.textContent = jig.fixed(jig.reading('short_term'), 'LUFS')
+  }
 })
+
+jig.components.gainHistory({
+  bins: 24,
+  range: 24,
+  label: 'Gain reduction history',
+  reading: i => jig.reading(`history${i}`)
+})
+
+jig.onParam.push(symbol => { if (symbol === null || symbol === 'ceiling') held.refresh() })

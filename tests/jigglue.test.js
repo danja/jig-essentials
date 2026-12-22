@@ -9,6 +9,7 @@ import { readFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { loadProcessor, rustTable } from './support.js'
+import spec from '../plugins/jigglue/plugin.js'
 
 const dir = resolve(import.meta.dirname, '../plugins/jigglue')
 const wasmPath = resolve(dir, 'jigglue.wasm')
@@ -17,6 +18,7 @@ const profile = JSON.parse(await readFile(resolve(dir, 'profile.json'), 'utf8'))
 const lib = await readFile(resolve(dir, 'src/lib.rs'), 'utf8')
 const params = await readFile(resolve(dir, 'src/params.rs'), 'utf8')
 const ui = await readFile(resolve(dir, 'ui/index.html'), 'utf8')
+const view = await readFile(resolve(dir, 'ui/view.js'), 'utf8')
 const index = Object.fromEntries(profile.ports.map(p => [p.symbol, p.paramIndex]))
 const ports = [...profile.ports].sort((a, b) => a.paramIndex - b.paramIndex)
 
@@ -87,4 +89,47 @@ test('built module compresses above the threshold and leaves what is below it', 
 
 test('built module reports no latency', { skip: !built && 'run plugins/jigglue/build.sh' }, async () => {
   assert.equal((await load()).e.jig_latency(), 0)
+})
+
+test('built module writes the gain-reduction history the editor draws', { skip: !built && 'run plugins/jigglue/build.sh' }, async () => {
+  const m = await load()
+  m.e.jig_set_param(index.threshold, -30)
+  m.e.jig_set_param(index.attack, 0)
+  m.e.jig_set_param(index.release, 1)
+  const r = new Float32Array(m.e.memory.buffer, m.e.jig_readings_ptr(), spec.readings.length)
+  const snapshot = (frames, amp) => {
+    for (let n = 0; n < frames; n += m.frames) {
+      const count = Math.min(m.frames, frames - n)
+      m.input[0].fill(amp, 0, count)
+      m.input[1].fill(amp, 0, count)
+      m.e.jig_process(count)
+    }
+    m.e.jig_take_readings()
+    return r.slice()
+  }
+  const first = (() => {
+    let out
+    for (let i = 0; i < 20; i++) out = snapshot(4800, 0.0001)
+    return out
+  })()
+  assert.equal(first[0], 0, 'quiet at the start of the window')
+  let loud
+  for (let i = 0; i < 5; i++) loud = snapshot(4800, 0.5)
+  assert.ok(loud[0] < -3, 'the loud interval reduces gain')
+  let last
+  for (let i = 0; i < 3; i++) last = snapshot(4800, 0.0001)
+  const history = last.slice(3)
+  assert.equal(history.length, 24)
+  assert.ok(history.slice(0, 16).every(v => v === 0), 'the oldest sixteen are the earlier quiet snapshots')
+  assert.ok(history.slice(16, 22).every(v => v < -3), 'the loud snapshots and the first quiet snapshot are kept')
+  assert.ok(history[22] > history[21] && history[23] > history[22], 'the quiet snapshots recover')
+  assert.equal(history[23], last[0], 'newest is the interval reduction')
+})
+
+test('the editor draws the history from the module readings', () => {
+  assert.match(view, /jig\.components\.gainHistory\(/)
+  assert.match(view, /history\$\{i\}/)
+  assert.match(ui, /jig\.components\.gainHistory/)
+  const read = JSON.parse(ui.match(/const READINGS = (\[[^\]]*\])/)[1])
+  assert.equal(read.filter(r => r.startsWith('history')).length, 24)
 })
