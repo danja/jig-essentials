@@ -10,6 +10,7 @@
 
 mod effects;
 mod fallback;
+mod programs;
 mod params;
 mod sf2;
 #[cfg(test)]
@@ -296,7 +297,7 @@ impl JigGM {
         if !v.filtered {
             return;
         }
-        let fc = if v.sampled { v.zone.fc } else if v.tone.fc > 0.0 { v.tone.fc } else { v.freq * v.tone.fc_ratio };
+        let fc = if v.sampled { v.zone.fc } else if v.tone.fc > 0.0 { v.tone.fc } else { v.freq * v.tone.octave * v.tone.fc_ratio };
         let fc = fc.clamp(20.0, 0.45 * rate);
         let q = if v.sampled { libm::pow(10.0, v.zone.q_db / 20.0) * 0.7071 } else { v.tone.q };
         v.filter.set(libm::tan(core::f64::consts::PI * fc / rate), 1.0 / (2.0 * q));
@@ -574,14 +575,21 @@ fn sample_voice(layout: &Layout, bytes: &[u8], v: &mut Voice) -> f64 {
 fn synth_voice(v: &mut Voice, rate: f64) -> f64 {
     let t = &v.tone;
     v.seconds += 1.0 / rate;
-    let freq = if t.fixed > 0.0 { t.fixed * (1.0 + (t.drop - 1.0) * libm::exp(-v.seconds * 25.0)) } else { v.freq };
+    let mut freq = if t.fixed > 0.0 { t.fixed } else { v.freq * t.octave };
+    if t.drop != 1.0 {
+        freq *= 1.0 + (t.drop - 1.0) * libm::exp(-v.seconds * 25.0);
+    }
     let inc = (freq / rate).min(0.45);
-    let width = if t.wave == jig_dsp::osc::PULSE { 0.25 } else { 0.5 };
+    let width = if t.wave == jig_dsp::osc::PULSE { t.width } else { 0.5 };
     let mut x = if t.noise < 1.0 { v.osc[0].next(t.wave, inc, width) } else { 0.0 };
     if t.ratio > 0.0 {
         x += t.mix * v.osc[1].next(t.wave, (inc * t.ratio).min(0.45), width);
     }
     x += t.noise * v.noise.next();
+    if t.trem > 0.0 {
+        // From full level, so the start of a note is not lost.
+        x *= 1.0 - t.trem * 0.5 * (1.0 - libm::cos(2.0 * core::f64::consts::PI * t.trem_hz * v.seconds));
+    }
     x
 }
 

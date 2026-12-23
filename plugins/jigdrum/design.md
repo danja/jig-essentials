@@ -40,13 +40,23 @@ meaning clap, rim and the other GM percussion (`perc_`):
 | Tone | `<group>_tone` | −100 to +100% | 0% |
 | Level | `<group>_level` | −60 to +6 dB | 0 dB |
 
-Each drum has its own place on the stage (crash left, ride right, toms spread by pitch, kick and snare centred); it is not a control.
+Each drum can also be set alone, in the editor: Tune, Decay, Tone, Level and Pan on top of its
+group's and the kit's. These are not ports, so they cannot be automated; they are saved with the
+project. Without them each drum has its own place on the stage (crash left, ride right, toms
+spread by pitch, kick and snare centred).
+
+| Control | Symbol | Range | Default | What it does |
+|---|---|---|---|---|
+| Main output | `main_mix` | Whole kit, Room only | Whole kit | What output 1 carries. Choose Room only when the group outputs are connected, so the drums are not heard twice |
 
 The closed and pedal hats choke the open hat.
 
 ## Inputs, outputs and latency
 
-- MIDI in, stereo out. No latency.
+- MIDI in, eight stereo outputs. No latency.
+- Output 1 is the kit, with room, drive and output level. Outputs 2 to 8 are the groups alone, in
+  the order of the table above (kick, snare, hats, open hat, toms, cymbals, percussion), before
+  room and drive but with output level. A host that connects only the first hears the whole kit.
 
 ## How it works
 
@@ -58,7 +68,9 @@ MIDI note → GM map → voice (kick: pitched sine with pitch envelope and click
 
 ## Editor
 
-The host's generated panel. A pad grid that plays on click needs the editor to send MIDI, which the editor runtime cannot yet do; until it can, the drums are played from a MIDI source.
+A pad for every drum, in families, with the hand percussion folded away. Press one, by pointer, Enter or Space, to hear it
+and to shape it: its own five settings appear beside its group's four. A pad lights as its drum
+sounds, from MIDI too, and one with settings of its own is marked. Reset takes them away.
 
 ---
 
@@ -97,8 +109,9 @@ The host's generated panel. A pad grid that plays on click needs the editor to s
 
 Best guesses, to revisit. Each was an open question.
 
-- One stereo output in the first version. The format allows more than one output (`jig:audioOutputs`); the limit is the crate's `Io`, which has two output channels. Extend `Io` and the processor template when a plugin first needs several outputs, and JigDrum then gains outputs for each group.
-- Seven voice groups with four controls each, not eleven voices with five. Pan is set by Kit, and each group's members share its controls. That is 32 ports.
+- One output for each group, not for each of 47 drums (2026-12-23): it is what a mixer has room for. The first output keeps the whole kit by default, so nothing changes for a host that connects one.
+- A drum's own settings are state, not ports (2026-12-23): 47 drums by five settings would be 235 ports.
+- Seven voice groups with four controls each, not eleven voices with five. That is 33 ports.
 - Note-off is ignored: a drum plays out. The voice allocator still sees the key go up and the voice is freed when its envelope ends.
 - A voice per note (16 voices, the same note retriggering its own): a roll of one drum restarts it, which is how a real drum's head behaves.
 - The velocity curve is 0.15 + 0.85 v^1.5, so the softest hit is audible and a mid hit is a third of full.

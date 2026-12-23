@@ -33,7 +33,7 @@ Grouped as they appear:
 | Voices | `voices` (1 to 16), `unison` (1 to 4), `unison_detune`, `glide` (0 to 2000 ms), `bend_range` (1 to 48 semitones), `mpe` (Off, On) |
 | Output | `output` (shared Output stage) |
 
-49 ports in all. The editor is the host's generated panel: it is complete, if plain. A laid-out editor with envelope and wave views is not built.
+49 ports in all, each in the editor.
 
 ## Inputs, outputs and latency
 
@@ -51,8 +51,10 @@ LFOs, envelopes, MIDI and MPE → mod matrix → per-voice destinations
 
 ## Editor
 
-Grouped controls with an envelope view and the oscillator waveforms, all keyboard-operable.
-The generated panel works at first, but with 50 ports a laid-out editor is wanted.
+All 49 settings, in groups that follow the sound: oscillators with their waves drawn, the filter
+with its response, the two envelopes, the LFOs, the matrix and the voices. An envelope has a
+handle for the attack, one for the decay and sustain together, and one for the release; each can
+be dragged or moved with the arrow keys, and the same times are sliders beside it.
 
 ---
 
@@ -98,4 +100,4 @@ The generated panel works at first, but with 50 ports a laid-out editor is wante
 - Glide goes from the last note started, not from a held note, and is exponential, reaching 98% in the time set.
 - The oscillators are not oversampled: see Tests, Aliasing. Hard sync is naive, which is how analogue sync sounds anyway.
 - LFO phase is shared by all voices (not retriggered per note). A per-voice LFO with delay is a later addition.
-- Left out from the plan: nothing but the editor's envelope and wave views.
+- The laid-out editor came on 2026-12-23. Its filter curve is `curves.synthFilter` and its waves `curves.oscValue`, held against the module by `tests/jigsynth.test.js`.

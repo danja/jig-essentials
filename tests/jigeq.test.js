@@ -120,6 +120,8 @@ test('switching to linear phase reports its latency, and back', { skip }, async 
     [[new Float32Array(128), new Float32Array(128)]], parameters)
   run(parametersWith({ phase: 1 }))
   assert.equal(posted.filter(m => m.type === 'latency').at(-1)?.latencyFrames, 2176)
+  run(parametersWith({ phase: 2 }))
+  assert.equal(posted.filter(m => m.type === 'latency').at(-1)?.latencyFrames, 8320)
   run(parametersWith({ phase: 0 }))
   assert.equal(posted.filter(m => m.type === 'latency').at(-1)?.latencyFrames, 0)
 })

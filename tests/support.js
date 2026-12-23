@@ -73,6 +73,7 @@ function stubNode (tag) {
   return {
     tag, attrs: {}, children: [], style: {}, textContent: '', className: '',
     append (...kids) { for (const kid of kids) typeof kid === 'string' ? (this.textContent += kid) : this.children.push(kid) },
+    replaceChildren (...kids) { this.children = []; this.append(...kids) },
     setAttribute (name, value) { this.attrs[name] = String(value) },
     getAttribute (name) { return this.attrs[name] },
     addEventListener (type, f) { (this.listeners ??= {})[type] = f },

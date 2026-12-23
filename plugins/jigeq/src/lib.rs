@@ -4,25 +4,24 @@
 //
 // Zero-latency mode runs the sections directly. Settings glide, and the
 // sections are redesigned every CHUNK samples while anything is moving, a
-// band's dynamic gain included. Linear-phase mode takes the magnitude of the
-// same digital sections, makes a symmetric kernel of it and convolves
-// (jig-dsp linear.rs), a slice per block so no block does it all. The dynamic detector listens to the band's own range of the key:
+// band's dynamic gain included. The linear-phase modes are in linear.rs.
+// The dynamic detector listens to the band's own range of the key:
 // the sidechain if connected, otherwise the input.
 
 #![cfg_attr(target_arch = "wasm32", no_std)]
 #![allow(clippy::needless_range_loop)]
 
+mod linear;
 mod params;
+use linear::LinearEq;
 use jig_dsp::eq::{sections, Analogue, Kind, MAX_SECTIONS};
 use jig_dsp::spectrum::Spectrum;
-use jig_dsp::{level_db, Biquad, Io, Key, LinearPhase, Output, Plugin, StereoFrame, BLOCK, CHUNK, SMOOTH_MS};
+use jig_dsp::{level_db, Biquad, Io, Key, Output, Plugin, StereoFrame, CHUNK, SMOOTH_MS};
 use params::{param, reading, PORTS};
 
 const BANDS: usize = 8;
 const FIRST: usize = param::B1_ON as usize;
 const STRIDE: usize = (param::B2_ON - param::B1_ON) as usize;
-const KERNEL: usize = 4096;
-type Linear = LinearPhase<KERNEL, { KERNEL / 2 }, { KERNEL / BLOCK }>;
 
 /// A band's place in its run of ports.
 mod at {
@@ -54,12 +53,6 @@ struct Band {
     shape: (u8, usize),
 }
 
-/// The sections a linear-phase kernel is made from, taken when it starts.
-struct Snapshot {
-    sections: [[Biquad; BANDS * MAX_SECTIONS]; 2],
-    count: [usize; 2],
-}
-
 struct Eq {
     rate: f32,
     values: [f32; param::COUNT],
@@ -71,8 +64,7 @@ struct Eq {
     glide: f32,
     attack: f32,
     release: f32,
-    snapshot: Snapshot,
-    lp: Linear,
+    lp: LinearEq,
     spectrum: Spectrum<4096, 2048>,
 }
 
@@ -139,49 +131,10 @@ impl Eq {
     }
 
     fn is_dynamic(&self, i: usize) -> bool {
-        !self.linear && self.v(i, at::DYNAMIC) != 0.0 && self.v(i, at::ON) >= 0.5 && self.v(i, at::TYPE) < 2.5
-    }
-
-    /// A block's share of making a new linear-phase kernel.
-    fn rebuild_step(&mut self) {
-        if self.lp.begin() {
-            self.take_snapshot();
-            return;
+        if self.linear {
+            return linear::moves(&self.values, i);
         }
-        let snapshot = &self.snapshot;
-        self.lp.step(|channel, w| {
-            let (c1, s1) = (libm::cos(w), libm::sin(w));
-            let (c2, s2) = (2.0 * c1 * c1 - 1.0, 2.0 * s1 * c1);
-            let mut power = 1.0;
-            for b in &snapshot.sections[channel][..snapshot.count[channel]] {
-                let n = (b.b0 + b.b1 * c1 + b.b2 * c2, b.b1 * s1 + b.b2 * s2);
-                let d = (1.0 + b.a1 * c1 + b.a2 * c2, b.a1 * s1 + b.a2 * s2);
-                power *= (n.0 * n.0 + n.1 * n.1) / (d.0 * d.0 + d.1 * d.1);
-            }
-            power
-        });
-    }
-
-    /// The sections of each channel's bands as they are now.
-    fn take_snapshot(&mut self) {
-        for c in 0..2 {
-            self.snapshot.count[c] = 0;
-            for i in 0..BANDS {
-                let base = FIRST + i * STRIDE;
-                let v = &self.values[base..base + STRIDE];
-                let off_channel = if c == 0 { 2 } else { 1 };
-                if v[at::ON] < 0.5 || v[at::CHANNEL] as i32 == off_channel {
-                    continue;
-                }
-                let mut s = [Analogue::UNITY; MAX_SECTIONS];
-                let order = ORDERS[(v[at::SLOPE] as usize).min(5)];
-                let n = sections(Kind::from_index(v[at::TYPE] as i32), v[at::GAIN] as f64, v[at::Q] as f64, order, &mut s);
-                for x in &s[..n] {
-                    self.snapshot.sections[c][self.snapshot.count[c]] = x.digital(self.rate as f64, (v[at::FREQ] as f64).min(0.49 * self.rate as f64));
-                    self.snapshot.count[c] += 1;
-                }
-            }
-        }
+        self.v(i, at::DYNAMIC) != 0.0 && self.v(i, at::ON) >= 0.5 && self.v(i, at::TYPE) < 2.5
     }
 }
 
@@ -199,12 +152,8 @@ unsafe impl Plugin for Eq {
         for i in 0..BANDS {
             self.update(i, true);
         }
-        self.lp.init();
+        self.lp.init(rate, &self.values);
         self.spectrum.init(rate);
-        self.lp.request();
-        while !self.lp.is_settled() {
-            self.rebuild_step();
-        }
     }
 
     fn set_param(&mut self, index: u32, value: f32) {
@@ -218,8 +167,8 @@ unsafe impl Plugin for Eq {
         match index {
             param::PHASE => {
                 let linear = value >= 0.5;
-                if linear && !self.linear {
-                    self.lp.clear();
+                if linear && before != value {
+                    self.lp.start(value >= 1.5);
                 }
                 self.linear = linear;
             }
@@ -235,7 +184,8 @@ unsafe impl Plugin for Eq {
                 if matches!(offset, at::ON | at::TYPE | at::SLOPE | at::CHANNEL) {
                     self.values[i] = libm::roundf(value);
                 }
-                if before != self.values[i] {
+                // The threshold moves a band but is not in any kernel.
+                if before != self.values[i] && offset != at::THRESHOLD {
                     self.lp.request();
                 }
             }
@@ -248,11 +198,11 @@ unsafe impl Plugin for Eq {
     }
 
     fn latency(&self) -> u32 {
-        if self.linear { Linear::LATENCY } else { 0 }
+        if self.linear { self.lp.latency() } else { 0 }
     }
 
     fn process(&mut self, io: &mut Io, frames: usize) {
-        self.rebuild_step();
+        self.lp.make(&self.values);
         let mut start = 0;
         while start < frames {
             let end = (start + CHUNK).min(frames);
@@ -260,39 +210,41 @@ unsafe impl Plugin for Eq {
                 self.update(i, false);
             }
             let dynamic: [bool; BANDS] = core::array::from_fn(|i| self.is_dynamic(i));
+            if self.linear {
+                self.lp.follow(dynamic, core::array::from_fn(|i| self.bands[i].channels), core::array::from_fn(|i| self.bands[i].moved), end - start);
+            }
             for n in start..end {
                 let mut x = self.frame.encode([io.input[0][n] as f64, io.input[1][n] as f64]);
+                let mut key = self.key.select(io, n, &self.frame, x);
                 if self.linear {
-                    for c in 0..2 {
-                        x[c] = self.lp.process(c, x[c] as f32) as f64;
-                    }
-                } else {
-                    let key = self.key.select(io, n, &self.frame, x);
-                    for (i, b) in self.bands.iter_mut().enumerate() {
-                        if dynamic[i] {
-                            let mut level = 0.0f64;
-                            for c in 0..2 {
-                                if b.channels[c] {
-                                    level = level.max(libm::fabs(b.detector[c].process(key[c])));
-                                }
-                            }
-                            let level = level as f32;
-                            let k = if level > b.envelope { self.attack } else { self.release };
-                            b.envelope += (level - b.envelope) * k;
-                        }
-                        if b.on == 0.0 {
-                            continue;
-                        }
+                    key = self.lp.key(key);
+                    x = self.lp.process(x);
+                }
+                for (i, b) in self.bands.iter_mut().enumerate() {
+                    if dynamic[i] {
+                        let mut level = 0.0f64;
                         for c in 0..2 {
                             if b.channels[c] {
-                                let mut y = x[c];
-                                for f in &mut b.filters[c][..b.used] {
-                                    y = f.process(y);
-                                }
-                                // Cuts and the rest have no gain to grow
-                                // from, so they fade in and out.
-                                x[c] = if b.shape.0 < 3 || b.on == 1.0 { y } else { x[c] + (y - x[c]) * b.on as f64 };
+                                level = level.max(libm::fabs(b.detector[c].process(key[c])));
                             }
+                        }
+                        let level = level as f32;
+                        let k = if level > b.envelope { self.attack } else { self.release };
+                        b.envelope += (level - b.envelope) * k;
+                    }
+                    // The kernels have done the filtering.
+                    if self.linear || b.on == 0.0 {
+                        continue;
+                    }
+                    for c in 0..2 {
+                        if b.channels[c] {
+                            let mut y = x[c];
+                            for f in &mut b.filters[c][..b.used] {
+                                y = f.process(y);
+                            }
+                            // Cuts and the rest have no gain to grow
+                            // from, so they fade in and out.
+                            x[c] = if b.shape.0 < 3 || b.on == 1.0 { y } else { x[c] + (y - x[c]) * b.on as f64 };
                         }
                     }
                 }
@@ -380,6 +332,105 @@ mod tests {
             assert!((y[0][centre - k] - y[0][centre + k]).abs() < 1.0e-4, "{k}");
         }
         assert!(y[0][centre] > 0.9);
+    }
+
+    #[test]
+    fn the_long_kernel_plays_a_low_cut_the_short_one_cannot() {
+        // Against the same cut in the zero-latency mode, which follows the drawn curve.
+        for slope in [1.0, 3.0] {
+            let cut = |phase: f32, hz: f32| {
+                let mut i = instance::<Eq>();
+                i.set(param::PHASE, phase);
+                set(&mut i, 0, at::ON, 1.0);
+                set(&mut i, 0, at::TYPE, 3.0);
+                set(&mut i, 0, at::FREQ, 30.0);
+                set(&mut i, 0, at::SLOPE, slope);
+                response(&mut i, hz)
+            };
+            for hz in [20.0, 25.0, 30.0, 40.0, 60.0, 200.0] {
+                let (want, got) = (cut(0.0, hz), cut(2.0, hz));
+                assert!((got - want).abs() < 1.2, "slope {slope}, {hz} Hz: {got} for {want}");
+            }
+            if slope == 3.0 {
+                assert!(cut(1.0, 20.0) - cut(0.0, 20.0) > 3.0, "the short kernel's is gentler");
+            }
+        }
+        let mut i = instance::<Eq>();
+        i.set(param::PHASE, 2.0);
+        assert_eq!(i.plugin.latency(), 8320);
+    }
+
+    /// Band `band` moving by all of its range, on a tone well over its threshold.
+    fn dynamic(i: &mut jig_dsp::plugin::Instance<Eq>, band: usize, kind: f32, hz: f32, range: f32) {
+        set(i, band, at::ON, 1.0);
+        set(i, band, at::TYPE, kind);
+        set(i, band, at::FREQ, hz);
+        set(i, band, at::Q, 1.0);
+        set(i, band, at::DYNAMIC, range);
+        set(i, band, at::THRESHOLD, -60.0);
+    }
+
+    #[test]
+    fn dynamic_bands_move_as_far_in_linear_phase() {
+        for (kind, range) in [(0.0, -9.0), (0.0, 6.0), (1.0, -9.0), (2.0, 6.0)] {
+            for hz in [300.0, 1000.0, 3000.0] {
+                let got = [0.0, 1.0, 2.0].map(|phase| {
+                    let mut i = instance::<Eq>();
+                    i.set(param::PHASE, phase);
+                    dynamic(&mut i, 3, kind, 1000.0, range);
+                    // A little gain of the band's own, and another band that does not move.
+                    set(&mut i, 3, at::GAIN, 3.0);
+                    set(&mut i, 5, at::ON, 1.0);
+                    set(&mut i, 5, at::FREQ, 3000.0);
+                    set(&mut i, 5, at::GAIN, -4.0);
+                    response(&mut i, hz)
+                });
+                assert!((got[1] - got[0]).abs() < 0.7 && (got[2] - got[0]).abs() < 0.7, "type {kind}, range {range}, {hz} Hz: {got:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn overlapping_dynamic_bands_multiply_and_do_not_cancel() {
+        let got = [0.0, 1.0].map(|phase| {
+            let mut i = instance::<Eq>();
+            i.set(param::PHASE, phase);
+            for band in 2..4 {
+                dynamic(&mut i, band, 0.0, 1000.0, -9.0);
+            }
+            dynamic(&mut i, 4, 0.0, 1400.0, -6.0);
+            response(&mut i, 1000.0)
+        });
+        assert!(got[0] < -20.0 && (got[1] - got[0]).abs() < 1.0, "{got:?}");
+    }
+
+    #[test]
+    fn in_linear_phase_a_band_moves_with_its_sound_and_the_rest_is_a_delay() {
+        for (phase, latency) in [(1.0, 2176), (2.0, 8320)] {
+            let mut i = instance::<Eq>();
+            i.set(param::PHASE, phase);
+            dynamic(&mut i, 3, 0.0, 1000.0, -12.0);
+            set(&mut i, 3, at::THRESHOLD, -30.0);
+            i.run(48000, |_| [0.0; 4]);
+            // Quiet, then loud from 12000: the cut comes after the loud part does, not a latency before.
+            let x = sine(1.0, 1000.0);
+            let y = i.run(48000, |n| [x(n) * if n < 12000 { 0.01 } else { 0.5 }; 4]);
+            let start = 12000 + latency;
+            // Clear of the kernel's own reach either side of the step.
+            assert!((peak(&y[0][start - 4000..start - 2100]) / 0.01 - 1.0).abs() < 0.02, "phase {phase}");
+            assert!(peak(&y[0][start..start + 480]) > 0.3, "phase {phase}: the first of it is before the attack");
+            let late = db(peak(&y[0][start + 20000..start + 24000]) / 0.5);
+            assert!((-12.5..-8.0).contains(&late), "phase {phase}: {late}");
+        }
+        // With nothing loud in the band, the moving part adds nothing.
+        let mut i = instance::<Eq>();
+        i.set(param::PHASE, 1.0);
+        dynamic(&mut i, 3, 0.0, 1000.0, -12.0);
+        set(&mut i, 3, at::THRESHOLD, 0.0);
+        i.run(48000, |_| [0.0; 4]);
+        let x = noise(3);
+        let y = i.run(12000, |n| [0.1 * x(n); 4]);
+        assert!((0..9000).all(|n| (y[0][n + 2176] - 0.1 * x(n)).abs() < 1.0e-5));
     }
 
     #[test]

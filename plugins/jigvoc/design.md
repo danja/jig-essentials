@@ -65,8 +65,11 @@ in → rumble HPF → plosive guard → gate → de-esser → leveller → voice
 
 ## Editor
 
-Meters for the de-esser's reduction, the gate, the leveller's gain and the output, with text
-values. Not yet: a compact strip view of the stages.
+The strip, stage by stage in signal order. Each stage has its switch and, where it
+does something that comes and goes, a live figure and bar for how much. The graph below shows the
+response of the rumble filter and voice EQ, with the de-esser at its deepest, and has handles for
+their frequencies and gains. The remaining settings are in the host's panel. Everything works from
+the keyboard.
 
 ---
 
@@ -104,7 +107,7 @@ defaults.
 Best guesses, to revisit. Each was an open question.
 
 - The strip keeps to the stages `docs/plugins.md` lists. Anything more is added later as ports appended at the end.
-- The first version uses the generated panel, grouped by display priority, plus a meters-only editor. A custom strip editor comes once the DSP is settled.
+- The first version used the generated panel and meters. The strip editor (2026-12-23) replaced both; its curve is `curves.voiceGain`, held against the module by `tests/jigvoc.test.js`.
 - The de-esser's detector band-pass is a plain bilinear one (RBJ), not eq.rs's matched section:
   the matched design fits the level at the centre but not the phase, and the split-band
   subtraction needs zero phase there to be exactly Range deep. Q 1.5.

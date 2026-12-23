@@ -50,14 +50,14 @@
     jig:location <jigbass.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-AZtN8HgvTr55F3AGU/xbk0yJD35sxnqlOwdozFr9JyEYPNSQFVHN7KB/eRoVbLcB" .
+    jig:integrity "sha384-7akKAq723UNDaDJvwbYS7RLCgTyuO8x1qKOBuFWrLl6URRZv5MtsLvVewmiOCHtX" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigbass-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigbass" ;
-    jig:integrity "sha384-Comot99vg2hW+uyQeWRXpM7HvBxXD7q2YwJtOXE/qsf3ItMcaXJycqIsJAUgJOIa" .
+    jig:integrity "sha384-2EoEHXzC+B+ZsZbcxFrdu8//gVUhcfGF/HZ0I6YEa4xljC/yFO04ld8Ascgcy6kX" .
 
 <#frequency>
     a lv2:InputPort , lv2:ControlPort ;

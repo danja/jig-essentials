@@ -13,6 +13,8 @@ import { join, resolve } from 'node:path'
 
 const plugins = resolve(import.meta.dirname, '../plugins')
 const MAX_DATA_BYTES = 4096
+// JigGM's 128 built-in programs are a real table: 128 rows of about 150 bytes. A baked-in buffer would still be far over.
+const ALLOWED = { 'jiggm/jiggm.wasm': 20480 }
 
 const modules = readdirSync(plugins, { withFileTypes: true })
   .filter(entry => entry.isDirectory())
@@ -50,6 +52,6 @@ test('there are modules to check', () => {
 for (const path of modules) {
   test(`${path.slice(plugins.length + 1)} carries no large initialised data`, () => {
     const data = sections(readFileSync(path)).get(11) ?? 0
-    assert.ok(data <= MAX_DATA_BYTES, `${data} bytes of data`)
+    assert.ok(data <= (ALLOWED[path.slice(plugins.length + 1)] ?? MAX_DATA_BYTES), `${data} bytes of data`)
   })
 }

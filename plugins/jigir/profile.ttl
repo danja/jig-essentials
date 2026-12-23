@@ -52,14 +52,14 @@
     jig:location <jigir.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-nhVZfkeMxKhdJu+Mt25emw/tUeSi9Waraf2JcFB9teQGnlfn5eiPm2QCH8GTVIuv" .
+    jig:integrity "sha384-K0W5zDyMEQUshTzMe7DPg2zcdls3qKsZpBJ+aB3mYvppgV7r8cbBHCzqbL07EQF/" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigir-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigir" ;
-    jig:integrity "sha384-Gu28+DQW/1IZNMeh6tETw4bGXY+jLagQ5idXIpaUyocgLmN5fzE5OJVgINNyd+UT" .
+    jig:integrity "sha384-IBcwOuJFGDl/Sc29qzA8aD3VnyWx3HplnRqRWp2k44j4AC8RAaMqiqPdllfqotFN" .
 
 <#ui>
     a jig:UserInterface ;

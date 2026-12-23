@@ -1,7 +1,7 @@
 {
   "iri": "https://strandz.it/jig-essentials/plugins/jigsampler/",
   "label": "JigSampler",
-  "comment": "Plays a recorded sound from the keyboard. In Keys mode it plays one sample across the keyboard, pitched, with clean loops for sustained sounds. In Chop mode it cuts a loop into slices, at its transients or on a grid, and puts one slice on each key, ready for re-arranging a drum break.",
+  "comment": "Plays a recorded sound from the keyboard. In Keys mode it plays up to eight samples across the keyboard, each pitched over the notes nearest its own, with clean loops for sustained sounds. In Chop mode it cuts a loop into slices, at its transients or on a grid, and puts one slice on each key, ready for re-arranging a drum break.",
   "vendor": "danja",
   "developer": "http://danny.ayers.name",
   "version": "0.1.0",
@@ -17,7 +17,7 @@
     "trn:Audio"
   ],
   "cautions": [
-    "The sample is up to 30 seconds at 48 kHz (15 at 96 kHz), mono or stereo. A longer one is refused."
+    "All the samples together are up to 60 seconds at 48 kHz (30 at 96 kHz), mono or stereo, and one file up to 12 MB. A file that does not fit is refused."
   ],
   "format": "trn:Jig",
   "licenceId": "MIT",
@@ -43,6 +43,55 @@
     {
       "key": "sample",
       "file": "default.wav",
+      "mediaType": "audio/wav",
+      "maxBytes": 12000000,
+      "userReplaceable": true
+    },
+    {
+      "key": "sample2",
+      "file": "none.wav",
+      "mediaType": "audio/wav",
+      "maxBytes": 12000000,
+      "userReplaceable": true
+    },
+    {
+      "key": "sample3",
+      "file": "none.wav",
+      "mediaType": "audio/wav",
+      "maxBytes": 12000000,
+      "userReplaceable": true
+    },
+    {
+      "key": "sample4",
+      "file": "none.wav",
+      "mediaType": "audio/wav",
+      "maxBytes": 12000000,
+      "userReplaceable": true
+    },
+    {
+      "key": "sample5",
+      "file": "none.wav",
+      "mediaType": "audio/wav",
+      "maxBytes": 12000000,
+      "userReplaceable": true
+    },
+    {
+      "key": "sample6",
+      "file": "none.wav",
+      "mediaType": "audio/wav",
+      "maxBytes": 12000000,
+      "userReplaceable": true
+    },
+    {
+      "key": "sample7",
+      "file": "none.wav",
+      "mediaType": "audio/wav",
+      "maxBytes": 12000000,
+      "userReplaceable": true
+    },
+    {
+      "key": "sample8",
+      "file": "none.wav",
       "mediaType": "audio/wav",
       "maxBytes": 12000000,
       "userReplaceable": true
@@ -268,6 +317,76 @@
       "comment": "Gain after everything else.",
       "displayPriority": 30,
       "paramIndex": 15
+    },
+    {
+      "symbol": "root2",
+      "name": "Root 2",
+      "default": 72,
+      "minimum": -1,
+      "maximum": 127,
+      "displayPriority": 83,
+      "comment": "Keys: the note sample 2 was recorded at. Each sample plays the notes nearest its root. -1 leaves it out.",
+      "paramIndex": 16
+    },
+    {
+      "symbol": "root3",
+      "name": "Root 3",
+      "default": 48,
+      "minimum": -1,
+      "maximum": 127,
+      "displayPriority": 82,
+      "comment": "Keys: the note sample 3 was recorded at. Each sample plays the notes nearest its root. -1 leaves it out.",
+      "paramIndex": 17
+    },
+    {
+      "symbol": "root4",
+      "name": "Root 4",
+      "default": 84,
+      "minimum": -1,
+      "maximum": 127,
+      "displayPriority": 81,
+      "comment": "Keys: the note sample 4 was recorded at. Each sample plays the notes nearest its root. -1 leaves it out.",
+      "paramIndex": 18
+    },
+    {
+      "symbol": "root5",
+      "name": "Root 5",
+      "default": 36,
+      "minimum": -1,
+      "maximum": 127,
+      "displayPriority": 80,
+      "comment": "Keys: the note sample 5 was recorded at. Each sample plays the notes nearest its root. -1 leaves it out.",
+      "paramIndex": 19
+    },
+    {
+      "symbol": "root6",
+      "name": "Root 6",
+      "default": 96,
+      "minimum": -1,
+      "maximum": 127,
+      "displayPriority": 79,
+      "comment": "Keys: the note sample 6 was recorded at. Each sample plays the notes nearest its root. -1 leaves it out.",
+      "paramIndex": 20
+    },
+    {
+      "symbol": "root7",
+      "name": "Root 7",
+      "default": 24,
+      "minimum": -1,
+      "maximum": 127,
+      "displayPriority": 78,
+      "comment": "Keys: the note sample 7 was recorded at. Each sample plays the notes nearest its root. -1 leaves it out.",
+      "paramIndex": 21
+    },
+    {
+      "symbol": "root8",
+      "name": "Root 8",
+      "default": 108,
+      "minimum": -1,
+      "maximum": 127,
+      "displayPriority": 77,
+      "comment": "Keys: the note sample 8 was recorded at. Each sample plays the notes nearest its root. -1 leaves it out.",
+      "paramIndex": 22
     }
   ]
 }

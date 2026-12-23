@@ -53,20 +53,20 @@
     jig:location <jigsynth.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-GGONvmqtdvWAN9CwDZU6p8h0RR7iU0U/x3/34U7TAvs4lExR4P0bw7dLY+q9Cxk3" .
+    jig:integrity "sha384-t95KLdSeE3TEcTXkl9uQIaEs11cZ7ujXcF8xmeds7j9ozhgeGsAHWD2docBgxgiV" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigsynth-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigsynth" ;
-    jig:integrity "sha384-QvUIMg6IwYc+a3n4iBvBTypZrmpDQQJ9NlOrY6Ssj7TxIbzvRF3rUA7g1keNLUty" .
+    jig:integrity "sha384-aO76QMz77qKAL63xDRZWISwyd1scp2AJfhSTR97nuuisUPZCqVjXN/UtMdOF/MYR" .
 
 <#ui>
     a jig:UserInterface ;
     jig:location <ui/index.html> ;
     jig:mediaType "text/html" ;
-    jig:integrity "sha384-uwdfWvrEoDCzUYcfu7CVkbogM1d6gElu6ZgHhQNwBwXrNO88MR7C/ZP1lQXdnrr1" .
+    jig:integrity "sha384-TfjK/dRAXsLpyLgkzWudw/ltFxQttxXb6uQabrItvYUo19Z46RZsoll6idIPxtEY" .
 
 <#osc1_wave>
     a lv2:InputPort , lv2:ControlPort ;

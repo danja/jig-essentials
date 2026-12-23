@@ -20,7 +20,14 @@ pub mod param {
     pub const VELOCITY: u32 = 13;
     pub const VOICES: u32 = 14;
     pub const OUTPUT: u32 = 15;
-    pub const COUNT: usize = 16;
+    pub const ROOT2: u32 = 16;
+    pub const ROOT3: u32 = 17;
+    pub const ROOT4: u32 = 18;
+    pub const ROOT5: u32 = 19;
+    pub const ROOT6: u32 = 20;
+    pub const ROOT7: u32 = 21;
+    pub const ROOT8: u32 = 22;
+    pub const COUNT: usize = 23;
 }
 
 /// Default, minimum and maximum of each port.
@@ -41,6 +48,13 @@ pub const PORTS: [[f32; 3]; param::COUNT] = [
     [75.0, 0.0, 100.0],
     [16.0, 1.0, 32.0],
     [0.0, -24.0, 24.0],
+    [72.0, -1.0, 127.0],
+    [48.0, -1.0, 127.0],
+    [84.0, -1.0, 127.0],
+    [36.0, -1.0, 127.0],
+    [96.0, -1.0, 127.0],
+    [24.0, -1.0, 127.0],
+    [108.0, -1.0, 127.0],
 ];
 
 pub mod reading {
@@ -241,4 +255,11 @@ pub mod reading {
     pub const VOICES: usize = 194;
     pub const LOOP_A: usize = 195;
     pub const LOOP_B: usize = 196;
+    pub const LENGTH2: usize = 197;
+    pub const LENGTH3: usize = 198;
+    pub const LENGTH4: usize = 199;
+    pub const LENGTH5: usize = 200;
+    pub const LENGTH6: usize = 201;
+    pub const LENGTH7: usize = 202;
+    pub const LENGTH8: usize = 203;
 }

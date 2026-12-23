@@ -90,12 +90,13 @@ These are deliberate scope gaps, not hidden code defects. Work them one plugin a
       (`jig_dsp::Scatter`, the `goniometer` component); no format change was needed.
 - [x] JigLimit: program-dependent Auto release in `jig_dsp::LookaheadGain`, and a 24-snapshot
       gain-reduction history drawn by `gainHistory`.
-- [ ] JigEQ: dynamic bands in linear phase; accurate linear-phase low cut below ~40 Hz.
+- [x] JigEQ: dynamic bands in linear phase, each a kernel of its own mixed in as it moves; a second
+      linear mode with a 16384-tap kernel for low cuts below ~40 Hz.
 - [x] JigComp: lookahead and sidechain filter.
 - [x] JigGlue: gain-reduction history — 24 snapshots of reduction in the readings, drawn by
       the new `gainHistory` component with a text value for the deepest cut.
 - [x] JigDelay: tap tempo, and a view of the repeats from `curves.echoes`, held against the module.
-- [ ] JigDelay: looper.
+- [ ] JigDelay: looper. Needs a decision: in JigDelay, or a plugin of its own.
 - [x] JigVerb: decay plot, from `curves.decayTime`, measured against the module band by band;
       Shimmer, an octave up, off by default. Swell, ducking and gating are left to JigGate and
       JigDuck after it.
@@ -106,12 +107,14 @@ These are deliberate scope gaps, not hidden code defects. Work them one plugin a
 - [x] JigMod: LFO shape display, both sides with playheads, from `curves.lfoValue` and a
       new `phase` reading; tested against the module.
 - [x] JigHarmony: keyboard display, with the new shared `keyboard` component and a reading per voice.
-- [ ] JigVoc: strip editor.
+- [x] JigVoc: strip editor.
 - [x] JigTune: pitch-trace editor, ten seconds of the heard and corrected pitch, and a `target` reading.
-- [ ] JigSynth: dedicated synth layout.
-- [ ] JigDrum: pad editor, per-voice controls and outputs (needs multi-output support).
-- [ ] JigSampler: multi-zone sample mapping.
-- [ ] JigGM: redistributable GM bank; the built-in fallback is not 128 distinct timbres.
+- [x] JigSynth: dedicated synth layout, with the new shared `controls` and `adsr` components.
+- [x] JigDrum: pad editor, settings for each drum (saved as state), and an output per group,
+      through new multi-output support in the crate and the generator.
+- [x] JigSampler: up to eight samples mapped by root, through new support for several assets.
+- [x] JigGM: the built-in fallback is 128 distinct timbres, held to that by a test.
+- [ ] JigGM: redistributable GM bank. Needs a decision on which bank and licence to accept.
 - [x] JigBeatGen: grid editing and hit locks, through a new shared editor message path
       (`messages: true`, `Plugin::message`); Rust and Node tests.
 - [x] JigArp: per-step rests, a 16-step cycle drawn by `stepGrid`; tested in Rust and Node.

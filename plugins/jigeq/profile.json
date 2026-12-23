@@ -16,8 +16,8 @@
     "trn:Audio"
   ],
   "cautions": [
-    "Linear phase adds 2176 frames of latency. Set it before playing rather than during.",
-    "In linear phase the dynamic ranges have no effect, and low cuts below about 40 Hz are gentler than drawn."
+    "Linear phase adds 2176 frames of latency, and Linear, fine lows 8320. Set it before playing rather than during.",
+    "In Linear, low cuts below about 40 Hz are gentler than drawn. Linear, fine lows plays them as drawn."
   ],
   "format": "trn:Jig",
   "licenceId": "MIT",
@@ -45,7 +45,7 @@
       "name": "Phase",
       "default": 0,
       "minimum": 0,
-      "maximum": 1,
+      "maximum": 2,
       "scalePoints": [
         {
           "label": "Zero latency",
@@ -54,9 +54,13 @@
         {
           "label": "Linear",
           "value": 1
+        },
+        {
+          "label": "Linear, fine lows",
+          "value": 2
         }
       ],
-      "comment": "Zero latency suits most work. Linear keeps parallel tracks in step, at the cost of latency.",
+      "comment": "Zero latency suits most work. Linear keeps parallel tracks in step, at the cost of latency. Linear, fine lows is exact down to 20 Hz, with about four times the latency.",
       "paramIndex": 0,
       "displayPriority": 100
     },

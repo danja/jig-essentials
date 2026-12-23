@@ -53,14 +53,14 @@
     jig:location <jigdelay.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-btNwfszrCYhM6mduUcolAxmRO3+wlf2DKmiOjDmIF8abFQBPIW1BJ+ioqib7Fdyc" .
+    jig:integrity "sha384-J2md4x7gU1pDY+paGGOs3BLlJpdH8QsVEq3xKzpv85bsMC9sMUj9mpCtXH6CCvs8" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigdelay-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigdelay" ;
-    jig:integrity "sha384-cWCAX3T/MWufIwLcvBCBvoftP7/0WcsXXe5xbp2IgJlWog+EzMGnH2dodPePqOdB" .
+    jig:integrity "sha384-TXj5jD/Z6+y84stFC4eBWN5fSa92CNJLirgxaMu/Ad4GEpydHR5XQebiweCcMMCu" .
 
 <#ui>
     a jig:UserInterface ;

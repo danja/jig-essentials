@@ -1,10 +1,13 @@
 // plugins/jiggm/src/fallback.rs
 //
-// The sounds JigGM makes without a bank: one simple synthesised voice for each of the sixteen General
-// MIDI families, and a drum for each key of the GM drum map. They are sketches (a sine, a saw through a
+// The sounds JigGM makes without a bank: a simple synthesised voice for each of the 128 General MIDI
+// programs (programs.rs), and a drum for each key of the GM drum map. They are sketches (a sine, a saw through a
 // low-pass, noise through a filter) that make the right sort of sound at the right pitch; a SoundFont
 // is for realism. Each is described as the same envelope and filter numbers a bank zone has, plus
 // what makes its tone, so the voice code is shared.
+
+use crate::programs::PROGRAMS;
+use jig_dsp::osc::{SINE, SQUARE, TRIANGLE};
 
 /// How a fallback voice makes its tone.
 #[derive(Clone, Copy)]
@@ -19,6 +22,13 @@ pub struct Tone {
     /// A fixed frequency in Hz (0 to follow the key), and a start this many times higher that falls.
     pub fixed: f64,
     pub drop: f64,
+    /// The note's frequency times this: a glockenspiel sounds above where it is written.
+    pub octave: f64,
+    /// The pulse wave's width.
+    pub width: f64,
+    /// Tremolo: how often, and how much of the level it takes away.
+    pub trem_hz: f64,
+    pub trem: f64,
     /// The filter is high-pass.
     pub high: bool,
     /// Cutoff relative to the note's frequency (when fc is 0), else Hz.
@@ -33,45 +43,55 @@ pub struct Tone {
     pub pan: f64,
 }
 
-const fn t(wave: usize, ratio: f64, mix: f64, noise: f64, fc_ratio: f64, attack: f64, decay: f64, sustain: f64, release: f64, level: f64) -> Tone {
-    Tone { wave, ratio, mix, noise, fixed: 0.0, drop: 1.0, high: false, fc: 0.0, fc_ratio, q: 0.7, attack, decay, sustain, release, level, pan: 0.0 }
+#[allow(clippy::too_many_arguments)]
+pub const fn t(wave: usize, ratio: f64, mix: f64, noise: f64, fc_ratio: f64, attack: f64, decay: f64, sustain: f64, release: f64, level: f64) -> Tone {
+    Tone { wave, ratio, mix, noise, fixed: 0.0, octave: 1.0, drop: 1.0, width: 0.25, trem_hz: 0.0, trem: 0.0, high: false, fc: 0.0, fc_ratio, q: 0.7, attack, decay, sustain, release, level, pan: 0.0 }
 }
 
-use jig_dsp::osc::{PULSE, SAW, SINE, SQUARE, TRIANGLE};
+/// What a program has beyond the numbers they all have.
+impl Tone {
+    pub const fn pulse(self, width: f64) -> Tone {
+        Tone { width, ..self }
+    }
 
-/// The sixteen families, eight programs each. Decay is the time to fall 100 dB, so a pluck that
-/// sounds for a second has a decay of about 3.
-const FAMILIES: [Tone; 16] = [
-    t(SAW, 2.0, 0.25, 0.0, 6.0, 0.002, 5.0, 0.0, 0.3, 0.30),   // piano
-    t(SINE, 3.99, 0.4, 0.0, 0.0, 0.001, 3.0, 0.0, 0.5, 0.30),  // chromatic percussion
-    t(SQUARE, 2.0, 0.5, 0.0, 5.0, 0.004, 0.1, 1.0, 0.05, 0.22), // organ
-    t(SAW, 1.0, 0.0, 0.0, 5.0, 0.002, 3.0, 0.0, 0.2, 0.28),    // guitar
-    t(SAW, 0.5, 0.5, 0.0, 3.0, 0.003, 3.0, 0.1, 0.15, 0.32),   // bass
-    t(SAW, 1.004, 0.7, 0.0, 4.0, 0.15, 0.1, 1.0, 0.3, 0.20),   // strings
-    t(SAW, 1.007, 0.8, 0.0, 3.0, 0.25, 0.1, 1.0, 0.4, 0.18),   // ensemble
-    t(SAW, 1.003, 0.4, 0.0, 6.0, 0.06, 0.1, 0.9, 0.1, 0.24),   // brass
-    t(SQUARE, 1.002, 0.3, 0.0, 4.0, 0.04, 0.1, 0.9, 0.08, 0.24), // reed
-    t(SINE, 2.0, 0.12, 0.05, 0.0, 0.06, 0.1, 1.0, 0.1, 0.28),  // pipe
-    t(SAW, 1.006, 0.6, 0.0, 8.0, 0.005, 0.1, 1.0, 0.1, 0.22),  // synth lead
-    t(SAW, 1.01, 0.8, 0.0, 3.0, 0.4, 0.1, 1.0, 0.8, 0.18),     // synth pad
-    t(TRIANGLE, 1.5, 0.5, 0.0, 4.0, 0.3, 0.1, 1.0, 0.6, 0.2),  // synth effects
-    t(PULSE, 1.0, 0.0, 0.0, 5.0, 0.002, 2.0, 0.0, 0.2, 0.26), // ethnic
-    t(SINE, 2.0, 0.5, 0.0, 0.0, 0.001, 1.0, 0.0, 0.1, 0.30),   // percussive
-    t(SINE, 1.0, 0.0, 0.6, 0.0, 0.2, 2.0, 0.0, 0.4, 0.15),     // sound effects
-];
+    pub const fn res(self, q: f64) -> Tone {
+        Tone { q, ..self }
+    }
+
+    pub const fn high_pass(self, fc_ratio: f64) -> Tone {
+        Tone { high: true, fc_ratio, ..self }
+    }
+
+    pub const fn octave(self, octave: f64) -> Tone {
+        Tone { octave, ..self }
+    }
+
+    /// Starts `drop` times the pitch and settles, in about 40 ms.
+    pub const fn bend(self, drop: f64) -> Tone {
+        Tone { drop, ..self }
+    }
+
+    /// The level falls by `trem` of itself and back, `trem_hz` times a second.
+    pub const fn trem(self, trem_hz: f64, trem: f64) -> Tone {
+        Tone { trem_hz, trem, ..self }
+    }
+
+    pub const fn fixed(self, fixed: f64, drop: f64) -> Tone {
+        Tone { fixed, drop, ..self }
+    }
+
+    pub const fn noise(self, fc: f64, high: bool) -> Tone {
+        Tone { fc, high, ..self }
+    }
+}
 
 /// The tone for a melodic program.
 pub fn melodic(program: u8) -> Tone {
-    let mut tone = FAMILIES[(program as usize >> 3) & 15];
-    // The programs of a family differ a little: brighter or darker, and a little different in length.
-    let k = (program & 7) as f64;
-    tone.fc_ratio *= 0.8 + 0.07 * k;
-    tone.release *= 0.8 + 0.1 * k;
-    tone
+    PROGRAMS[(program & 127) as usize]
 }
 
 fn drum_tone(wave: usize, fixed: f64, drop: f64, noise: f64, high: bool, fc: f64, decay: f64, level: f64) -> Tone {
-    Tone { wave, ratio: 0.0, mix: 0.0, noise, fixed, drop, high, fc, fc_ratio: 0.0, q: 0.9, attack: 0.0005, decay, sustain: 0.0, release: 0.05, level, pan: 0.0 }
+    Tone { fixed, drop, high, fc, q: 0.9, ..t(wave, 0.0, 0.0, noise, 0.0, 0.0005, decay, 0.0, 0.05, level) }
 }
 
 /// The tone for a GM drum key; any key in 27 to 87 plays something, and a key outside plays a click.

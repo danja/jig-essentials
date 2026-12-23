@@ -20,7 +20,7 @@ const PARAMS = [
   { name: 'output', defaultValue: 0, minValue: -24, maxValue: 24 }
 ]
 const NAMES = PARAMS.map(p => p.name)
-const OPTIONS = {"audioIn":true,"sidechain":false,"midi":false,"midiOut":false,"transport":false,"readings":193,"asset":null,"state":true,"tailFrames":0}
+const OPTIONS = {"audioIn":true,"sidechain":false,"midi":false,"midiOut":false,"transport":false,"readings":193,"assets":[],"state":true,"tailFrames":0}
 const REQUIRED_EXPORTS = ['memory', 'jig_init', 'jig_max_frames', 'jig_input_ptr', 'jig_output_ptr', 'jig_set_param',
   'jig_process', 'jig_latency', 'jig_set_sidechain_active', 'jig_transport', 'jig_midi', 'jig_midi_out_count',
   'jig_midi_out_ptr', 'jig_take_readings', 'jig_readings_ptr', 'jig_asset_ptr', 'jig_asset_loaded',
@@ -82,8 +82,7 @@ class Processor extends AudioWorkletProcessor {
     try {
       const rate = message.sampleRate ?? sampleRate
       this.instantiate(message.module, rate)
-      if (OPTIONS.asset) {
-        const key = OPTIONS.asset
+      for (const key of OPTIONS.assets) {
         const saved = message.state?.[key]
         const shipped = message.assets?.[key]
         if (saved == null || !this.loadAsset(key, saved)) {
@@ -130,7 +129,7 @@ class Processor extends AudioWorkletProcessor {
     const buffer = exports.memory.buffer
     const view = pointer => new Float32Array(buffer, pointer, this.maxFrames)
     this.inputViews = [0, 1, 2, 3].map(c => view(exports.jig_input_ptr(c)))
-    this.outputViews = [0, 1].map(c => view(exports.jig_output_ptr(c)))
+    this.outputViews = Array.from({ length: 2 * (OPTIONS.outputs ?? 1) }, (_, c) => c).map(c => view(exports.jig_output_ptr(c)))
     this.readingsView = new Float32Array(buffer, exports.jig_readings_ptr(), OPTIONS.readings)
     this.midiOutView = new Uint32Array(buffer, exports.jig_midi_out_ptr(), 2 * 128)
     this.framesPerSnapshot = Math.round(rate / SNAPSHOTS_PER_SECOND)
@@ -140,7 +139,9 @@ class Processor extends AudioWorkletProcessor {
   /** Hand the module a user's file; false if it is refused. Keeps the bytes
    * for a stateRequest. */
   loadAsset (key, bytes) {
-    if (!OPTIONS.asset || key !== OPTIONS.asset) return false
+    const index = OPTIONS.assets.indexOf(key)
+    if (index < 0) return false
+    if (OPTIONS.assets.length > 1) this.exports.jig_asset_select(index)
     const data = new Uint8Array(bytes)
     const pointer = this.exports.jig_asset_ptr(data.length)
     if (pointer === 0) return false
@@ -256,7 +257,7 @@ class Processor extends AudioWorkletProcessor {
   process (inputs, outputs, parameters) {
     const output = outputs[0]
     if (!this.ready) {
-      for (let c = 0; output && c < output.length; c++) output[c].fill(0)
+      for (let o = 0; o < outputs.length; o++) for (let c = 0; c < outputs[o].length; c++) outputs[o][c].fill(0)
       return true
     }
 
@@ -302,10 +303,12 @@ class Processor extends AudioWorkletProcessor {
         this.port.postMessage(this.latencyMessage)
       }
       if (OPTIONS.midiOut) this.collectMidi(here)
-      for (let channel = 0; output && channel < output.length; channel++) {
-        const view = this.outputViews[Math.min(channel, 1)]
-        const target = output[channel]
-        for (let i = 0; i < frames; i++) target[offset + i] = view[i]
+      for (let o = 0; o < outputs.length; o++) {
+        for (let channel = 0; channel < outputs[o].length; channel++) {
+          const view = this.outputViews[Math.min(o * 2 + Math.min(channel, 1), this.outputViews.length - 1)]
+          const target = outputs[o][channel]
+          for (let i = 0; i < frames; i++) target[offset + i] = view[i]
+        }
       }
       offset += frames
     }

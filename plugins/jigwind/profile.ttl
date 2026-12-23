@@ -52,14 +52,14 @@
     jig:location <jigwind.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-YpWz8pFWgGLNL3f24f39WU3QwoPEvF+gwWyUvb8kdD6XI23xhG4TQmQuap3xD2Vv" .
+    jig:integrity "sha384-Z2pluf5OsunjysCdDtOi4ecul/QfPPIXLtfbKjVQ2ju9c3t+qE8qISBC7R8xy/d9" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigwind-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigwind" ;
-    jig:integrity "sha384-v5CIvhokKjmZv0WGOf5nfB+RKgrrJVRt8l41PWeaCDRXBWFFWxfoS+FWm4zixBJ4" .
+    jig:integrity "sha384-brxI4D/7krMuAN0Eg5mGZxbJXC9EPZeH7nkb0NoXlzuyPWmWVPuhWPv8WEsGbh3A" .
 
 <#model>
     a lv2:InputPort , lv2:ControlPort ;

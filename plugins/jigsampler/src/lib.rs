@@ -1,8 +1,8 @@
 // plugins/jigsampler/src/lib.rs
 //
-// JigSampler: one sample, decoded and resampled to the host's rate when it is loaded. In Keys mode
-// each note reads it at a speed that moves it to the note, with an optional loop (snapped to zero
-// crossings, cross-faded); in Chop mode each key from C3 plays one slice of it. design.md is the plan.
+// JigSampler: up to eight samples, decoded and resampled to the host's rate when they are loaded, end
+// to end in one store. In Keys mode each note reads the sample whose root is nearest at a speed that moves it to the note, with an optional loop (snapped to zero
+// crossings, cross-faded); in Chop mode each key from C3 plays one slice of the first sample. design.md is the plan.
 
 #![cfg_attr(target_arch = "wasm32", no_std)]
 
@@ -16,8 +16,11 @@ use jig_dsp::{Adsr, Io, Output, Plugin, Wav};
 use params::{param, reading};
 use slices::Cut;
 
-/// The longest sample, in frames: 30 s at 48 kHz.
-const MAX: usize = 1_440_000;
+/// All the samples together, in frames: 60 s at 48 kHz.
+const MAX: usize = 2_880_000;
+const ZONES: usize = 8;
+/// The bytes of a WAV header with no samples after it, which empties a further sample's place.
+const EMPTY: usize = 44;
 /// The file's own bytes, at most.
 const ASSET_BYTES: usize = 12_000_000;
 const V: usize = 32;
@@ -41,6 +44,17 @@ struct Voice {
     chop: bool,
     channel: u8,
     note: u8,
+    zone: usize,
+}
+
+/// One sample: where it is in the store, and its loop, in frames from its own start.
+#[derive(Clone, Copy)]
+struct Zone {
+    at: usize,
+    frames: usize,
+    loop_a: usize,
+    loop_b: usize,
+    xfade: usize,
 }
 
 /// Transparent below 0.8, a bend towards 1 above: a chord of loud samples does not clip.
@@ -53,12 +67,11 @@ struct JigSampler {
     rate: f64,
     p: [f32; param::COUNT],
     data: [[f32; MAX]; 2],
-    frames: usize,
+    zone: [Zone; ZONES],
+    /// Which sample the host is about to load.
+    loading: usize,
     asset: [u8; ASSET_BYTES],
     cut: Cut,
-    loop_a: usize,
-    loop_b: usize,
-    xfade: usize,
     voice: [Voice; V],
     voices: Voices<V>,
     midi: Midi,
@@ -67,17 +80,36 @@ struct JigSampler {
 }
 
 impl JigSampler {
-    fn mono(&self, i: usize) -> f32 {
+    fn mono(&self, z: usize, i: usize) -> f32 {
+        let i = self.zone[z].at + i;
         0.5 * (self.data[0][i] + self.data[1][i])
     }
 
+    /// The sample whose root is nearest `note`, if any is loaded. Of two as near, the higher:
+    /// a sound moved down keeps its attack better than one moved up.
+    fn nearest(&self, note: u8) -> Option<(usize, f64)> {
+        let mut best: Option<(usize, f64)> = None;
+        for z in 0..ZONES {
+            let root = if z == 0 { self.p[param::ROOT as usize] } else { self.p[param::ROOT2 as usize + z - 1] } as f64;
+            if self.zone[z].frames == 0 || root < 0.0 {
+                continue;
+            }
+            let far = |root: f64| libm::fabs(note as f64 - root);
+            if best.map_or(true, |(_, b)| far(root) < far(b) || (far(root) == far(b) && root > b)) {
+                best = Some((z, root));
+            }
+        }
+        best
+    }
+
     /// The nearest rising zero crossing to `target`, or `target` where there is none near.
-    fn snap(&self, target: usize) -> usize {
-        if self.frames < 2 {
+    fn snap(&self, z: usize, target: usize) -> usize {
+        let frames = self.zone[z].frames;
+        if frames < 2 {
             return target;
         }
-        let target = target.min(self.frames - 1);
-        let crossing = |i: usize| i > 0 && i < self.frames && self.mono(i - 1) < 0.0 && self.mono(i) >= 0.0;
+        let target = target.min(frames - 1);
+        let crossing = |i: usize| i > 0 && i < frames && self.mono(z, i - 1) < 0.0 && self.mono(z, i) >= 0.0;
         for d in 0..SNAP {
             if crossing(target + d) {
                 return target + d;
@@ -89,50 +121,81 @@ impl JigSampler {
         target
     }
 
-    fn play_range(&self) -> (usize, usize) {
-        let f = self.frames as f64;
+    fn play_range(&self, z: usize) -> (usize, usize) {
+        let frames = self.zone[z].frames;
+        let f = frames as f64;
         let a = (self.p[param::START as usize] as f64 / 100.0 * f) as usize;
         let b = (self.p[param::END as usize] as f64 / 100.0 * f) as usize;
-        (a.min(self.frames), b.max(a + 1).min(self.frames))
+        (a.min(frames), b.max(a + 1).min(frames))
     }
 
-    fn make_loop(&mut self) {
-        if self.frames < 4 {
-            self.loop_a = 0;
-            self.loop_b = 0;
-            self.xfade = 0;
-            return;
+    /// The loop ports are fractions of a sample, so each sample has a loop of its own from them.
+    fn make_loops(&mut self) {
+        for z in 0..ZONES {
+            let frames = self.zone[z].frames;
+            let (mut a, mut b, mut xfade) = (0, 0, 0);
+            if frames >= 4 {
+                let f = frames as f64;
+                a = self.snap(z, (self.p[param::LOOP_START as usize] as f64 / 100.0 * f) as usize);
+                b = self.snap(z, (self.p[param::LOOP_END as usize] as f64 / 100.0 * f) as usize);
+                if b <= a + 8 {
+                    a = a.min(frames.saturating_sub(9));
+                    b = (a + 8).min(frames - 1);
+                }
+                let want = (self.p[param::LOOP_XFADE as usize] as f64 * 0.001 * self.rate) as usize;
+                // The cross-fade reads before the loop start, and not more than half the loop.
+                xfade = want.min(a).min((b - a) / 2);
+            }
+            self.zone[z] = Zone { loop_a: a, loop_b: b, xfade, ..self.zone[z] };
         }
-        let f = self.frames as f64;
-        let a = self.snap((self.p[param::LOOP_START as usize] as f64 / 100.0 * f) as usize);
-        let b = self.snap((self.p[param::LOOP_END as usize] as f64 / 100.0 * f) as usize);
-        let (a, b) = if b > a + 8 { (a, b) } else { (a.min(self.frames - 9), (a + 8).min(self.frames - 1)) };
-        self.loop_a = a;
-        self.loop_b = b;
-        let want = (self.p[param::LOOP_XFADE as usize] as f64 * 0.001 * self.rate) as usize;
-        // The cross-fade reads before the loop start, and not more than half the loop.
-        self.xfade = want.min(a).min((b - a) / 2);
+    }
+
+    fn stop(&mut self) {
+        self.voices.all_off(|_| {});
+        for i in 0..V {
+            self.voices.free(i);
+            self.voice[i].env.kill();
+        }
+    }
+
+    /// Take sample `z` out of the store and leave room for `frames` in its place. The samples stay in
+    /// order and end to end, so the free space is always one piece at the end.
+    fn make_room(&mut self, z: usize, frames: usize) -> usize {
+        let Zone { at, frames: old, .. } = self.zone[z];
+        let used: usize = self.zone.iter().map(|z| z.frames).sum();
+        for side in &mut self.data {
+            side.copy_within(at + old..used, at + frames);
+        }
+        self.zone[z].frames = frames;
+        let mut at = 0;
+        for zone in &mut self.zone {
+            zone.at = at;
+            at += zone.frames;
+        }
+        self.zone[z].at
     }
 
     fn make_slices(&mut self) {
-        let (start, end) = self.play_range();
+        let (start, end) = self.play_range(0);
         if self.p[param::SLICE_MODE as usize] >= 0.5 {
             let n = 4usize << (self.p[param::SLICE_GRID as usize] as usize).min(3);
             self.cut.grid(start, end, n);
         } else {
             let sensitivity = self.p[param::SLICE_SENSITIVITY as usize] as f64 / 100.0;
-            let (data, frames) = (&self.data, self.frames);
+            // The first sample is always first in the store.
+            let (data, frames) = (&self.data, self.zone[0].frames);
             self.cut.transients(start, end, sensitivity, |i| 0.5 * (data[0][i.min(frames - 1)] + data[1][i.min(frames - 1)]));
         }
     }
 
     /// Read the sample at a fractional frame by cubic Hermite interpolation. Exact at whole frames.
     #[inline]
-    fn interp(&self, pos: f64) -> [f64; 2] {
+    fn interp(&self, z: usize, pos: f64) -> [f64; 2] {
+        let Zone { at: base, frames, .. } = self.zone[z];
         let i = pos as usize;
         let f = pos - i as f64;
-        let last = self.frames.saturating_sub(1);
-        let at = |c: usize, k: isize| self.data[c][((i as isize + k).clamp(0, last as isize)) as usize] as f64;
+        let last = frames.saturating_sub(1);
+        let at = |c: usize, k: isize| self.data[c][base + (i as isize + k).clamp(0, last as isize) as usize] as f64;
         let mut out = [0.0; 2];
         for c in 0..2 {
             let (y0, y1, y2, y3) = (at(c, -1), at(c, 0), at(c, 1), at(c, 2));
@@ -146,13 +209,14 @@ impl JigSampler {
 
     fn summarise(&mut self) {
         for b in 0..BANDS {
-            let (lo, hi) = (b * self.frames / BANDS, (b + 1) * self.frames / BANDS);
+            let frames = self.zone[0].frames;
+            let (lo, hi) = (b * frames / BANDS, (b + 1) * frames / BANDS);
             let mut peak = 0.0f32;
             // At most 256 samples of each band are looked at: enough for a picture.
             let step = ((hi - lo) / 256).max(1);
             let mut i = lo;
             while i < hi {
-                peak = peak.max(self.mono(i).abs());
+                peak = peak.max(self.mono(0, i).abs());
                 i += step;
             }
             self.wave[b] = peak;
@@ -160,25 +224,25 @@ impl JigSampler {
     }
 
     fn start(&mut self, channel: u8, note: u8, velocity: u8) {
-        if self.frames == 0 {
-            return;
-        }
         let chop = self.p[param::MODE as usize] >= 0.5;
         let limit = self.p[param::VOICES as usize] as usize;
-        let (start, end) = self.play_range();
         let (from, to, inc);
+        let mut zone = 0;
         if chop {
             let k = (note as usize).wrapping_sub(FIRST_SLICE as usize);
-            if note < FIRST_SLICE || k >= self.cut.count() {
+            if note < FIRST_SLICE || k >= self.cut.count() || self.zone[0].frames == 0 {
                 return;
             }
             from = self.cut.start(k) as f64;
-            to = self.cut.end(k, end) as f64;
+            to = self.cut.end(k, self.play_range(0).1) as f64;
             inc = 1.0;
         } else {
+            let Some((z, root)) = self.nearest(note) else { return };
+            zone = z;
+            let (start, end) = self.play_range(z);
             from = start as f64;
             to = end as f64;
-            inc = libm::exp((note as f64 - self.p[param::ROOT as usize] as f64) * (core::f64::consts::LN_2 / 12.0));
+            inc = libm::exp((note as f64 - root) * (core::f64::consts::LN_2 / 12.0));
         }
         let (i, _) = self.voices.note_on(channel, note, velocity, limit);
         let amount = self.p[param::VELOCITY as usize] as f64 / 100.0;
@@ -193,6 +257,7 @@ impl JigSampler {
         v.chop = chop;
         v.channel = channel;
         v.note = note;
+        v.zone = zone;
         v.gain = 1.0 - amount + amount * velocity as f64 / 127.0;
         v.env.set(rate, attack, 0.1, 1.0, release);
         v.env.kill();
@@ -206,7 +271,8 @@ unsafe impl Plugin for JigSampler {
         self.rate = rate as f64;
         self.midi.init();
         self.cut.clear();
-        self.frames = 0;
+        self.zone = [Zone { at: 0, frames: 0, loop_a: 0, loop_b: 0, xfade: 0 }; ZONES];
+        self.loading = 0;
         self.output.init(rate, params::PORTS[param::OUTPUT as usize][0]);
         for i in 0..param::COUNT {
             self.p[i] = params::PORTS[i][0];
@@ -225,10 +291,10 @@ unsafe impl Plugin for JigSampler {
         self.p[i] = value;
         match index {
             param::OUTPUT => self.output.set(value),
-            param::LOOP_START | param::LOOP_END | param::LOOP_XFADE => self.make_loop(),
+            param::LOOP_START | param::LOOP_END | param::LOOP_XFADE => self.make_loops(),
             param::START | param::END | param::SLICE_MODE | param::SLICE_SENSITIVITY | param::SLICE_GRID => {
                 if index == param::START || index == param::END {
-                    self.make_loop();
+                    self.make_loops();
                 }
                 self.make_slices();
             }
@@ -274,8 +340,6 @@ unsafe impl Plugin for JigSampler {
 
     fn process(&mut self, io: &mut Io, frames: usize) {
         let looping = self.p[param::LOOP as usize] as usize;
-        let (la, lb, xf) = (self.loop_a as f64, self.loop_b as f64, self.xfade as f64);
-        let span = lb - la;
         let fade_tail = 0.002 * self.rate;
         for n in 0..frames {
             let level = self.output.next() as f64;
@@ -288,12 +352,15 @@ unsafe impl Plugin for JigSampler {
                 let range = if channel.bend_range > 0.0 { channel.bend_range as f64 } else { 2.0 };
                 let env = self.voice[i].env.next();
                 let v = self.voice[i];
-                let loop_here = !v.chop && looping != LOOP_OFF && self.loop_b > self.loop_a;
-                let mut sample = self.interp(v.pos);
+                let zone = self.zone[v.zone];
+                let (la, lb, xf) = (zone.loop_a as f64, zone.loop_b as f64, zone.xfade as f64);
+                let span = lb - la;
+                let loop_here = !v.chop && looping != LOOP_OFF && lb > la;
+                let mut sample = self.interp(v.zone, v.pos);
                 if loop_here && looping != LOOP_PING_PONG && xf > 0.0 && v.pos >= lb - xf {
                     // Blend into what lies before the loop's start, which is where the loop comes round to.
                     let t = (v.pos - (lb - xf)) / xf;
-                    let other = self.interp(v.pos - span);
+                    let other = self.interp(v.zone, v.pos - span);
                     for c in 0..2 {
                         sample[c] = sample[c] * (1.0 - t) + other[c] * t;
                     }
@@ -336,48 +403,65 @@ unsafe impl Plugin for JigSampler {
         for b in 0..BANDS {
             r[reading::WAVE0 + b] = self.wave[b];
         }
-        let f = self.frames.max(1) as f32;
+        let first = self.zone[0];
+        let f = first.frames.max(1) as f32;
         for k in 0..slices::MAX_SLICES {
             r[reading::SLICE0 + k] = if k < self.cut.count() { self.cut.start(k) as f32 / f } else { -1.0 };
         }
-        r[reading::LENGTH] = self.frames as f32 / self.rate as f32;
+        r[reading::LENGTH] = first.frames as f32 / self.rate as f32;
+        for z in 1..ZONES {
+            r[reading::LENGTH2 + z - 1] = self.zone[z].frames as f32 / self.rate as f32;
+        }
         r[reading::SLICES] = self.cut.count() as f32;
         r[reading::VOICES] = self.voices.active() as f32;
-        r[reading::LOOP_A] = self.loop_a as f32 / f;
-        r[reading::LOOP_B] = self.loop_b as f32 / f;
+        r[reading::LOOP_A] = first.loop_a as f32 / f;
+        r[reading::LOOP_B] = first.loop_b as f32 / f;
     }
 
     fn asset_buffer(&mut self, bytes: usize) -> Option<*mut u8> {
         if bytes == 0 || bytes > ASSET_BYTES { None } else { Some(self.asset.as_mut_ptr()) }
     }
 
+    fn asset_select(&mut self, index: usize) {
+        self.loading = index.min(ZONES - 1);
+    }
+
     fn asset_loaded(&mut self, bytes: usize) -> bool {
-        let Some(wav) = Wav::parse(&self.asset[..bytes.min(ASSET_BYTES)]) else { return false };
+        let z = self.loading;
+        let bytes = bytes.min(ASSET_BYTES);
+        if z > 0 && bytes == EMPTY && self.asset[..4] == *b"RIFF" && self.asset[EMPTY - 4..EMPTY] == [0; 4] {
+            self.stop();
+            self.make_room(z, 0);
+            return true;
+        }
+        let Some(wav) = Wav::parse(&self.asset[..bytes]) else { return false };
         if wav.channels > 2 || wav.frames == 0 {
             return false;
         }
-        let frames = libm::ceil(wav.frames as f64 * self.rate / wav.rate as f64) as usize + 1;
-        if frames > MAX {
+        let (channels, rate) = (wav.channels, wav.rate as f64);
+        // What resample_into will write.
+        let frames = ((wav.frames as f64 / (rate / self.rate as f32 as f64)) as usize).max(1);
+        let others: usize = self.zone.iter().enumerate().filter(|(i, _)| *i != z).map(|(_, zone)| zone.frames).sum();
+        if others + frames > MAX {
             return false;
         }
         // Nothing is refused from here, so the old sample is not touched until it is replaced whole.
-        let mut released = [false; V];
-        self.voices.all_off(|i| released[i] = true);
-        for i in 0..V {
-            self.voices.free(i);
-            self.voice[i].env.kill();
-        }
-        let n = wav.resample_into(0, self.rate as f32, &mut self.data[0][..frames]);
-        if wav.channels == 2 {
-            wav.resample_into(1, self.rate as f32, &mut self.data[1][..frames]);
+        self.stop();
+        let at = self.make_room(z, frames);
+        // Parsed again: the first borrow of the file ended when the store moved.
+        let Some(wav) = Wav::parse(&self.asset[..bytes]) else { return false };
+        wav.resample_into(0, self.rate as f32, &mut self.data[0][at..at + frames]);
+        if channels == 2 {
+            wav.resample_into(1, self.rate as f32, &mut self.data[1][at..at + frames]);
         } else {
             let (a, b) = self.data.split_at_mut(1);
-            b[0][..n].copy_from_slice(&a[0][..n]);
+            b[0][at..at + frames].copy_from_slice(&a[0][at..at + frames]);
         }
-        self.frames = n;
-        self.summarise();
-        self.make_loop();
-        self.make_slices();
+        self.make_loops();
+        if z == 0 {
+            self.summarise();
+            self.make_slices();
+        }
         true
     }
 }

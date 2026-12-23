@@ -132,13 +132,16 @@ The `jig` object: `params`, `ports`, `set`, `begin`, `end`, `trigger`, `relay`, 
 
 Each component is a function on `jig.components` that registers its own
 `onParam`/`onReadings` handlers where needed and returns its elements.
-`bin/generate.js` inlines the component files a view calls, dependencies first. Every
+`bin/generate.js` inlines the component files a view calls, dependencies first. It finds them by
+the text `jig.components.<name>`, so write that in full: a destructured name is left out. Every
 component meets section 7 on its own, so a view built from components is accessible without
 further work.
 
 | Component | Shows | Status | Plugins |
 |---|---|---|---|
-| `meters` | rows of label, bar, figure: level, gain reduction, text | exists in common.js | Meter, Limit, Comp, Glue, Gate, Trans, Stereo, Voc |
+| `meters` | rows of label, bar, figure: level, gain reduction, text | exists in common.js | Meter, Limit, Comp, Glue, Gate, Trans, Stereo |
+| `controls` | a titled group of sliders and choices, one per port, native inputs with text values | exists | Synth, Drum, Sampler |
+| `adsr` | an envelope with three draggable handles | exists; uses `handle` | Synth |
 | `held` | held maxima with a Clear button, kept in the editor | exists; uses `figures` | Meter, Limit, Glue |
 | `figures` | a `dl` of named readings with a note against a target | exists | Meter, Limit, Spect |
 | `freqGraph` | 20 Hz–20 kHz log axis, dB axis, grid, labels | exists | EQ, Filter, Spect, Denoise, Comp (crossovers), Tilt if it gets an editor |
@@ -149,7 +152,7 @@ further work.
 | `envelopeEditor` | breakpoints over a beat or time axis | to write. Duck draws 17 fixed points in its own view | TapeStop |
 | `goniometer` | a scatter of 64 recent sample pairs, with its shape in a sentence | exists; needs `dots` last in `readings` | Meter, Stereo (both use it) |
 | `pitchDisplay` | note, cents, strobe | in Tuner's own view; Tune draws a trace in its own | Tuner |
-| `waveform` | overview with markers and zones | to write | Sampler, IR |
+| `waveform` | overview with markers and zones | Sampler draws it in its own view, with `handle` for the markers | Sampler, IR |
 | `stepGrid` | one row of play/rest steps as buttons, with the resting steps in a sentence | exists, one lane; several lanes and the current step still to write | Arp (uses it); PMix, BassGen. BeatGen's three-state grid (pattern, locked, forbidden), with lanes, a current step and arrow-key movement, is in its own view for now |
 | `keyboard` | notes marked on a piano keyboard; display only, and the view says them as text | exists | Harmony (uses it); ChordGen, MelGen, Arp |
 | `scaleChooser` | scale degrees | to write | ChordGen, MelGen, Tune |
@@ -157,7 +160,8 @@ further work.
 Components that draw a curve from parameters use **`ui/curves.js`** (exists): the analogue EQ
 prototypes from `eq.rs`, the `GainComputer` curve from `dynamics.rs`, JigDistort's shaper
 (`shaper`), JigFilter's SVF and ladder responses (`filterGain`), the `jig_dsp::lfo` shapes
-(`lfoValue`, used by JigMod), JigVerb's decay time (`decayTime`) and JigDelay's repeats
+(`lfoValue`, used by JigMod), JigVoc's strip (`voiceGain`), JigSynth's filter and waves
+(`synthFilter`, `oscValue`), JigVerb's decay time (`decayTime`) and JigDelay's repeats
 (`echoes`). They are pure: a caller
 passes the settings, so a test can evaluate them without a host. `jig.curves` exposes them to
 a view. `tests/curves.test.js` checks the EQ and dynamics constants against the Rust and the

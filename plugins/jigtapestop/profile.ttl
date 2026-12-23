@@ -53,14 +53,14 @@
     jig:location <jigtapestop.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-zqw91/s0O3yEhC+AJXhkkuHxkB/xPym7n5hvG8FGNlreans3gbvv8Wm9fYWUxXS3" .
+    jig:integrity "sha384-La3tXHjKnRbfC2Ed0VBRHFNZ6kJqptr8E9ogkT0L5T/CwveafdE3t8SmrvggFFRs" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigtapestop-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigtapestop" ;
-    jig:integrity "sha384-TzJIrN5I28ER8+zVKuL/DXm/BAGC3/culD74N+yud06WDXh2urFFiudgJ7vZyo1n" .
+    jig:integrity "sha384-0OcANBYregrYF7Rn6NsLobb5c8vaabY6UmUP3szsU91ueQ1O7xILwlr7R9lrrdil" .
 
 <#ui>
     a jig:UserInterface ;

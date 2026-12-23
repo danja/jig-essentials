@@ -54,18 +54,20 @@ example. `jig_init` is called once only (`module-abi.md`), so tests wait out a c
 rather than calling it again. `set_param`,
 `process(io, frames)`, `latency`, `set_key_connected`, `set_transport`, `midi`, `read`,
 `asset_buffer` and `asset_loaded` cover everything the ABI offers. `Io` has four input
-channels (main 0–1, key 2–3), two outputs, and a MIDI out queue. `BLOCK` is 128.
+channels (main 0–1, key 2–3), two outputs, `aux` for up to seven further stereo outputs, and a
+MIDI out queue. `BLOCK` is 128.
 
-Extensions the designs called for are now in place, except multi-output plugins:
+Extensions the designs called for are now in place:
 
 - **State** — exists. `Plugin::save_state` and `load_state` use a fixed, versioned buffer;
   JigDenoise is the first user. Contract section 8 requires older state to load.
 - **MIDI out from an effect** — exists. `midiOut: true` in `bin/generate.js` declares
   `jig:MidiOut`, and JigTune emits its detected pitch.
 - **More readings** — exists. `MAX_READINGS` is 256, used by JigSpect.
-- **More outputs** — still to write. `Io` has two audio outputs; JigDrum's per-voice outputs
-  need the processor template and `plugin.js` to carry an outputs count. The format already
-  allows `jig:audioOutputs` above 1.
+- **More outputs** — exists. `outputs: N` in `plugin.js` declares up to eight stereo outputs, and
+  the plugin writes the ones after the first to `io.aux`. JigDrum uses it for its groups.
+- **Several assets** — exists. `assets: [...]` in `plugin.js`, and `Plugin::asset_select` says
+  which one is being loaded. JigSampler uses it for eight samples.
 
 ### 2.2 Testing support (partial)
 

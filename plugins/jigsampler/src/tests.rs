@@ -79,7 +79,7 @@ fn a_file_at_another_rate_is_resampled_to_the_host() {
     let mut s = fresh();
     let (wav, _) = sine_wav(441.0, 1.0, 44100);
     assert!(load(&mut s, &wav));
-    assert!((s.plugin.frames as i64 - 48001).abs() <= 2, "{}", s.plugin.frames);
+    assert!((s.plugin.zone[0].frames as i64 - 48001).abs() <= 2, "{}", s.plugin.zone[0].frames);
     let y = play(&mut s, 60, 127, 40000);
     assert!((1200.0 * (hz(&y[2000..]) / 441.0).log2()).abs() < 1.0);
 }
@@ -115,7 +115,7 @@ fn the_loop_points_are_zero_crossings() {
     assert!(load(&mut s, &wav));
     s.set(param::LOOP_START, 30.0);
     s.set(param::LOOP_END, 70.0);
-    let (a, b) = (s.plugin.loop_a, s.plugin.loop_b);
+    let (a, b) = (s.plugin.zone[0].loop_a, s.plugin.zone[0].loop_b);
     assert!(x[a - 1] < 0.0 && x[a] >= 0.0 && x[b - 1] < 0.0 && x[b] >= 0.0, "{a} {b}");
     assert!((a as i64 - 14400).abs() < 60 && (b as i64 - 33600).abs() < 60);
 }
@@ -255,7 +255,7 @@ fn a_file_that_cannot_be_used_is_refused_and_the_old_sample_keeps_playing() {
     assert!(!load(&mut s, &make(3, 48000, true, &[vec![0.1; 100], vec![0.1; 100], vec![0.1; 100]])));
     assert!(!load(&mut s, &make(1, 48000, true, &[vec![]])));
     assert!(!load(&mut s, &make(1, 48000, true, &[vec![0.1; MAX + 100]])), "too long");
-    assert_eq!(s.plugin.frames, x.len());
+    assert_eq!(s.plugin.zone[0].frames, x.len());
     let y = play(&mut s, 60, 127, 5000);
     assert!(y[300..5000].iter().zip(&x[300..5000]).all(|(a, b)| a == b));
     // A stereo file keeps its sides.
@@ -303,4 +303,100 @@ fn readings_describe_the_sample_and_extremes_stay_finite() {
 fn it_is_silent_until_a_sample_is_loaded() {
     let mut s = fresh();
     assert_eq!(peak(&play(&mut s, 60, 127, 4800)), 0.0);
+}
+
+fn load_into(s: &mut Instance<JigSampler>, z: usize, bytes: &[u8]) -> bool {
+    s.plugin.asset_select(z);
+    load(s, bytes)
+}
+
+fn cents(y: &[f32], want: f32) -> f32 {
+    1200.0 * (hz(&y[2000..]) / want).log2()
+}
+
+#[test]
+fn each_sample_plays_the_notes_nearest_its_root() {
+    let mut s = fresh();
+    // Three samples a long way apart in pitch, so which one is playing is plain.
+    for (z, hz) in [(0, 300.0), (1, 1000.0), (2, 3000.0)] {
+        assert!(load_into(&mut s, z, &sine_wav(hz, 0.5, 48000).0));
+    }
+    s.set(param::ROOT, 60.0);
+    s.set(param::ROOT2, 72.0);
+    s.set(param::ROOT3, 48.0);
+    let up = |semitones: f32| 2f32.powf(semitones / 12.0);
+    for (note, want) in [(60, 300.0), (65, 300.0 * up(5.0)), (67, 1000.0 * up(-5.0)), (90, 1000.0 * up(18.0)), (52, 3000.0 * up(4.0)), (30, 3000.0 * up(-18.0))] {
+        let y = play(&mut s, note, 127, 8000);
+        assert!(cents(&y, want).abs() < 5.0, "note {note}: {} Hz", hz(&y[2000..]));
+        s.plugin.midi(0x80, note, 0);
+        silence(&mut s, 24000);
+    }
+    // Between two as near, the higher; and a root of -1 leaves its sample out.
+    let y = play(&mut s, 66, 127, 8000);
+    assert!(cents(&y, 1000.0 * up(-6.0)).abs() < 5.0);
+    silence(&mut s, 48000);
+    s.set(param::ROOT2, -1.0);
+    let y = play(&mut s, 72, 127, 8000);
+    assert!(cents(&y, 600.0).abs() < 5.0);
+}
+
+#[test]
+fn samples_are_replaced_and_removed_without_harm_to_the_others() {
+    let mut s = fresh();
+    let waves: Vec<_> = [(300.0, 0.4), (500.0, 0.3), (700.0, 0.2), (900.0, 0.1)].iter().map(|(hz, t)| sine_wav(*hz, *t, 48000)).collect();
+    // Out of order, then one longer, one shorter and one gone.
+    for z in [2, 0, 3, 1] {
+        assert!(load_into(&mut s, z, &waves[z].0));
+    }
+    let check = |s: &Instance<JigSampler>, z: usize, x: &[f32]| {
+        let zone = s.plugin.zone[z];
+        assert_eq!(&s.plugin.data[0][zone.at..zone.at + zone.frames], x, "sample {z}");
+        assert_eq!(&s.plugin.data[1][zone.at..zone.at + zone.frames], x, "sample {z}, right");
+    };
+    for z in 0..4 {
+        check(&s, z, &waves[z].1);
+    }
+    let (long, short) = (sine_wav(440.0, 1.0, 48000), sine_wav(440.0, 0.05, 48000));
+    assert!(load_into(&mut s, 1, &long.0));
+    assert!(load_into(&mut s, 0, &short.0));
+    check(&s, 0, &short.1);
+    check(&s, 1, &long.1);
+    check(&s, 2, &waves[2].1);
+    check(&s, 3, &waves[3].1);
+    let none = make(1, 48000, false, &[vec![]]);
+    let none = &none[..EMPTY.min(none.len())];
+    assert!(load_into(&mut s, 1, none));
+    assert_eq!(s.plugin.zone[1].frames, 0);
+    check(&s, 2, &waves[2].1);
+    check(&s, 3, &waves[3].1);
+    assert_eq!(s.read()[reading::LENGTH2], 0.0);
+    assert!((s.read()[reading::LENGTH2 + 1] - 0.2).abs() < 0.001);
+    assert!(!load_into(&mut s, 0, none), "the first sample is replaced, not removed");
+}
+
+#[test]
+fn a_sample_that_does_not_fit_with_the_others_is_refused() {
+    let mut s = fresh();
+    let half = make(1, 48000, true, &[vec![0.25; MAX / 2]]);
+    assert!(load_into(&mut s, 0, &half) && load_into(&mut s, 1, &half));
+    let (small, x) = sine_wav(440.0, 0.1, 48000);
+    assert!(!load_into(&mut s, 2, &small), "the store is full");
+    assert_eq!(s.plugin.zone[1].frames, MAX / 2);
+    assert!(load_into(&mut s, 1, &small), "but a shorter one can take a long one's place");
+    assert!(load_into(&mut s, 2, &small));
+    assert_eq!(s.plugin.zone[2].frames, x.len());
+}
+
+#[test]
+fn every_sample_loops_on_its_own_crossings() {
+    let mut s = fresh();
+    s.set(param::LOOP, 1.0);
+    s.set(param::RELEASE, 5.0);
+    assert!(load_into(&mut s, 0, &sine_wav(300.0, 0.5, 48000).0));
+    assert!(load_into(&mut s, 1, &sine_wav(1000.0, 0.21, 48000).0));
+    let y = play(&mut s, 72, 127, 48000);
+    assert!(peak(&y[40000..]) > 0.4, "still sounding long after the sample's end");
+    assert!((hz(&y[2000..]) - 1000.0).abs() < 3.0);
+    let step = |y: &[f32]| y.windows(2).fold(0.0f32, |m, w| m.max((w[1] - w[0]).abs()));
+    assert!(step(&y[2000..]) < 1.35 * step(&y[2000..5000]), "no click at the join");
 }

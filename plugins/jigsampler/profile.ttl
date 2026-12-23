@@ -21,7 +21,7 @@
 <>
     a jig:WebPlugin , trn:PluginProfile ;
     rdfs:label "JigSampler" ;
-    rdfs:comment "Plays a recorded sound from the keyboard. In Keys mode it plays one sample across the keyboard, pitched, with clean loops for sustained sounds. In Chop mode it cuts a loop into slices, at its transients or on a grid, and puts one slice on each key, ready for re-arranging a drum break." ;
+    rdfs:comment "Plays a recorded sound from the keyboard. In Keys mode it plays up to eight samples across the keyboard, each pitched over the notes nearest its own, with clean loops for sustained sounds. In Chop mode it cuts a loop into slices, at its transients or on a grid, and puts one slice on each key, ready for re-arranging a drum break." ;
     trn:vendor "danja" ;
     doap:revision "0.1.0" ;
     doap:developer <http://danny.ayers.name> ;
@@ -29,7 +29,7 @@
     trn:role trn:Instrument , trn:AudioInstrument ;
     trn:accepts trn:Midi ;
     trn:produces trn:Audio ;
-    trn:caution "The sample is up to 30 seconds at 48 kHz (15 at 96 kHz), mono or stereo. A longer one is refused." ;
+    trn:caution "All the samples together are up to 60 seconds at 48 kHz (30 at 96 kHz), mono or stereo, and one file up to 12 MB. A file that does not fit is refused." ;
     trn:format trn:Jig ;
     pu:licenceId "MIT" ;
     trn:requires jig:MidiEvents ;
@@ -44,29 +44,29 @@
     jig:module <#module> ;
     jig:processor <#processor> ;
     jig:ui <#ui> ;
-    jig:asset <#sample> ;
+    jig:asset <#sample> , <#sample2> , <#sample3> , <#sample4> , <#sample5> , <#sample6> , <#sample7> , <#sample8> ;
 
-    lv2:port <#mode> , <#root> , <#start> , <#end> , <#loop> , <#loop_start> , <#loop_end> , <#loop_xfade> , <#slice_mode> , <#slice_sensitivity> , <#slice_grid> , <#attack> , <#release> , <#velocity> , <#voices> , <#output> .
+    lv2:port <#mode> , <#root> , <#start> , <#end> , <#loop> , <#loop_start> , <#loop_end> , <#loop_xfade> , <#slice_mode> , <#slice_sensitivity> , <#slice_grid> , <#attack> , <#release> , <#velocity> , <#voices> , <#output> , <#root2> , <#root3> , <#root4> , <#root5> , <#root6> , <#root7> , <#root8> .
 
 <#module>
     a jig:Module ;
     jig:location <jigsampler.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-ohLteLLP6jBYmsHvySA1X0/rH/5YtQpr2LZ3R1xNHbTFRSm0Cg2LjykTiMssB/zk" .
+    jig:integrity "sha384-GbWlLmVpGZkE/va0jkMrSuA28FOdau2hIIBEN6CNT5339BZNww8O6tmAjTn6dMWb" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigsampler-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigsampler" ;
-    jig:integrity "sha384-rLz2s+dskKRIdoydp5c6KtzYUvXB6iOeiz6TyyztRcJf5MNFn4K+9lWpQDDqq5iM" .
+    jig:integrity "sha384-xG4taK+irC4Jr1AqXvW1KaYAN3W5EsqMQHHZi34Cia4sojfiXUc2v9ZsVrLHsky1" .
 
 <#ui>
     a jig:UserInterface ;
     jig:location <ui/index.html> ;
     jig:mediaType "text/html" ;
-    jig:integrity "sha384-lPfyCBgMvvYxlvzhAfUGvyUYr5L4IpGZJ+Edu/N+0WTxkXtmtzT+O7Dw0QRFFMBe" .
+    jig:integrity "sha384-8/5MZ45gPQVDQpl94pKyNFTSzG2PEFPK+EplLpx/g5bMp7FpM0bEn2gVH/zLatR4" .
 
 <#sample>
     a jig:Resource ;
@@ -75,6 +75,62 @@
     jig:userReplaceable true ;
     jig:maxBytes 12000000 ;
     jig:integrity "sha384-KXOrEexr79Z1Ljnb4a+BJyFjFI7UYBEZsIayithkK0Vj9huG5dCwFGDv9gTyca/v" .
+
+<#sample2>
+    a jig:Resource ;
+    jig:location <none.wav> ;
+    jig:mediaType "audio/wav" ;
+    jig:userReplaceable true ;
+    jig:maxBytes 12000000 ;
+    jig:integrity "sha384-gcRcX4JYDhi4HTJ5HoKllU5YLM7oJ22bo/ahfbwdA/chrWIz6c2MVU5hjLfe1CRf" .
+
+<#sample3>
+    a jig:Resource ;
+    jig:location <none.wav> ;
+    jig:mediaType "audio/wav" ;
+    jig:userReplaceable true ;
+    jig:maxBytes 12000000 ;
+    jig:integrity "sha384-gcRcX4JYDhi4HTJ5HoKllU5YLM7oJ22bo/ahfbwdA/chrWIz6c2MVU5hjLfe1CRf" .
+
+<#sample4>
+    a jig:Resource ;
+    jig:location <none.wav> ;
+    jig:mediaType "audio/wav" ;
+    jig:userReplaceable true ;
+    jig:maxBytes 12000000 ;
+    jig:integrity "sha384-gcRcX4JYDhi4HTJ5HoKllU5YLM7oJ22bo/ahfbwdA/chrWIz6c2MVU5hjLfe1CRf" .
+
+<#sample5>
+    a jig:Resource ;
+    jig:location <none.wav> ;
+    jig:mediaType "audio/wav" ;
+    jig:userReplaceable true ;
+    jig:maxBytes 12000000 ;
+    jig:integrity "sha384-gcRcX4JYDhi4HTJ5HoKllU5YLM7oJ22bo/ahfbwdA/chrWIz6c2MVU5hjLfe1CRf" .
+
+<#sample6>
+    a jig:Resource ;
+    jig:location <none.wav> ;
+    jig:mediaType "audio/wav" ;
+    jig:userReplaceable true ;
+    jig:maxBytes 12000000 ;
+    jig:integrity "sha384-gcRcX4JYDhi4HTJ5HoKllU5YLM7oJ22bo/ahfbwdA/chrWIz6c2MVU5hjLfe1CRf" .
+
+<#sample7>
+    a jig:Resource ;
+    jig:location <none.wav> ;
+    jig:mediaType "audio/wav" ;
+    jig:userReplaceable true ;
+    jig:maxBytes 12000000 ;
+    jig:integrity "sha384-gcRcX4JYDhi4HTJ5HoKllU5YLM7oJ22bo/ahfbwdA/chrWIz6c2MVU5hjLfe1CRf" .
+
+<#sample8>
+    a jig:Resource ;
+    jig:location <none.wav> ;
+    jig:mediaType "audio/wav" ;
+    jig:userReplaceable true ;
+    jig:maxBytes 12000000 ;
+    jig:integrity "sha384-gcRcX4JYDhi4HTJ5HoKllU5YLM7oJ22bo/ahfbwdA/chrWIz6c2MVU5hjLfe1CRf" .
 
 <#mode>
     a lv2:InputPort , lv2:ControlPort ;
@@ -251,3 +307,59 @@
     rdfs:comment "Gain after everything else." ;
     pprops:displayPriority 30 ;
     units:unit units:db .
+
+<#root2>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "root2" ; lv2:name "Root 2" ;
+    lv2:default 72 ; lv2:minimum -1 ; lv2:maximum 127 ;
+    jig:paramIndex 16 ;
+    rdfs:comment "Keys: the note sample 2 was recorded at. Each sample plays the notes nearest its root. -1 leaves it out." ;
+    pprops:displayPriority 83 .
+
+<#root3>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "root3" ; lv2:name "Root 3" ;
+    lv2:default 48 ; lv2:minimum -1 ; lv2:maximum 127 ;
+    jig:paramIndex 17 ;
+    rdfs:comment "Keys: the note sample 3 was recorded at. Each sample plays the notes nearest its root. -1 leaves it out." ;
+    pprops:displayPriority 82 .
+
+<#root4>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "root4" ; lv2:name "Root 4" ;
+    lv2:default 84 ; lv2:minimum -1 ; lv2:maximum 127 ;
+    jig:paramIndex 18 ;
+    rdfs:comment "Keys: the note sample 4 was recorded at. Each sample plays the notes nearest its root. -1 leaves it out." ;
+    pprops:displayPriority 81 .
+
+<#root5>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "root5" ; lv2:name "Root 5" ;
+    lv2:default 36 ; lv2:minimum -1 ; lv2:maximum 127 ;
+    jig:paramIndex 19 ;
+    rdfs:comment "Keys: the note sample 5 was recorded at. Each sample plays the notes nearest its root. -1 leaves it out." ;
+    pprops:displayPriority 80 .
+
+<#root6>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "root6" ; lv2:name "Root 6" ;
+    lv2:default 96 ; lv2:minimum -1 ; lv2:maximum 127 ;
+    jig:paramIndex 20 ;
+    rdfs:comment "Keys: the note sample 6 was recorded at. Each sample plays the notes nearest its root. -1 leaves it out." ;
+    pprops:displayPriority 79 .
+
+<#root7>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "root7" ; lv2:name "Root 7" ;
+    lv2:default 24 ; lv2:minimum -1 ; lv2:maximum 127 ;
+    jig:paramIndex 21 ;
+    rdfs:comment "Keys: the note sample 7 was recorded at. Each sample plays the notes nearest its root. -1 leaves it out." ;
+    pprops:displayPriority 78 .
+
+<#root8>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "root8" ; lv2:name "Root 8" ;
+    lv2:default 108 ; lv2:minimum -1 ; lv2:maximum 127 ;
+    jig:paramIndex 22 ;
+    rdfs:comment "Keys: the note sample 8 was recorded at. Each sample plays the notes nearest its root. -1 leaves it out." ;
+    pprops:displayPriority 77 .

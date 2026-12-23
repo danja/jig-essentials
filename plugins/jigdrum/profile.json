@@ -32,7 +32,8 @@
   },
   "resources": {
     "module": "jigdrum.wasm",
-    "processor": "jigdrum-processor.js"
+    "processor": "jigdrum-processor.js",
+    "ui": "ui/index.html"
   },
   "abi": "jig:Abi1",
   "ports": [

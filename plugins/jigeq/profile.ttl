@@ -29,8 +29,8 @@
     trn:role trn:AudioEffect ;
     trn:accepts trn:Audio ;
     trn:produces trn:Audio ;
-    trn:caution "Linear phase adds 2176 frames of latency. Set it before playing rather than during." ;
-    trn:caution "In linear phase the dynamic ranges have no effect, and low cuts below about 40 Hz are gentler than drawn." ;
+    trn:caution "Linear phase adds 2176 frames of latency, and Linear, fine lows 8320. Set it before playing rather than during." ;
+    trn:caution "In Linear, low cuts below about 40 Hz are gentler than drawn. Linear, fine lows plays them as drawn." ;
     trn:format trn:Jig ;
     pu:licenceId "MIT" ;
 
@@ -54,36 +54,39 @@
     jig:location <jigeq.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-+mkQmD+QxDuYY3SNY4oJCB1GrJ9HsbJSaFVVgCL4AS2kiR8f38tDLRAmWBRhPJao" .
+    jig:integrity "sha384-WNm6UkqKwRNjgxSjJFipuJBxX7vAfk1f73zbOxL6uiEXO4Xur4jQhYrGVvcMSmKs" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigeq-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigeq" ;
-    jig:integrity "sha384-z+QnthZYfEkjV9wSX3vxGvncRN/i2vRIgQI21l6lLMvI/zXWAerHb8hLfjwf8R2U" .
+    jig:integrity "sha384-j7QOToHY3tTBjwuX+uT8RtMKwYcqQrnXhnoI8uzO+HU3BhgKXmVxU/clSk6P9WIj" .
 
 <#ui>
     a jig:UserInterface ;
     jig:location <ui/index.html> ;
     jig:mediaType "text/html" ;
-    jig:integrity "sha384-fSikdQQcuwa3TKr8X+bssfPPPEJYEJdZ1ILVrOZl6bvBEPKjMSjGaCOtVsciSjS5" .
+    jig:integrity "sha384-jNcDzDwgxcBFz+86DC/FZt+NBUtukPJqav9gZfYZSuRMoqj6Pu2aqArzM0lsFpn0" .
 
 <#phase>
     a lv2:InputPort , lv2:ControlPort ;
     lv2:symbol "phase" ; lv2:name "Phase" ;
-    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 2 ;
     jig:paramIndex 0 ;
-    rdfs:comment "Zero latency suits most work. Linear keeps parallel tracks in step, at the cost of latency." ;
+    rdfs:comment "Zero latency suits most work. Linear keeps parallel tracks in step, at the cost of latency. Linear, fine lows is exact down to 20 Hz, with about four times the latency." ;
     pprops:displayPriority 100 ;
     lv2:portProperty lv2:enumeration ;
     lv2:scalePoint
         <#phase-0> ,
-        <#phase-1> .
+        <#phase-1> ,
+        <#phase-2> .
 
 <#phase-0> rdfs:label "Zero latency" ; rdf:value 0 .
 
 <#phase-1> rdfs:label "Linear" ; rdf:value 1 .
+
+<#phase-2> rdfs:label "Linear, fine lows" ; rdf:value 2 .
 
 <#stereo_mode>
     a lv2:InputPort , lv2:ControlPort ;

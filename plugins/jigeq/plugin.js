@@ -36,14 +36,14 @@ export default {
   label: 'JigEQ',
   comment: 'Eight-band parametric equaliser for tracks and buses. Its curves keep their shape to the top of the range, any band can act on one side or on Mid or Side alone, bells and shelves can respond to level, and a linear-phase mode changes tone without changing timing.',
   cautions: [
-    'Linear phase adds 2176 frames of latency. Set it before playing rather than during.',
-    'In linear phase the dynamic ranges have no effect, and low cuts below about 40 Hz are gentler than drawn.'
+    'Linear phase adds 2176 frames of latency, and Linear, fine lows 8320. Set it before playing rather than during.',
+    'In Linear, low cuts below about 40 Hz are gentler than drawn. Linear, fine lows plays them as drawn.'
   ],
   sidechain: true,
   ports: [
-    { symbol: 'phase', name: 'Phase', default: 0, minimum: 0, maximum: 1,
-      scalePoints: points(['Zero latency', 'Linear']),
-      comment: 'Zero latency suits most work. Linear keeps parallel tracks in step, at the cost of latency.' },
+    { symbol: 'phase', name: 'Phase', default: 0, minimum: 0, maximum: 2,
+      scalePoints: points(['Zero latency', 'Linear', 'Linear, fine lows']),
+      comment: 'Zero latency suits most work. Linear keeps parallel tracks in step, at the cost of latency. Linear, fine lows is exact down to 20 Hz, with about four times the latency.' },
     stereoMode({ comment: 'What a band\'s Channel setting chooses between.' }),
     output(),
     { symbol: 'attack', name: 'Dynamic attack', default: 10, minimum: 0.5, maximum: 200, unit: 'ms', logarithmic: true },

@@ -1,0 +1,10 @@
+/* plugins/jigdrum/ui/view.css: the pads, after ui/common.css. */
+.pads { display:grid; grid-template-columns:repeat(auto-fill, minmax(5.6rem, 1fr)); gap:6px; }
+.pad { position:relative; min-height:52px; padding:4px 8px; font-size:14px; line-height:1.2; --loud:0;
+  background-image:linear-gradient(rgb(61 139 253 / calc(var(--loud) * .55)), rgb(61 139 253 / calc(var(--loud) * .55))); touch-action:manipulation; }
+.mark { position:absolute; top:2px; right:6px; color:var(--cut); font-size:12px; }
+.own .control { grid-template-columns:4rem minmax(0,1fr) 7.5rem; }
+#view > div[hidden] { display:none; }
+summary { min-height:44px; display:flex; align-items:center; margin-top:8px; color:var(--dim); cursor:pointer; }
+summary::before { content:'▸'; margin-right:8px; }
+details[open] > summary::before { content:'▾'; }

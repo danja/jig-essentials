@@ -121,7 +121,7 @@ impl JigDrum {
         let own = self.drum[index(note).unwrap_or(0)].map(|x| x as f64);
         let tune = tune + own[TUNE] / TUNE_STEPS;
         // No longer than the group's own port allows, which is what the tail is declared for.
-        let decay = (decay * libm::exp2(own[DECAY] / DECAY_STEPS)).clamp(0.1, 4.0);
+        let decay = (decay * libm::exp(own[DECAY] / DECAY_STEPS * core::f64::consts::LN_2)).clamp(0.1, 4.0);
         let tone = (tone + own[TONE] / 100.0).clamp(-1.0, 1.0);
         let level = level * db(own[LEVEL] / LEVEL_STEPS);
         if spec.group == HAT {

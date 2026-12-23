@@ -25,7 +25,7 @@ export const SETTINGS = {
   jigir: { params: { response: 1 } },
   jiglimit: { params: { drive: 9, clip_mode: 1 } },
   jigmod: { params: { mode: 2, depth: 80, feedback: 50 } },
-  jigsampler: { params: { mode: 1 }, sound: 'chord' },
+  jigsampler: { params: { loop: 1 }, sound: 'chord' },
   jigspect: { params: { averaging: 70 } },
   jigstereo: { params: { width: 140, bass_mono: 120 } },
   jigtilt: { params: { tilt: 3, low_cut: 2 } },

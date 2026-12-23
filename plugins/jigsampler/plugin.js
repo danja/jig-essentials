@@ -2,22 +2,31 @@
 //
 // What JigSampler is; bin/generate.js makes the profile, src/params.rs, the
 // processor and the editor (ui/view.js) from it. design.md says what each port
-// is for. The sample is a jig:asset the user loads; default.wav is a short
-// sine the plugin ships so it plays at once.
+// is for. The samples are jig:assets the user loads; default.wav is a short
+// sine the plugin ships so it plays at once, and none.wav, a WAV of no frames,
+// stands in for each further sample until there is one.
 import { output } from '../../bin/stages.js'
 
 const choices = labels => labels.map((label, value) => ({ label, value }))
 const WAVE_BANDS = 128
 const SLICES = 64
+const ZONES = 8
+const MAX_BYTES = 12000000
+// The default roots go outwards from the first sample's in octaves, so samples of one note load in this order.
+const ROOTS = [60, 72, 48, 84, 36, 96, 24, 108]
+const further = Array.from({ length: ZONES - 1 }, (_, i) => i + 2)
 
 export default {
   name: 'jigsampler',
   label: 'JigSampler',
   kind: 'instrument',
-  comment: 'Plays a recorded sound from the keyboard. In Keys mode it plays one sample across the keyboard, pitched, with clean loops for sustained sounds. In Chop mode it cuts a loop into slices, at its transients or on a grid, and puts one slice on each key, ready for re-arranging a drum break.',
-  cautions: ['The sample is up to 30 seconds at 48 kHz (15 at 96 kHz), mono or stereo. A longer one is refused.'],
+  comment: 'Plays a recorded sound from the keyboard. In Keys mode it plays up to eight samples across the keyboard, each pitched over the notes nearest its own, with clean loops for sustained sounds. In Chop mode it cuts a loop into slices, at its transients or on a grid, and puts one slice on each key, ready for re-arranging a drum break.',
+  cautions: ['All the samples together are up to 60 seconds at 48 kHz (30 at 96 kHz), mono or stereo, and one file up to 12 MB. A file that does not fit is refused.'],
   tailFrames: 240000,
-  asset: { key: 'sample', file: 'default.wav', mediaType: 'audio/wav', maxBytes: 12000000 },
+  assets: [
+    { key: 'sample', file: 'default.wav', mediaType: 'audio/wav', maxBytes: MAX_BYTES },
+    ...further.map(n => ({ key: `sample${n}`, file: 'none.wav', mediaType: 'audio/wav', maxBytes: MAX_BYTES }))
+  ],
   ports: [
     { symbol: 'mode', name: 'Mode', default: 0, minimum: 0, maximum: 1, displayPriority: 100, scalePoints: choices(['Keys', 'Chop']) },
     { symbol: 'root', name: 'Root', default: 60, minimum: 0, maximum: 127, displayPriority: 99,
@@ -44,11 +53,15 @@ export default {
       comment: 'How much velocity changes the level.' },
     { symbol: 'voices', name: 'Voices', default: 16, minimum: 1, maximum: 32, displayPriority: 86,
       comment: 'Chop: 1 makes every slice cut off the last.' },
-    output({ displayPriority: 30 })
+    output({ displayPriority: 30 }),
+    ...further.map(n => ({ symbol: `root${n}`, name: `Root ${n}`, default: ROOTS[n - 1], minimum: -1, maximum: 127, displayPriority: 85 - n,
+      comment: `Keys: the note sample ${n} was recorded at. Each sample plays the notes nearest its root. -1 leaves it out.` }))
   ],
   readings: [
     ...Array.from({ length: WAVE_BANDS }, (_, i) => `wave${i}`),
     ...Array.from({ length: SLICES }, (_, i) => `slice${i}`),
-    'length', 'slices', 'voices', 'loop_a', 'loop_b'
+    'length', 'slices', 'voices', 'loop_a', 'loop_b',
+    // The length of each further sample in seconds, 0 for none.
+    ...further.map(n => `length${n}`)
   ]
 }

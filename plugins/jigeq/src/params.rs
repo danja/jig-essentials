@@ -86,7 +86,7 @@ pub mod param {
 
 /// Default, minimum and maximum of each port.
 pub const PORTS: [[f32; 3]; param::COUNT] = [
-    [0.0, 0.0, 1.0],
+    [0.0, 0.0, 2.0],
     [0.0, 0.0, 1.0],
     [0.0, -24.0, 24.0],
     [10.0, 0.5, 200.0],

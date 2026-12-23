@@ -18,6 +18,8 @@ use crate::plugin::BLOCK;
 
 /// Bins of the magnitude worked out per block while rebuilding.
 const SLICE: usize = 256;
+/// Samples of the kernel windowed per block.
+const WINDOW_SLICE: usize = 1024;
 
 #[derive(PartialEq, Clone, Copy)]
 #[repr(u8)]
@@ -25,6 +27,7 @@ enum Step {
     Idle = 0,
     Magnitude,
     Transform,
+    Window,
     Load,
 }
 
@@ -84,9 +87,10 @@ impl<const K: usize, const H: usize, const P: usize> LinearPhase<K, H, P> {
     }
 
     /// One block's share of making the kernel, if one has begun.
-    /// `power(channel, w)` is the squared magnitude of the snapshot at `w`
-    /// radians a sample.
-    pub fn step(&mut self, power: impl Fn(usize, f64) -> f64) {
+    /// `amplitude(channel, w)` is the gain of the snapshot at `w` radians a
+    /// sample; it may be negative, which turns that part over. True when the
+    /// kernel is made and there is nothing in progress.
+    pub fn step(&mut self, amplitude: impl Fn(usize, f64) -> f64) -> bool {
         match self.step {
             Step::Idle => {}
             Step::Magnitude => {
@@ -94,7 +98,7 @@ impl<const K: usize, const H: usize, const P: usize> LinearPhase<K, H, P> {
                 for k in self.index..end {
                     let w = core::f64::consts::PI * 2.0 * k as f64 / K as f64;
                     // Alternating signs centre the kernel at K / 2.
-                    let m = libm::sqrt(power(self.channel, w)) as f32 * if k % 2 == 0 { 1.0 } else { -1.0 };
+                    let m = amplitude(self.channel, w) as f32 * if k % 2 == 0 { 1.0 } else { -1.0 };
                     self.re[k] = m;
                     self.re[(K - k) % K] = m;
                 }
@@ -106,13 +110,21 @@ impl<const K: usize, const H: usize, const P: usize> LinearPhase<K, H, P> {
             Step::Transform => {
                 self.im = [0.0; K];
                 self.kernel_fft.inverse(&mut self.re, &mut self.im);
-                for n in 0..K {
+                self.index = 0;
+                self.step = Step::Window;
+            }
+            Step::Window => {
+                let end = (self.index + WINDOW_SLICE).min(K);
+                for n in self.index..end {
                     // Blackman, so the ends meet zero.
                     let w = 2.0 * core::f32::consts::PI * n as f32 / K as f32;
                     self.re[n] *= 0.42 - 0.5 * libm::cosf(w) + 0.08 * libm::cosf(2.0 * w);
                 }
-                self.index = 0;
-                self.step = Step::Load;
+                self.index = end;
+                if end == K {
+                    self.index = 0;
+                    self.step = Step::Load;
+                }
             }
             Step::Load => {
                 let end = (self.index + 8).min(P);
@@ -133,6 +145,15 @@ impl<const K: usize, const H: usize, const P: usize> LinearPhase<K, H, P> {
                     }
                 }
             }
+        }
+        self.step == Step::Idle
+    }
+
+    /// Drop a crossfade that no block will come to play. For a filter that is
+    /// switched out, which could not begin another kernel until it had.
+    pub fn finish(&mut self) {
+        for c in &mut self.convolvers {
+            c.finish();
         }
     }
 
@@ -162,12 +183,12 @@ mod tests {
         f
     }
 
-    fn settle(f: &mut Filter, power: impl Fn(usize, f64) -> f64 + Copy) {
+    fn settle(f: &mut Filter, amplitude: impl Fn(usize, f64) -> f64 + Copy) {
         f.request();
         while !f.is_settled() {
             // As a plugin does, a block at a time: beginning takes the block.
             if !f.begin() {
-                f.step(power);
+                f.step(amplitude);
             }
         }
     }

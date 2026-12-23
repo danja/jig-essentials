@@ -82,6 +82,8 @@ table in `design.md`, in the same order.
 | `readings` | no | Names of the values the editor shows, e.g. `['input_peak', 'gain']` |
 | `meters` | no | A meters-only editor with no `ui/view.js` (see `docs/common-ui.md`) |
 | `asset` | no | A file the user loads: `{ key, file, mediaType, maxBytes }`, where `file` is the default the plugin ships with |
+| `assets` | no | Several files, up to eight, as a list of the same objects, instead of `asset`. Each needs a default: a WAV of no frames will do |
+| `outputs` | no | Stereo outputs, 1 to 8 (the default is 1). The first is the main one; write the others to `io.aux` |
 | `state` | no | `true` if the plugin keeps something besides its parameters (a learned profile) that must be saved with the project: implement `save_state` and `load_state`, up to `STATE_BYTES` (8192) bytes, versioned |
 | `messages` | no | `true` if its `ui/view.js` sends the module messages with `jig.relay(bytes)`: implement `message`. The processor passes a `Uint8Array` or `ArrayBuffer` of 1 to 8192 bytes, between blocks; a plugin without it ignores them |
 | `cautions` | no | Sentences a user must know before using it |
@@ -198,6 +200,7 @@ Copy from a built plugin that is close to yours:
 | `midi(status, d1, d2)` | `kind` is instrument or generator, or `midi: true` |
 | `set_transport(&Transport)` | `transport: true`, or a generator |
 | `asset_buffer` / `asset_loaded` | It has an `asset` (an impulse response, a sample) |
+| `asset_select(index)` | It has several `assets`: says which one the next `asset_buffer` and `asset_loaded` are for |
 | `save_state` / `load_state` | `state: true`: the plugin saves its own bytes with the project (the processor returns them under the key `state`) |
 | `message(&[u8])` | `messages: true`: bytes from its own editor. Untrusted, so check every byte and ignore what does not parse. Keep what it changes in the state if it should be saved (JigBeatGen's grid) |
 

@@ -146,7 +146,7 @@ impl JigTilt {
             if k.high_used {
                 power *= k.high.power(c1, s1, c2, s2);
             }
-            power
+            libm::sqrt(power)
         });
     }
 

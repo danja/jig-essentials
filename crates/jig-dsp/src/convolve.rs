@@ -59,6 +59,11 @@ impl<const B: usize, const N: usize, const S: usize, const P: usize> Convolver<B
         self.fading
     }
 
+    /// Take a crossfade as done, the new kernel playing.
+    pub fn finish(&mut self) {
+        self.fading = false;
+    }
+
     /// Silence the kernels.
     pub fn unload(&mut self) {
         self.used = [0; 2];

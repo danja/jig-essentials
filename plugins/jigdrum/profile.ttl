@@ -42,6 +42,7 @@
 
     jig:module <#module> ;
     jig:processor <#processor> ;
+    jig:ui <#ui> ;
 
     lv2:port <#kit> , <#room> , <#drive> , <#kick_tune> , <#kick_decay> , <#kick_tone> , <#kick_level> , <#snare_tune> , <#snare_decay> , <#snare_tone> , <#snare_level> , <#hat_tune> , <#hat_decay> , <#hat_tone> , <#hat_level> , <#open_tune> , <#open_decay> , <#open_tone> , <#open_level> , <#toms_tune> , <#toms_decay> , <#toms_tone> , <#toms_level> , <#cym_tune> , <#cym_decay> , <#cym_tone> , <#cym_level> , <#perc_tune> , <#perc_decay> , <#perc_tone> , <#perc_level> , <#output> , <#main_mix> .
 
@@ -50,7 +51,7 @@
     jig:location <jigdrum.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-n62CCPinQQwZkyWxVcR6EAccp+n3ftGDugM+HClJHBFS2kdDW/dsDsbtctMSjYnd" .
+    jig:integrity "sha384-mwC+TRAP9ZPdoLq/DUwp55fTny6h5iRbU9a7F3vUSEJd+dIxbDPxkuH5bjDRs5DS" .
 
 <#processor>
     a jig:Processor ;
@@ -58,6 +59,12 @@
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigdrum" ;
     jig:integrity "sha384-SUjp+/N2vyhLIae8rhJ3WBZOhLoU1G8v4CN5idgONKAOlG/OzVo2PEc3C8zWhNwb" .
+
+<#ui>
+    a jig:UserInterface ;
+    jig:location <ui/index.html> ;
+    jig:mediaType "text/html" ;
+    jig:integrity "sha384-Q53DvbCvzPG7pDiu4GLr/nN5E4+qQVD/D74Rn+bjK2YrpK7+8lfm7fW8QKyoRVBg" .
 
 <#kit>
     a lv2:InputPort , lv2:ControlPort ;

@@ -53,14 +53,14 @@
     jig:location <jiggate.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-UN9gNP3LqiFCOHIOKF7E0PS6sQt8v+dobXOfPLUwvIWR31vrYxGkxOeJkARJDQR1" .
+    jig:integrity "sha384-ClBgTKW3Nw86PFWymzgBOQmQCxSq5a7c8dEqFopyOVDTktDbM3CAA9w6C71JDJih" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jiggate-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jiggate" ;
-    jig:integrity "sha384-K8fazfg//AqxItgaKqw9+Zgi4yn1z5Qz9khtn2vlwmJ5NteREey7Vjj0KQHOxHmH" .
+    jig:integrity "sha384-p1vn8lKuDASE2Mx9wlir+ZpoLepHN8V/HwPLm2B/KxAic2R78uLJyi4aYMFjrbXl" .
 
 <#ui>
     a jig:UserInterface ;

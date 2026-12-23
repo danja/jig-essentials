@@ -730,8 +730,9 @@ jig.components.controls = (title, entries, into = jig.$('view'), ...pictures) =>
     if (p.scalePoints?.length) {
       const input = jig.el('select', { ...named, onchange: () => jig.set(symbol, Number(input.value)) },
         ...p.scalePoints.map(s => jig.el('option', { value: s.value }, s.label)))
-      group.append(jig.el('label', { class: 'control' }, name, input))
-      return { symbol, input, draw () { input.value = String(Math.round(jig.params[symbol])) } }
+      const row = jig.el('label', { class: 'control' }, name, input)
+      group.append(row)
+      return { symbol, row, input, draw () { input.value = String(Math.round(jig.params[symbol])) } }
     }
     const log = p.logarithmic && p.minimum > 0
     const toPosition = x => step
@@ -747,9 +748,10 @@ jig.components.controls = (title, entries, into = jig.$('view'), ...pictures) =>
       oninput: () => jig.set(symbol, fromPosition(Number(input.value))),
       onpointerdown: () => jig.begin(symbol), onpointerup: close, onpointercancel: close
     })
-    group.append(jig.el('label', { class: 'control' }, name, input, value))
+    const row = jig.el('label', { class: 'control' }, name, input, value)
+    group.append(row)
     return {
-      symbol, input, value,
+      symbol, row, input, value,
       draw () {
         const now = text(p, jig.params[symbol])
         input.value = String(toPosition(jig.params[symbol]))

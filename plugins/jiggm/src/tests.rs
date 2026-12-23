@@ -616,3 +616,43 @@ fn a_real_soundfont_loads_if_one_is_installed() {
         assert!(level(&y) > 0.01 && y.iter().all(|v| v.is_finite()), "program {program}");
     }
 }
+
+/// What tells one sound from another: its level in twelve steps of time and in twenty bands of
+/// pitch, in dB under its own loudest, over a held second and its release.
+fn portrait(program: u8) -> (Vec<f32>, f32) {
+    let mut s = fresh();
+    s.plugin.midi(0xC0, program, 0);
+    s.plugin.midi(0x90, 60, 100);
+    let mut y = run(&mut s, 48000)[0].clone();
+    s.plugin.midi(0x80, 60, 0);
+    y.extend(run(&mut s, 24000)[0].iter());
+    let times: Vec<f32> = y.chunks(6000).map(|c| db(rms(c)).max(-90.0)).collect();
+    let bands: Vec<f32> = (0..20)
+        .map(|b| {
+            let centre = 130.8 * 2.0f32.powf(b as f32 / 3.0);
+            // Three probes a band, over the first part, where plucked sounds are.
+            let power: f32 = [0.95, 1.0, 1.05].iter().map(|k| amplitude(&y[..12000], 0, centre * k).powi(2)).sum();
+            (10.0 * (power + 1.0e-12).log10()).max(-90.0)
+        })
+        .collect();
+    let loudest = times.iter().cloned().fold(-90.0f32, f32::max);
+    let top = bands.iter().cloned().fold(-90.0f32, f32::max);
+    let shape = times.iter().map(|t| (t - loudest).max(-50.0)).chain(bands.iter().map(|b| (b - top).max(-50.0))).collect();
+    (shape, loudest)
+}
+
+#[test]
+fn the_128_built_in_programs_are_128_sounds_at_about_one_level() {
+    let all: Vec<(Vec<f32>, f32)> = (0..128).map(portrait).collect();
+    let mut closest = (f32::MAX, 0, 0);
+    for i in 0..128 {
+        assert!((-18.5..-15.5).contains(&all[i].1), "program {i} is at {} dB", all[i].1);
+        for j in 0..i {
+            let apart = (all[i].0.iter().zip(&all[j].0).map(|(a, b)| (a - b) * (a - b)).sum::<f32>() / all[i].0.len() as f32).sqrt();
+            if apart < closest.0 {
+                closest = (apart, j, i);
+            }
+        }
+    }
+    assert!(closest.0 > 1.5, "programs {} and {} are {} dB apart", closest.1, closest.2, closest.0);
+}

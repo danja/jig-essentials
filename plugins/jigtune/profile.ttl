@@ -55,14 +55,14 @@
     jig:location <jigtune.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-H33Onqchh67ayDw+rE0Yj/oawj8dkE7D8SHKsaeBm+AC2IR8hMBsMNWksNU0rwh/" .
+    jig:integrity "sha384-mE1TIQwn2Id7viOrvmtkFFTdDrnGQf3u0inSuthX5kTvocDQUoT2IgW6fQZONncD" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigtune-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigtune" ;
-    jig:integrity "sha384-b2OlCGvIZyq/GZ9B+i3wHiJro/3ZR5odVzqHSPTC1AZhbhMlUrotPAdfuNe+PHRy" .
+    jig:integrity "sha384-eilz8Zo8BzaK0Cp73kB5eU3xwww7vN6ZT4JULqqicZmBINwyoDjMyYpRiSx2XqGY" .
 
 <#ui>
     a jig:UserInterface ;

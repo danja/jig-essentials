@@ -2,6 +2,25 @@
 
 Newest first. What happened, root cause, prevention.
 
+## 2026-12-23: JigSynth's editor was blank because a component was destructured
+
+`const { controls } = jig.components` built cleanly and threw "controls is not a function" when the
+page ran. The generator decides which component files to inline by looking for the text
+`jig.components.<name>`, so it left the file out without a word. Write the name in full
+(`const controls = jig.components.controls`), and give every editor a Node test that opens it.
+
+## 2026-12-23: A new choice on a port was silently clamped to the old range in Rust tests
+
+JigEQ's third Phase setting behaved exactly like the second. `src/params.rs` still held the old
+maximum, because `cargo test` does not run the generator, and `set_param` clamps to it. After
+changing `plugin.js`, run `bash bin/build-plugin.sh <name>` before `cargo test -p <name>`.
+
+## 2026-12-23: JigDrum went over the data limit on `exp2`, as JigTilt had
+
+The full gate caught it; the plugin's own suite did not. It is the libm table problem logged on
+2026-12-20 and listed in `docs/building-plugins.md`. Run `node --test tests/modules.test.js` after
+every module build, not only at the end.
+
 ## 2026-12-23: The published site's tables could not be read on a phone
 
 `overflow-wrap:anywhere` on the page let five-column tables shrink until words broke a letter or
