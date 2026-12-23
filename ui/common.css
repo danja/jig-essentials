@@ -25,3 +25,10 @@ button, select, input[type=number] { font:16px system-ui, sans-serif; min-height
 button[aria-pressed=true] { background:#1f4f96; border-color:#7fb3ff; }
 :focus-visible { outline:2px solid #7fb3ff; outline-offset:2px; }
 @media (max-width: 400px) { .meter { grid-template-columns:6rem minmax(0,1fr); } .meter .value { grid-column:1 / -1; } }
+.controls { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap:0 20px; }
+.control { display:grid; grid-template-columns:7.5rem minmax(0,1fr) 5rem; gap:8px; align-items:center; min-height:44px; }
+.control select { margin:2px 0; grid-column:2 / -1; min-width:0; width:100%; }
+.control input[type=range] { width:100%; min-width:0; min-height:44px; margin:0; accent-color:var(--accent); }
+.control .value { font-family:ui-monospace, monospace; font-size:14px; text-align:right; }
+.live { fill:none; stroke:var(--lift); stroke-width:1.5; stroke-dasharray:5 4; }
+.pair { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap:0 20px; }

@@ -36,7 +36,8 @@ pub mod param {
     pub const PERC_TONE: u32 = 29;
     pub const PERC_LEVEL: u32 = 30;
     pub const OUTPUT: u32 = 31;
-    pub const COUNT: usize = 32;
+    pub const MAIN_MIX: u32 = 32;
+    pub const COUNT: usize = 33;
 }
 
 /// Default, minimum and maximum of each port.
@@ -73,8 +74,62 @@ pub const PORTS: [[f32; 3]; param::COUNT] = [
     [0.0, -100.0, 100.0],
     [0.0, -60.0, 6.0],
     [0.0, -24.0, 24.0],
+    [0.0, 0.0, 1.0],
 ];
 
 pub mod reading {
     pub const VOICES: usize = 0;
+    pub const SELECTED: usize = 1;
+    pub const DRUM_TUNE: usize = 2;
+    pub const DRUM_DECAY: usize = 3;
+    pub const DRUM_TONE: usize = 4;
+    pub const DRUM_LEVEL: usize = 5;
+    pub const DRUM_PAN: usize = 6;
+    pub const PAD35: usize = 7;
+    pub const PAD36: usize = 8;
+    pub const PAD37: usize = 9;
+    pub const PAD38: usize = 10;
+    pub const PAD39: usize = 11;
+    pub const PAD40: usize = 12;
+    pub const PAD41: usize = 13;
+    pub const PAD42: usize = 14;
+    pub const PAD43: usize = 15;
+    pub const PAD44: usize = 16;
+    pub const PAD45: usize = 17;
+    pub const PAD46: usize = 18;
+    pub const PAD47: usize = 19;
+    pub const PAD48: usize = 20;
+    pub const PAD49: usize = 21;
+    pub const PAD50: usize = 22;
+    pub const PAD51: usize = 23;
+    pub const PAD52: usize = 24;
+    pub const PAD53: usize = 25;
+    pub const PAD54: usize = 26;
+    pub const PAD55: usize = 27;
+    pub const PAD56: usize = 28;
+    pub const PAD57: usize = 29;
+    pub const PAD58: usize = 30;
+    pub const PAD59: usize = 31;
+    pub const PAD60: usize = 32;
+    pub const PAD61: usize = 33;
+    pub const PAD62: usize = 34;
+    pub const PAD63: usize = 35;
+    pub const PAD64: usize = 36;
+    pub const PAD65: usize = 37;
+    pub const PAD66: usize = 38;
+    pub const PAD67: usize = 39;
+    pub const PAD68: usize = 40;
+    pub const PAD69: usize = 41;
+    pub const PAD70: usize = 42;
+    pub const PAD71: usize = 43;
+    pub const PAD72: usize = 44;
+    pub const PAD73: usize = 45;
+    pub const PAD74: usize = 46;
+    pub const PAD75: usize = 47;
+    pub const PAD76: usize = 48;
+    pub const PAD77: usize = 49;
+    pub const PAD78: usize = 50;
+    pub const PAD79: usize = 51;
+    pub const PAD80: usize = 52;
+    pub const PAD81: usize = 53;
 }

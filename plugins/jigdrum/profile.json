@@ -24,12 +24,11 @@
   "prefers": [],
   "shape": {
     "audioInputs": 0,
-    "audioOutputs": 1,
+    "audioOutputs": 8,
     "outputChannels": 2,
     "renderQuantum": 128,
     "latencyFrames": 0,
-    "tailFrames": 192000,
-    "stateless": true
+    "tailFrames": 480000
   },
   "resources": {
     "module": "jigdrum.wasm",
@@ -409,6 +408,26 @@
       "comment": "Gain after everything else.",
       "displayPriority": 30,
       "paramIndex": 31
+    },
+    {
+      "symbol": "main_mix",
+      "name": "Main output",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 29,
+      "scalePoints": [
+        {
+          "label": "Whole kit",
+          "value": 0
+        },
+        {
+          "label": "Room only",
+          "value": 1
+        }
+      ],
+      "comment": "Outputs 2 to 8 always carry each group alone. Choose Room only when they are connected, so the drums are not heard twice.",
+      "paramIndex": 32
     }
   ]
 }

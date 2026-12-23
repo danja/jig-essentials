@@ -7,6 +7,8 @@ pub const MIDI_OUT: usize = 128;
 /// The most a plugin can save with the project, in bytes.
 pub const STATE_BYTES: usize = 8192;
 pub const MAX_READINGS: usize = 256;
+/// Stereo outputs a plugin can have after its main one.
+pub const AUX: usize = 7;
 
 /// Host transport at the first frame of a block.
 #[derive(Clone, Copy, Default, Debug)]
@@ -41,6 +43,9 @@ impl MidiOut {
 pub struct Io {
     pub input: [[f32; BLOCK]; 4],
     pub output: [[f32; BLOCK]; 2],
+    /// Further stereo outputs, left then right of each. A plugin with any declares `outputs`,
+    /// the main one included, in plugin.js, and must write all of them every block.
+    pub aux: [[f32; BLOCK]; 2 * AUX],
     pub midi: MidiOut,
     /// First sample using a new latency when a switch finishes inside process.
     /// The worklet adds the stream position of the current render segment.
@@ -71,6 +76,9 @@ pub unsafe trait Plugin: 'static {
     fn midi(&mut self, _status: u8, _data1: u8, _data2: u8) {}
     /// Fill the editor's readings, about ten times a second.
     fn read(&mut self, _readings: &mut [f32]) {}
+    /// Which of the plugin's `assets` the next two calls are about, by its place in plugin.js.
+    /// Called only for a plugin that declares more than one.
+    fn asset_select(&mut self, _index: usize) {}
     /// Where the host writes a user's file, for `bytes` bytes; None refuses it.
     fn asset_buffer(&mut self, _bytes: usize) -> Option<*mut u8> {
         None
@@ -495,7 +503,11 @@ macro_rules! export_plugin {
             }
             #[no_mangle]
             extern "C" fn jig_output_ptr(channel: u32) -> *mut f32 {
-                it().io.output[(channel as usize).min(1)].as_mut_ptr()
+                let io = &mut it().io;
+                match channel as usize {
+                    main @ 0..=1 => io.output[main].as_mut_ptr(),
+                    c => io.aux[(c - 2).min(2 * $crate::plugin::AUX - 1)].as_mut_ptr(),
+                }
             }
             #[no_mangle]
             extern "C" fn jig_set_param(index: u32, value: f32) {
@@ -546,6 +558,10 @@ macro_rules! export_plugin {
             #[no_mangle]
             extern "C" fn jig_readings_ptr() -> *const f32 {
                 it().readings.as_ptr()
+            }
+            #[no_mangle]
+            extern "C" fn jig_asset_select(index: u32) {
+                it().plugin.asset_select(index as usize);
             }
             #[no_mangle]
             extern "C" fn jig_asset_ptr(bytes: u32) -> *mut u8 {

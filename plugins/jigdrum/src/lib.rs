@@ -3,7 +3,8 @@
 // JigDrum: a General MIDI drum kit made of synthesised voices (engine.rs). A note-on picks a
 // drum by its note number and starts it; a drum is a one-shot, so its note-off is ignored.
 // The closed and pedal hats choke the open hat. The sum goes through a small room and a soft
-// saturation. design.md is the plan.
+// saturation, and each group also leaves alone on an output of its own. Every drum has five
+// settings on top of its group's, sent by the editor and saved as state. design.md is the plan.
 
 #![cfg_attr(target_arch = "wasm32", no_std)]
 
@@ -24,6 +25,32 @@ const COMBS: usize = 4;
 /// Comb lengths in milliseconds, for the two sides.
 const COMB_MS: [[f64; COMBS]; 2] = [[23.7, 29.1, 33.9, 37.3], [24.4, 29.9, 34.6, 37.9]];
 const ALLPASS: usize = 512;
+/// The drums of the map, and the lowest one's note.
+const DRUMS: usize = 47;
+const FIRST: u8 = 35;
+/// A drum's own settings, one signed byte each, all neutral at zero.
+const SETTINGS: usize = 5;
+const TUNE: usize = 0;
+const DECAY: usize = 1;
+const TONE: usize = 2;
+const LEVEL: usize = 3;
+const PAN: usize = 4;
+/// Steps in an octave of decay, a semitone of tune and a decibel of level.
+const DECAY_STEPS: f64 = 32.0;
+const TUNE_STEPS: f64 = 4.0;
+const LEVEL_STEPS: f64 = 2.0;
+/// The range of each: 12 semitones, a quarter to four times, 100%, -60 to +6 dB, 100%.
+const RANGE: [(i8, i8); SETTINGS] = [(-48, 48), (-64, 64), (-100, 100), (-120, 12), (-100, 100)];
+const STATE_VERSION: u8 = 1;
+const STATE_LENGTH: usize = 1 + DRUMS * SETTINGS;
+/// Editor messages: a pad played (note, velocity), a drum chosen (note), one of its settings
+/// (note, which, value as a signed byte), and all of them put back (note).
+const PLAY: u8 = b'P';
+const SELECT: u8 = b'S';
+const SET: u8 = b'V';
+const RESET: u8 = b'R';
+/// The channel pads play on, as General MIDI's drums do.
+const PAD_CHANNEL: u8 = 9;
 
 /// The four ports of each group, in the order of the groups in engine.rs: tune, decay, tone, level.
 const GROUP_PORTS: [[u32; 4]; GROUPS] = [
@@ -60,10 +87,18 @@ struct JigDrum {
     comb: [[Comb; COMBS]; 2],
     allpass: [[AllPass; 2]; 2],
     output: Output,
+    drum: [[i8; SETTINGS]; DRUMS],
+    selected: usize,
 }
 
 fn db(x: f64) -> f64 {
     libm::pow(10.0, x / 20.0)
+}
+
+/// A note's place among the drums.
+fn index(note: u8) -> Option<usize> {
+    let i = note.wrapping_sub(FIRST) as usize;
+    if note >= FIRST && i < DRUMS { Some(i) } else { None }
 }
 
 fn soft_limit(x: f64) -> f64 {
@@ -83,6 +118,12 @@ impl JigDrum {
         let port = GROUP_PORTS[spec.group];
         let get = |k: usize| self.p[port[k] as usize] as f64;
         let (tune, decay, tone, level) = (get(0), get(1) / 100.0, get(2) / 100.0, db(get(3)));
+        let own = self.drum[index(note).unwrap_or(0)].map(|x| x as f64);
+        let tune = tune + own[TUNE] / TUNE_STEPS;
+        // No longer than the group's own port allows, which is what the tail is declared for.
+        let decay = (decay * libm::exp2(own[DECAY] / DECAY_STEPS)).clamp(0.1, 4.0);
+        let tone = (tone + own[TONE] / 100.0).clamp(-1.0, 1.0);
+        let level = level * db(own[LEVEL] / LEVEL_STEPS);
         if spec.group == HAT {
             // A closed or pedal hat shuts the open one.
             for (j, v) in self.voice.iter_mut().enumerate() {
@@ -92,6 +133,7 @@ impl JigDrum {
             }
         }
         self.voice[i].start(self.rate, note, &spec, kit, tune, decay, tone, level * 0.5, velocity as f64 / 127.0);
+        self.voice[i].pan = (spec.pan + own[PAN] / 100.0).clamp(-1.0, 1.0);
     }
 }
 
@@ -100,6 +142,8 @@ unsafe impl Plugin for JigDrum {
     fn init(&mut self, rate: f32) {
         self.rate = rate as f64;
         self.midi.init();
+        // The snare: the drum most often shaped.
+        self.selected = 38 - FIRST as usize;
         self.output.init(rate, params::PORTS[param::OUTPUT as usize][0]);
         for s in 0..2 {
             for c in 0..COMBS {
@@ -149,8 +193,10 @@ unsafe impl Plugin for JigDrum {
         let room = self.p[param::ROOM as usize] as f64 / 100.0;
         let drive = db(self.p[param::DRIVE as usize] as f64);
         let makeup = 1.0 / libm::sqrt(drive);
+        let main = if self.p[param::MAIN_MIX as usize] >= 0.5 { 0.0 } else { 1.0 };
         for n in 0..frames {
             let mut dry = [0.0f64; 2];
+            let mut alone = [[0.0f64; 2]; GROUPS];
             for i in 0..V {
                 if !self.voice[i].active {
                     if self.voices.slot[i].state != jig_dsp::voice::FREE {
@@ -160,22 +206,83 @@ unsafe impl Plugin for JigDrum {
                 }
                 let y = self.voice[i].next(self.rate);
                 let angle = (self.voice[i].pan + 1.0) * core::f64::consts::FRAC_PI_4;
-                dry[0] += y * libm::cos(angle) * core::f64::consts::SQRT_2;
-                dry[1] += y * libm::sin(angle) * core::f64::consts::SQRT_2;
+                let sides = [y * libm::cos(angle) * core::f64::consts::SQRT_2, y * libm::sin(angle) * core::f64::consts::SQRT_2];
+                let group = self.voice[i].group.min(GROUPS - 1);
+                for s in 0..2 {
+                    dry[s] += sides[s];
+                    alone[group][s] += sides[s];
+                }
             }
             let send = 0.5 * (dry[0] + dry[1]);
             let level = self.output.next() as f64;
             for s in 0..2 {
                 let wet = if room > 0.0 { self.room(s, send) } else { 0.0 };
-                let x = dry[s] + room * 0.5 * wet;
+                let x = main * dry[s] + room * 0.5 * wet;
                 let x = if drive > 1.001 { libm::tanh(drive * x) * makeup } else { x };
                 io.output[s][n] = soft_limit(x * level) as f32;
+                for g in 0..GROUPS {
+                    io.aux[g * 2 + s][n] = soft_limit(alone[g][s] * level) as f32;
+                }
             }
         }
     }
 
     fn read(&mut self, r: &mut [f32]) {
         r[reading::VOICES] = self.voice.iter().filter(|v| v.active).count() as f32;
+        r[reading::SELECTED] = (FIRST as usize + self.selected) as f32;
+        for (k, value) in self.drum[self.selected].iter().enumerate() {
+            r[reading::DRUM_TUNE + k] = *value as f32;
+        }
+        for (i, own) in self.drum.iter().enumerate() {
+            r[reading::PAD35 + i] = if own.iter().any(|x| *x != 0) { 2.0 } else { 0.0 };
+        }
+        for v in &self.voice {
+            if let (true, Some(i)) = (v.active, index(v.note)) {
+                r[reading::PAD35 + i] += v.loudness();
+            }
+        }
+    }
+
+    fn save_state(&mut self, out: &mut [u8]) -> usize {
+        let Some(out) = out.get_mut(..STATE_LENGTH) else { return 0 };
+        out[0] = STATE_VERSION;
+        for (o, x) in out[1..].iter_mut().zip(self.drum.iter().flatten()) {
+            *o = *x as u8;
+        }
+        STATE_LENGTH
+    }
+
+    fn load_state(&mut self, bytes: &[u8]) -> bool {
+        if bytes.len() != STATE_LENGTH || bytes[0] != STATE_VERSION {
+            return false;
+        }
+        for (i, b) in bytes[1..].iter().enumerate() {
+            let (low, high) = RANGE[i % SETTINGS];
+            self.drum[i / SETTINGS][i % SETTINGS] = (*b as i8).clamp(low, high);
+        }
+        true
+    }
+
+    fn message(&mut self, bytes: &[u8]) {
+        match *bytes {
+            [PLAY, note, velocity @ 1..=127] if index(note).is_some() => {
+                self.hit(PAD_CHANNEL, note, velocity);
+                // A pad has no key to let go of, and a drum plays out anyway.
+                self.voices.note_off(PAD_CHANNEL, note, |_| {});
+            }
+            [SELECT, note] => self.selected = index(note).unwrap_or(self.selected),
+            [SET, note, which, value] => {
+                if let (Some(i), Some((low, high))) = (index(note), RANGE.get(which as usize)) {
+                    self.drum[i][which as usize] = (value as i8).clamp(*low, *high);
+                }
+            }
+            [RESET, note] => {
+                if let Some(i) = index(note) {
+                    self.drum[i] = [0; SETTINGS];
+                }
+            }
+            _ => {}
+        }
     }
 }
 

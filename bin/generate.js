@@ -56,6 +56,8 @@ export async function generate (directory) {
   const audioIn = !instrument && !generator
   const midi = instrument || generator || Boolean(spec.midi)
 
+  // One user file as `asset`, or several as `assets`, told apart by their place in the list.
+  const assets = spec.assets ?? (spec.asset ? [spec.asset] : [])
   const options = {
     audioIn,
     sidechain: Boolean(spec.sidechain),
@@ -63,7 +65,8 @@ export async function generate (directory) {
     midiOut: generator || Boolean(spec.midiOut),
     transport: Boolean(spec.transport) || generator,
     readings: readings.length,
-    asset: spec.asset?.key ?? null,
+    assets: assets.map(a => a.key),
+    ...((spec.outputs ?? 1) > 1 ? { outputs: spec.outputs } : {}),
     ...(spec.inPlaceAsset ? { inPlaceAsset: true } : {}),
     state: Boolean(spec.state),
     ...(spec.messages ? { messages: true } : {}),
@@ -73,12 +76,12 @@ export async function generate (directory) {
     audioInputs: audioIn ? (spec.sidechain ? 2 : 1) : 0,
     ...(spec.sidechain ? { sidechainInput: 1 } : {}),
     ...(audioIn ? { inputChannels: 2 } : {}),
-    audioOutputs: generator ? 0 : 1,
+    audioOutputs: generator ? 0 : spec.outputs ?? 1,
     ...(generator ? {} : { outputChannels: 2 }),
     renderQuantum: 128,
     latencyFrames: spec.latencyFrames ?? 0,
     ...(options.tailFrames ? { tailFrames: options.tailFrames } : {}),
-    ...(spec.asset || spec.state ? {} : { stateless: true })
+    ...(assets.length || spec.state ? {} : { stateless: true })
   }
   const roles = { effect: ['trn:AudioEffect'], instrument: ['trn:Instrument', 'trn:AudioInstrument'], generator: ['trn:MidiGenerator'] }
   const profile = {
@@ -104,7 +107,7 @@ export async function generate (directory) {
       ...(hasView ? { ui: 'ui/index.html' } : {})
     },
     abi: 'jig:Abi1',
-    ...(spec.asset ? { assets: [{ ...spec.asset, userReplaceable: true }] } : {}),
+    ...(assets.length ? { assets: assets.map(a => ({ ...a, userReplaceable: true })) } : {}),
     ports
   }
 
@@ -148,8 +151,8 @@ ${readings.map((r, i) => `    pub const ${r.toUpperCase()}: usize = ${i};`).join
     // A view's own styles, after the shared ones so they can refine them.
     const cssPath = join(dir, 'ui/view.css')
     const viewCss = existsSync(cssPath) ? readFileSync(cssPath, 'utf8') : ''
-    const uiPorts = ports.map(({ symbol, name, default: d, minimum, maximum, unit, scalePoints }) =>
-      ({ symbol, name, default: d, minimum, maximum, unit, scalePoints }))
+    const uiPorts = ports.map(({ symbol, name, default: d, minimum, maximum, unit, logarithmic, scalePoints }) =>
+      ({ symbol, name, default: d, minimum, maximum, unit, logarithmic, scalePoints }))
     files['ui/index.html'] = `<!doctype html>
 <!--
   plugins/${name}/ui/index.html

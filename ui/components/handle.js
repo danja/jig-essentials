@@ -14,6 +14,8 @@ jig.components.handle = ({ graph, text = '', radius = 13, label: describe,
     return [(event.clientX - box.left) / box.width * w, (event.clientY - box.top) / box.height * h]
   }
   const circle = jig.svg('circle', { r: radius, stroke: '#e6e8eb', 'stroke-width': 1.5 })
+  // Graphs shrink on a phone, and a finger still needs a target of 24 px or more.
+  const reach = jig.svg('circle', { r: radius * 2, fill: 'transparent' })
   const textNode = text ? jig.svg('text', { 'text-anchor': 'middle', dy: 4,
     style: 'fill:#fff;font-size:12px;pointer-events:none' }, text) : null
   const node = jig.svg('g', {
@@ -49,7 +51,7 @@ jig.components.handle = ({ graph, text = '', radius = 13, label: describe,
       keys[event.key]()
       event.preventDefault()
     }
-  }, circle, ...(textNode ? [textNode] : []))
+  }, reach, circle, ...(textNode ? [textNode] : []))
   function draw () {
     const [px, py] = at()
     const on = active()

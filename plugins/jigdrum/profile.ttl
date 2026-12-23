@@ -34,31 +34,30 @@
     trn:requires jig:MidiEvents ;
 
     jig:audioInputs 0 ;
-    jig:audioOutputs 1 ;
+    jig:audioOutputs 8 ;
     jig:outputChannels 2 ;
     jig:renderQuantum 128 ;
     jig:latencyFrames 0 ;
-    jig:tailFrames 192000 ;
-    jig:stateless true ;
+    jig:tailFrames 480000 ;
 
     jig:module <#module> ;
     jig:processor <#processor> ;
 
-    lv2:port <#kit> , <#room> , <#drive> , <#kick_tune> , <#kick_decay> , <#kick_tone> , <#kick_level> , <#snare_tune> , <#snare_decay> , <#snare_tone> , <#snare_level> , <#hat_tune> , <#hat_decay> , <#hat_tone> , <#hat_level> , <#open_tune> , <#open_decay> , <#open_tone> , <#open_level> , <#toms_tune> , <#toms_decay> , <#toms_tone> , <#toms_level> , <#cym_tune> , <#cym_decay> , <#cym_tone> , <#cym_level> , <#perc_tune> , <#perc_decay> , <#perc_tone> , <#perc_level> , <#output> .
+    lv2:port <#kit> , <#room> , <#drive> , <#kick_tune> , <#kick_decay> , <#kick_tone> , <#kick_level> , <#snare_tune> , <#snare_decay> , <#snare_tone> , <#snare_level> , <#hat_tune> , <#hat_decay> , <#hat_tone> , <#hat_level> , <#open_tune> , <#open_decay> , <#open_tone> , <#open_level> , <#toms_tune> , <#toms_decay> , <#toms_tone> , <#toms_level> , <#cym_tune> , <#cym_decay> , <#cym_tone> , <#cym_level> , <#perc_tune> , <#perc_decay> , <#perc_tone> , <#perc_level> , <#output> , <#main_mix> .
 
 <#module>
     a jig:Module ;
     jig:location <jigdrum.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-Y+vCtAzWmG0pFQUssna7byVpH5OfFDyAFbzDgxR5m4FNIdkYoEQ/GUTtdng2d+/6" .
+    jig:integrity "sha384-n62CCPinQQwZkyWxVcR6EAccp+n3ftGDugM+HClJHBFS2kdDW/dsDsbtctMSjYnd" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigdrum-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigdrum" ;
-    jig:integrity "sha384-TqEaupMNHQ2/vwQfs3aAUOCJyNpE6VNmzJWN3VL4PF2Zqz4qGVy8a15AVmy1a+b5" .
+    jig:integrity "sha384-SUjp+/N2vyhLIae8rhJ3WBZOhLoU1G8v4CN5idgONKAOlG/OzVo2PEc3C8zWhNwb" .
 
 <#kit>
     a lv2:InputPort , lv2:ControlPort ;
@@ -363,3 +362,19 @@
     rdfs:comment "Gain after everything else." ;
     pprops:displayPriority 30 ;
     units:unit units:db .
+
+<#main_mix>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "main_mix" ; lv2:name "Main output" ;
+    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+    jig:paramIndex 32 ;
+    rdfs:comment "Outputs 2 to 8 always carry each group alone. Choose Room only when they are connected, so the drums are not heard twice." ;
+    pprops:displayPriority 29 ;
+    lv2:portProperty lv2:enumeration ;
+    lv2:scalePoint
+        <#main_mix-0> ,
+        <#main_mix-1> .
+
+<#main_mix-0> rdfs:label "Whole kit" ; rdf:value 0 .
+
+<#main_mix-1> rdfs:label "Room only" ; rdf:value 1 .

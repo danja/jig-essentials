@@ -1,8 +1,9 @@
 // plugins/jigdrum/src/tests.rs
 
 use super::*;
+use crate::engine::{CYM, KICK, PERC, SNARE, TOMS};
 use jig_dsp::plugin::testing::*;
-use jig_dsp::plugin::Instance;
+use jig_dsp::plugin::{testing, Instance};
 
 const RATE: f32 = 48000.0;
 
@@ -235,4 +236,108 @@ fn extremes_stay_finite() {
     }
     let y = s.run(48000, |_| [0.0; 4]);
     assert!(y[0].iter().chain(&y[1]).all(|v| v.is_finite()));
+}
+
+fn say(s: &mut Instance<JigDrum>, bytes: &[u8]) {
+    s.plugin.message(bytes);
+}
+
+#[test]
+fn a_pad_plays_its_drum_as_a_note_does_and_frees_its_voice() {
+    let mut a = fresh();
+    say(&mut a, &[PLAY, 38, 100]);
+    let mut b = fresh();
+    assert_eq!(silence(&mut a, 48000 * 3), hit(&mut b, 38, 100, 48000 * 3));
+    assert_eq!(a.read()[reading::VOICES], 0.0);
+    // What is not a drum, a velocity of nothing, and nonsense do nothing.
+    for bytes in [&[PLAY, 34, 100][..], &[PLAY, 82, 100], &[PLAY, 38, 0], &[PLAY, 38, 200], &[], &[9, 9], &[SET, 38, 5, 1], &[SET, 200, 0, 1]] {
+        say(&mut a, bytes);
+    }
+    assert_eq!(peak(&silence(&mut a, 4800)), 0.0);
+    assert_eq!(a.plugin.drum, [[0; SETTINGS]; DRUMS]);
+}
+
+#[test]
+fn a_drum_has_settings_of_its_own_over_its_groups() {
+    let loud = |s: &mut Instance<JigDrum>, note| rms(&hit(s, note, 100, 24000));
+    let mut s = fresh();
+    let (before, other) = (loud(&mut s, 41), loud(&mut fresh(), 50));
+    let mut s = fresh();
+    say(&mut s, &[SET, 41, LEVEL as u8, -24i8 as u8]);
+    assert!((testing::db(loud(&mut s, 41) / before) + 12.0).abs() < 0.3, "24 half-decibels down");
+    assert!((loud(&mut s, 50) / other - 1.0).abs() < 0.02, "another tom is left alone");
+    // Decay: 32 steps is double. Pan: a kick moved hard left is on the left only.
+    let mut s = fresh();
+    let short = t40(&hit(&mut s, 45, 100, 96000));
+    say(&mut s, &[SET, 45, DECAY as u8, 32]);
+    let long = t40(&hit(&mut s, 45, 100, 96000));
+    assert!((1.7..2.3).contains(&(long / short)), "{short} {long}");
+    say(&mut s, &[SET, 36, PAN as u8, -100i8 as u8]);
+    s.plugin.midi(0x99, 36, 100);
+    let y = s.run(9600, |_| [0.0; 4]);
+    assert!(peak(&y[0]) > 0.1 && peak(&y[1]) < 0.001 + peak(&y[0]) * 0.2);
+    // Values past a range stop at it, and Reset puts all five back.
+    say(&mut s, &[SET, 45, LEVEL as u8, 127]);
+    assert_eq!(s.plugin.drum[10][LEVEL], 12);
+    say(&mut s, &[RESET, 45]);
+    assert_eq!(s.plugin.drum[10], [0; SETTINGS]);
+}
+
+#[test]
+fn drum_settings_are_saved_and_a_bad_file_is_refused() {
+    let mut s = fresh();
+    say(&mut s, &[SET, 81, TUNE as u8, -8i8 as u8]);
+    say(&mut s, &[SET, 35, PAN as u8, 40]);
+    let mut bytes = [0u8; jig_dsp::plugin::STATE_BYTES];
+    let n = s.plugin.save_state(&mut bytes);
+    let mut t = fresh();
+    assert!(t.plugin.load_state(&bytes[..n]));
+    assert_eq!(t.plugin.drum, s.plugin.drum);
+    assert!(!t.plugin.load_state(&bytes[..n - 1]) && !t.plugin.load_state(&[]));
+    bytes[0] = 9;
+    assert!(!t.plugin.load_state(&bytes[..n]), "a later version");
+    assert_eq!(s.plugin.save_state(&mut [0u8; 8]), 0);
+}
+
+#[test]
+fn each_group_leaves_alone_on_its_own_output() {
+    let notes = [(36, KICK), (38, SNARE), (42, HAT), (46, OPEN), (45, TOMS), (49, CYM), (56, PERC)];
+    for (note, group) in notes {
+        let mut s = fresh();
+        s.plugin.midi(0x99, note, 100);
+        s.run(128, |_| [0.0; 4]);
+        for g in 0..GROUPS {
+            for c in 0..2 {
+                let y = &s.io.aux[g * 2 + c];
+                if g == group {
+                    assert_eq!(y, &s.io.output[c], "note {note}: with no room or drive the main output is the same");
+                    assert!(peak(y) > 0.0);
+                } else {
+                    assert_eq!(peak(y), 0.0, "note {note} on output {}", g + 2);
+                }
+            }
+        }
+        // Room only: with the room off, the main output is silent and the group's is not.
+        s.set(param::MAIN_MIX, 1.0);
+        s.run(128, |_| [0.0; 4]);
+        assert_eq!(peak(&s.io.output[0]), 0.0);
+        assert!(peak(&s.io.aux[group * 2]) > 0.0);
+    }
+}
+
+#[test]
+fn the_readings_show_the_pads_and_the_chosen_drum() {
+    let mut s = fresh();
+    assert_eq!(s.read()[reading::SELECTED], 38.0);
+    say(&mut s, &[SELECT, 46]);
+    say(&mut s, &[SET, 46, TONE as u8, 30]);
+    say(&mut s, &[PLAY, 46, 127]);
+    silence(&mut s, 480);
+    let r = s.read();
+    assert_eq!((r[reading::SELECTED], r[reading::DRUM_TONE]), (46.0, 30.0));
+    let pad = r[reading::PAD35 + 11];
+    assert!(pad > 2.0 && pad <= 3.0, "sounding and with settings of its own: {pad}");
+    assert_eq!(r[reading::PAD35], 0.0);
+    silence(&mut s, 48000 * 2);
+    assert_eq!(s.read()[reading::PAD35 + 11], 2.0);
 }

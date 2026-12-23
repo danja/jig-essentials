@@ -60,4 +60,5 @@ pub mod reading {
     pub const GATE_GAIN: usize = 1;
     pub const LEVEL_GAIN: usize = 2;
     pub const OUTPUT_PEAK: usize = 3;
+    pub const PLOSIVE_AMOUNT: usize = 4;
 }

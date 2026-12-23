@@ -175,9 +175,15 @@ pub struct Voice {
     /// Set by a choke: the amplitude falls fast, whatever the drum was doing.
     choke_k: f64,
     pub group: usize,
+    pub note: u8,
 }
 
 impl Voice {
+    /// How loud the drum is now, about 0 to 1, for a picture.
+    pub fn loudness(&self) -> f32 {
+        if self.active { (self.amp * self.gain * 2.0).min(1.0) as f32 } else { 0.0 }
+    }
+
     pub fn choke(&mut self, rate: f64) {
         self.choke_k = fall(rate, 0.012);
     }
@@ -186,7 +192,7 @@ impl Voice {
     /// (a gain), the note's velocity (0 to 1) and the kit.
     #[allow(clippy::too_many_arguments)]
     pub fn start(&mut self, rate: f64, note: u8, s: &Spec, kit: &Kit, tune: f64, decay: f64, tone: f64, level: f64, velocity: f64) {
-        *self = Voice { active: true, kind: s.kind, group: s.group, pan: s.pan, choke_k: 1.0, ..*self };
+        *self = Voice { active: true, note, kind: s.kind, group: s.group, pan: s.pan, choke_k: 1.0, ..*self };
         self.age = 0;
         self.noise.seed(0x9e37_79b9 ^ (note as u32).wrapping_mul(2_654_435_761));
         for p in &mut self.phase {

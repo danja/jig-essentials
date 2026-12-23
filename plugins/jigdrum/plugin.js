@@ -23,7 +23,13 @@ export default {
   label: 'JigDrum',
   kind: 'instrument',
   comment: 'A synthesised drum kit on the General MIDI drum map: kick, snare, hi-hats, toms, cymbals and percussion. Every voice is synthesised, so each can be tuned, shortened or reshaped without loading anything.',
-  tailFrames: 192000,
+  // The longest cymbal at 400% decay.
+  tailFrames: 480000,
+  // The kit, then each group alone in the order below: kick, snare, hat, open hat, toms, cymbals, percussion.
+  outputs: 8,
+  // The settings of single drums, and pads pressed in the editor.
+  state: true,
+  messages: true,
   ports: [
     { symbol: 'kit', name: 'Kit', default: 0, minimum: 0, maximum: 4, displayPriority: 100,
       scalePoints: choices(['Acoustic', 'Electronic', '808', '909', 'Brushes']),
@@ -39,7 +45,12 @@ export default {
     ...group('toms', 'Toms', 'the toms (41, 43, 45, 47, 48, 50) and the bongos, congas and timbales (60 to 66)', 75),
     ...group('cym', 'Cymbals', 'the crashes, ride and Chinese and splash cymbals (49, 51 to 53, 55, 57, 59)', 70),
     ...group('perc', 'Percussion', 'the clap, rim, cowbell, agogos, tambourine, shakers, blocks, whistles and the rest', 65),
-    output({ displayPriority: 30 })
+    output({ displayPriority: 30 }),
+    { symbol: 'main_mix', name: 'Main output', default: 0, minimum: 0, maximum: 1, displayPriority: 29,
+      scalePoints: choices(['Whole kit', 'Room only']),
+      comment: 'Outputs 2 to 8 always carry each group alone. Choose Room only when they are connected, so the drums are not heard twice.' }
   ],
-  readings: ['voices']
+  readings: ['voices', 'selected', 'drum_tune', 'drum_decay', 'drum_tone', 'drum_level', 'drum_pan',
+    // One per drum, notes 35 to 81: how loud it is now, and 2 more if it has settings of its own.
+    ...Array.from({ length: 47 }, (_, i) => `pad${35 + i}`)]
 }

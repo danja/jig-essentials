@@ -40,6 +40,13 @@ button, select, input[type=number] { font:16px system-ui, sans-serif; min-height
 button[aria-pressed=true] { background:#1f4f96; border-color:#7fb3ff; }
 :focus-visible { outline:2px solid #7fb3ff; outline-offset:2px; }
 @media (max-width: 400px) { .meter { grid-template-columns:6rem minmax(0,1fr); } .meter .value { grid-column:1 / -1; } }
+.controls { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap:0 20px; }
+.control { display:grid; grid-template-columns:7.5rem minmax(0,1fr) 5rem; gap:8px; align-items:center; min-height:44px; }
+.control select { margin:2px 0; grid-column:2 / -1; min-width:0; width:100%; }
+.control input[type=range] { width:100%; min-width:0; min-height:44px; margin:0; accent-color:var(--accent); }
+.control .value { font-family:ui-monospace, monospace; font-size:14px; text-align:right; }
+.live { fill:none; stroke:var(--lift); stroke-width:1.5; stroke-dasharray:5 4; }
+.pair { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap:0 20px; }
 /* plugins/jigmeter/ui/view.css: the goniometer, after ui/common.css. */
 .goniometer { max-width:260px; margin:0 auto; }
 .dots { fill:none; stroke:var(--accent); stroke-width:3; stroke-linecap:round; }
@@ -87,6 +94,7 @@ const jig = (() => {
       minimum: Number(p.minimum),
       maximum: Number(p.maximum),
       unit: p.unit,
+      logarithmic: Boolean(p.logarithmic),
       scalePoints: (p.scalePoint ?? p.scalePoints ?? []).map(s => ({ label: s.label, value: Number(s.value) }))
     })).filter(p => typeof p.symbol === 'string' && [p.default, p.minimum, p.maximum].every(Number.isFinite))
     if (!next.length) return
@@ -271,6 +279,15 @@ const curves = (() => {
   const VERB_BASE_MS = [12, 38, 20]
   const VERB_RATIOS = [1, 1.17, 1.31, 1.47, 1.63, 1.79, 1.93, 2.11]
   const VERB_DAMP_MAX = 0.8
+  // JigVoc's voice EQ, [type, Hz, Q] with bandGain's types. Mirrors plugins/jigvoc/src/lib.rs.
+  const VOICE_BANDS = { mud: [0, 300, 1], warmth: [1, 200, 0.707], presence: [0, 3200, 1], air: [2, 10000, 0.707] }
+  const VOICE_ESS_Q = 1.5
+  // JigSynth's resonance mapping. Mirrors plugins/jigsynth/src/lib.rs.
+  const SYNTH_K_MAX = 4.2
+  const SYNTH_Q_MIN = 0.7
+  const SYNTH_Q_SPAN = 28
+  // Wave index -> name, in jig_dsp::osc's order.
+  const OSC_WAVES = ['saw', 'square', 'triangle', 'sine', 'pulse']
   // Shape index -> name, in jig_dsp::lfo's order (the Shape ports' order too).
   const LFO_SHAPES = ['sine', 'triangle', 'square', 'ramp up', 'ramp down', 'random']
   // Mode index -> name, in JigDistort's scale-point order.
@@ -359,6 +376,19 @@ const curves = (() => {
     return shape(m, x * drive + offset) - shape(m, offset)
   }
 
+  // Filter prototypes at w = hz / cutoff. Complex numbers as [re, im].
+  const mul = ([a, b], [c, d]) => [a * c - b * d, a * d + b * c]
+  const div = ([a, b], [c, d]) => { const m = c * c + d * d; return [(a * c + b * d) / m, (b * c - a * d) / m] }
+  const ladder = (w, k) => {
+    let g4 = [1, 0]
+    for (let i = 0; i < 4; i++) g4 = div(g4, [1, w])
+    return div(g4, [1 + k * g4[0], k * g4[1]])
+  }
+  // kind: 0 low-pass, 1 high-pass, 2 band-pass (unity at its centre), 3 notch; r is the damping.
+  const svf = (w, r, kind) =>
+    div(kind === 1 ? [-w * w, 0] : kind === 2 ? [0, 2 * r * w] : kind === 3 ? [1 - w * w, 0] : [1, 0], [1 - w * w, 2 * r * w])
+  const filterDb = ([re, im]) => Math.max(10 * Math.log10(re * re + im * im), FILTER_FLOOR_DB)
+
   /**
    * JigFilter's gain in dB at `hz`: the analogue prototype of the SVF or the
    * ladder, which the zero-delay-feedback filters are bilinear-matched to.
@@ -369,16 +399,11 @@ const curves = (() => {
   function filterGain (hz, { model, type, slope, cutoff, resonance }) {
     const w = hz / cutoff
     const amount = Math.max(0, Math.min(100, resonance)) / 100
-    // Complex numbers as [re, im].
-    const mul = ([a, b], [c, d]) => [a * c - b * d, a * d + b * c]
-    const div = ([a, b], [c, d]) => { const m = c * c + d * d; return [(a * c + b * d) / m, (b * c - a * d) / m] }
     let h
     if (Math.round(model) === 0) {
       // Four one-pole sections, G = 1 / (1 + s), with feedback k: G^4 / (1 + k G^4).
       const k = LADDER_K_MAX * amount
-      let g4 = [1, 0]
-      for (let i = 0; i < 4; i++) g4 = div(g4, [1, w])
-      h = div(g4, [1 + k * g4[0], k * g4[1]])
+      h = ladder(w, k)
     } else {
       const q = SVF_Q_MIN * SVF_Q_SPAN ** amount
       const kind = Math.round(type)
@@ -387,13 +412,58 @@ const curves = (() => {
       // output is divided by its own section's Q, 1 / (2r), so it peaks at unity.
       const dampings = Math.round(slope) >= 1 ? [0.5 / q, Math.SQRT1_2] : [0.5 / q]
       for (const r of dampings) {
-        const d = [1 - w * w, 2 * r * w]
-        const top = kind === 1 ? [-w * w, 0] : kind === 2 ? [0, 2 * r * w] : kind === 3 ? [1 - w * w, 0] : [1, 0]
-        h = mul(h, div(top, d))
+        h = mul(h, svf(w, r, kind))
       }
     }
-    const power = h[0] * h[0] + h[1] * h[1]
-    return Math.max(10 * Math.log10(power), FILTER_FLOOR_DB)
+    return filterDb(h)
+  }
+
+  /**
+   * JigSynth's filter in dB at `hz`, by the same prototypes with its own
+   * mapping: `model` is Ladder, or SVF low-pass, band-pass, high-pass.
+   */
+  function synthFilter (hz, { model, cutoff, resonance }) {
+    const w = hz / cutoff
+    const amount = Math.max(0, Math.min(100, resonance)) / 100
+    const m = Math.round(model)
+    if (m === 0) return filterDb(ladder(w, SYNTH_K_MAX * amount))
+    return filterDb(svf(w, 0.5 / (SYNTH_Q_MIN * SYNTH_Q_SPAN ** amount), [0, 2, 1][m - 1]))
+  }
+
+  /** An oscillator's ideal value at `phase`, -1 to 1; `width` is the pulse's high fraction. */
+  function oscValue (wave, phase, width = 0.5) {
+    const p = phase - Math.floor(phase)
+    switch (OSC_WAVES[Math.round(wave)]) {
+      case 'saw': return 2 * p - 1
+      case 'square': return p < 0.5 ? 1 : -1
+      // The integral of the square, which is why it starts at the bottom.
+      case 'triangle': return 1 - 4 * Math.abs(p - 0.5)
+      case 'sine': return Math.sin(2 * Math.PI * p)
+      default: return p < width ? 1 : -1
+    }
+  }
+
+  /**
+   * JigVoc's filters in dB at `hz`, by its port symbols: rumble, voice EQ, and
+   * the de-esser taking its full Range (set `ess_range` to 0 to leave it out).
+   */
+  function voiceGain (hz, s) {
+    let sum = s.rumble_on >= 0.5 ? bandGain(0, hz, (_, key) => ({ type: 3, slope: 1, freq: s.rumble_freq, q: Math.SQRT1_2, gain: 0 })[key]) : 0
+    for (const [symbol, [type, freq, q]] of Object.entries(VOICE_BANDS)) {
+      if (s[symbol] !== 0) sum += bandGain(0, hz, (_, key) => ({ type, freq, q, gain: s[symbol] })[key])
+    }
+    if (s.ess_on >= 0.5 && s.ess_range > 0) {
+      const g = 10 ** (-s.ess_range / 20)
+      if (s.ess_mode >= 0.5) sum -= s.ess_range
+      else {
+        // x - (1 - g) * band-pass(x): the band's own fraction g is what is left at the centre.
+        const w = hz / s.ess_freq
+        const across = (w / VOICE_ESS_Q) ** 2
+        const reach = (1 - w * w) ** 2
+        sum += 10 * Math.log10((reach + g * g * across) / (reach + across))
+      }
+    }
+    return sum
   }
 
   /**
@@ -461,6 +531,7 @@ const curves = (() => {
 
   return {
     echoes,
+    VOICE_BANDS, VOICE_ESS_Q, voiceGain, SYNTH_K_MAX, SYNTH_Q_MIN, SYNTH_Q_SPAN, synthFilter, OSC_WAVES, oscValue,
     VERB_BASE_MS, VERB_RATIOS, VERB_DAMP_MAX, decayTime,
     LFO_SHAPES, lfoValue,
     ORDERS, MAX_BOOST_DB, MAX_CUT_DB, FUZZ_GAIN, TUBE_SOFTEN, BIAS_RANGE, OVERDRIVE_THRESHOLD,

@@ -35,7 +35,8 @@
   },
   "resources": {
     "module": "jigsynth.wasm",
-    "processor": "jigsynth-processor.js"
+    "processor": "jigsynth-processor.js",
+    "ui": "ui/index.html"
   },
   "abi": "jig:Abi1",
   "ports": [

@@ -73,6 +73,7 @@ struct JigVoc {
     ess_deepest: f32,
     gate_deepest: f32,
     level_deepest: f32,
+    plosive_most: f32,
 }
 
 /// ln cosh, without overflow.
@@ -203,6 +204,7 @@ unsafe impl Plugin for JigVoc {
                 let target = if level > self.plosive_threshold { 1.0 } else { 0.0 };
                 let ms = if target > self.plosive_amount { PLOSIVE_ATTACK_MS } else { PLOSIVE_RELEASE_MS };
                 self.plosive_amount = approach(self.plosive_amount, target, ms, rate);
+                self.plosive_most = self.plosive_most.max(self.plosive_amount);
                 let a = self.plosive_amount as f64;
                 for c in 0..2 {
                     let high = self.plosive_high[c].process(x[c]);
@@ -279,6 +281,7 @@ unsafe impl Plugin for JigVoc {
         r[reading::GATE_GAIN] = core::mem::replace(&mut self.gate_deepest, 0.0);
         r[reading::LEVEL_GAIN] = core::mem::replace(&mut self.level_deepest, 0.0);
         r[reading::OUTPUT_PEAK] = self.output_peak.take();
+        r[reading::PLOSIVE_AMOUNT] = core::mem::replace(&mut self.plosive_most, 0.0);
     }
 }
 

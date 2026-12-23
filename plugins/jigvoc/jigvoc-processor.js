@@ -35,7 +35,7 @@ const PARAMS = [
   { name: 'output', defaultValue: 0, minValue: -24, maxValue: 24 }
 ]
 const NAMES = PARAMS.map(p => p.name)
-const OPTIONS = {"audioIn":true,"sidechain":false,"midi":false,"midiOut":false,"transport":false,"readings":4,"asset":null,"state":false,"tailFrames":0}
+const OPTIONS = {"audioIn":true,"sidechain":false,"midi":false,"midiOut":false,"transport":false,"readings":5,"asset":null,"state":false,"tailFrames":0}
 const REQUIRED_EXPORTS = ['memory', 'jig_init', 'jig_max_frames', 'jig_input_ptr', 'jig_output_ptr', 'jig_set_param',
   'jig_process', 'jig_latency', 'jig_set_sidechain_active', 'jig_transport', 'jig_midi', 'jig_midi_out_count',
   'jig_midi_out_ptr', 'jig_take_readings', 'jig_readings_ptr', 'jig_asset_ptr', 'jig_asset_loaded',

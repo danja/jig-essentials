@@ -40,6 +40,13 @@ button, select, input[type=number] { font:16px system-ui, sans-serif; min-height
 button[aria-pressed=true] { background:#1f4f96; border-color:#7fb3ff; }
 :focus-visible { outline:2px solid #7fb3ff; outline-offset:2px; }
 @media (max-width: 400px) { .meter { grid-template-columns:6rem minmax(0,1fr); } .meter .value { grid-column:1 / -1; } }
+.controls { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap:0 20px; }
+.control { display:grid; grid-template-columns:7.5rem minmax(0,1fr) 5rem; gap:8px; align-items:center; min-height:44px; }
+.control select { margin:2px 0; grid-column:2 / -1; min-width:0; width:100%; }
+.control input[type=range] { width:100%; min-width:0; min-height:44px; margin:0; accent-color:var(--accent); }
+.control .value { font-family:ui-monospace, monospace; font-size:14px; text-align:right; }
+.live { fill:none; stroke:var(--lift); stroke-width:1.5; stroke-dasharray:5 4; }
+.pair { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap:0 20px; }
 </style>
 </head>
 <body>
@@ -50,7 +57,7 @@ button[aria-pressed=true] { background:#1f4f96; border-color:#7fb3ff; }
 </main>
 <script>
 'use strict'
-const PORTS = [{"symbol":"phase","name":"Phase","default":0,"minimum":0,"maximum":1,"scalePoints":[{"label":"Zero latency","value":0},{"label":"Linear","value":1}]},{"symbol":"stereo_mode","name":"Stereo mode","default":0,"minimum":0,"maximum":1,"scalePoints":[{"label":"Left/Right","value":0},{"label":"Mid/Side","value":1}]},{"symbol":"output","name":"Output","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"attack","name":"Dynamic attack","default":10,"minimum":0.5,"maximum":200,"unit":"ms"},{"symbol":"release","name":"Dynamic release","default":150,"minimum":10,"maximum":2000,"unit":"ms"},{"symbol":"b1_on","name":"Band 1 on","default":0,"minimum":0,"maximum":1},{"symbol":"b1_type","name":"Band 1 type","default":3,"minimum":0,"maximum":6,"scalePoints":[{"label":"Bell","value":0},{"label":"Low shelf","value":1},{"label":"High shelf","value":2},{"label":"Low cut","value":3},{"label":"High cut","value":4},{"label":"Notch","value":5},{"label":"Band pass","value":6}]},{"symbol":"b1_freq","name":"Band 1 frequency","default":30,"minimum":20,"maximum":20000,"unit":"hz"},{"symbol":"b1_gain","name":"Band 1 gain","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"b1_q","name":"Band 1 q","default":0.71,"minimum":0.1,"maximum":30},{"symbol":"b1_slope","name":"Band 1 cut slope","default":1,"minimum":0,"maximum":5,"scalePoints":[{"label":"6 dB/oct","value":0},{"label":"12 dB/oct","value":1},{"label":"18 dB/oct","value":2},{"label":"24 dB/oct","value":3},{"label":"36 dB/oct","value":4},{"label":"48 dB/oct","value":5}]},{"symbol":"b1_channel","name":"Band 1 channel","default":0,"minimum":0,"maximum":2,"scalePoints":[{"label":"Both","value":0},{"label":"Left or Mid","value":1},{"label":"Right or Side","value":2}]},{"symbol":"b1_dynamic","name":"Band 1 dynamic range","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"b1_threshold","name":"Band 1 dynamic threshold","default":-30,"minimum":-70,"maximum":0,"unit":"db"},{"symbol":"b2_on","name":"Band 2 on","default":0,"minimum":0,"maximum":1},{"symbol":"b2_type","name":"Band 2 type","default":1,"minimum":0,"maximum":6,"scalePoints":[{"label":"Bell","value":0},{"label":"Low shelf","value":1},{"label":"High shelf","value":2},{"label":"Low cut","value":3},{"label":"High cut","value":4},{"label":"Notch","value":5},{"label":"Band pass","value":6}]},{"symbol":"b2_freq","name":"Band 2 frequency","default":100,"minimum":20,"maximum":20000,"unit":"hz"},{"symbol":"b2_gain","name":"Band 2 gain","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"b2_q","name":"Band 2 q","default":0.71,"minimum":0.1,"maximum":30},{"symbol":"b2_slope","name":"Band 2 cut slope","default":1,"minimum":0,"maximum":5,"scalePoints":[{"label":"6 dB/oct","value":0},{"label":"12 dB/oct","value":1},{"label":"18 dB/oct","value":2},{"label":"24 dB/oct","value":3},{"label":"36 dB/oct","value":4},{"label":"48 dB/oct","value":5}]},{"symbol":"b2_channel","name":"Band 2 channel","default":0,"minimum":0,"maximum":2,"scalePoints":[{"label":"Both","value":0},{"label":"Left or Mid","value":1},{"label":"Right or Side","value":2}]},{"symbol":"b2_dynamic","name":"Band 2 dynamic range","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"b2_threshold","name":"Band 2 dynamic threshold","default":-30,"minimum":-70,"maximum":0,"unit":"db"},{"symbol":"b3_on","name":"Band 3 on","default":0,"minimum":0,"maximum":1},{"symbol":"b3_type","name":"Band 3 type","default":0,"minimum":0,"maximum":6,"scalePoints":[{"label":"Bell","value":0},{"label":"Low shelf","value":1},{"label":"High shelf","value":2},{"label":"Low cut","value":3},{"label":"High cut","value":4},{"label":"Notch","value":5},{"label":"Band pass","value":6}]},{"symbol":"b3_freq","name":"Band 3 frequency","default":250,"minimum":20,"maximum":20000,"unit":"hz"},{"symbol":"b3_gain","name":"Band 3 gain","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"b3_q","name":"Band 3 q","default":0.71,"minimum":0.1,"maximum":30},{"symbol":"b3_slope","name":"Band 3 cut slope","default":1,"minimum":0,"maximum":5,"scalePoints":[{"label":"6 dB/oct","value":0},{"label":"12 dB/oct","value":1},{"label":"18 dB/oct","value":2},{"label":"24 dB/oct","value":3},{"label":"36 dB/oct","value":4},{"label":"48 dB/oct","value":5}]},{"symbol":"b3_channel","name":"Band 3 channel","default":0,"minimum":0,"maximum":2,"scalePoints":[{"label":"Both","value":0},{"label":"Left or Mid","value":1},{"label":"Right or Side","value":2}]},{"symbol":"b3_dynamic","name":"Band 3 dynamic range","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"b3_threshold","name":"Band 3 dynamic threshold","default":-30,"minimum":-70,"maximum":0,"unit":"db"},{"symbol":"b4_on","name":"Band 4 on","default":0,"minimum":0,"maximum":1},{"symbol":"b4_type","name":"Band 4 type","default":0,"minimum":0,"maximum":6,"scalePoints":[{"label":"Bell","value":0},{"label":"Low shelf","value":1},{"label":"High shelf","value":2},{"label":"Low cut","value":3},{"label":"High cut","value":4},{"label":"Notch","value":5},{"label":"Band pass","value":6}]},{"symbol":"b4_freq","name":"Band 4 frequency","default":700,"minimum":20,"maximum":20000,"unit":"hz"},{"symbol":"b4_gain","name":"Band 4 gain","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"b4_q","name":"Band 4 q","default":0.71,"minimum":0.1,"maximum":30},{"symbol":"b4_slope","name":"Band 4 cut slope","default":1,"minimum":0,"maximum":5,"scalePoints":[{"label":"6 dB/oct","value":0},{"label":"12 dB/oct","value":1},{"label":"18 dB/oct","value":2},{"label":"24 dB/oct","value":3},{"label":"36 dB/oct","value":4},{"label":"48 dB/oct","value":5}]},{"symbol":"b4_channel","name":"Band 4 channel","default":0,"minimum":0,"maximum":2,"scalePoints":[{"label":"Both","value":0},{"label":"Left or Mid","value":1},{"label":"Right or Side","value":2}]},{"symbol":"b4_dynamic","name":"Band 4 dynamic range","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"b4_threshold","name":"Band 4 dynamic threshold","default":-30,"minimum":-70,"maximum":0,"unit":"db"},{"symbol":"b5_on","name":"Band 5 on","default":0,"minimum":0,"maximum":1},{"symbol":"b5_type","name":"Band 5 type","default":0,"minimum":0,"maximum":6,"scalePoints":[{"label":"Bell","value":0},{"label":"Low shelf","value":1},{"label":"High shelf","value":2},{"label":"Low cut","value":3},{"label":"High cut","value":4},{"label":"Notch","value":5},{"label":"Band pass","value":6}]},{"symbol":"b5_freq","name":"Band 5 frequency","default":2000,"minimum":20,"maximum":20000,"unit":"hz"},{"symbol":"b5_gain","name":"Band 5 gain","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"b5_q","name":"Band 5 q","default":0.71,"minimum":0.1,"maximum":30},{"symbol":"b5_slope","name":"Band 5 cut slope","default":1,"minimum":0,"maximum":5,"scalePoints":[{"label":"6 dB/oct","value":0},{"label":"12 dB/oct","value":1},{"label":"18 dB/oct","value":2},{"label":"24 dB/oct","value":3},{"label":"36 dB/oct","value":4},{"label":"48 dB/oct","value":5}]},{"symbol":"b5_channel","name":"Band 5 channel","default":0,"minimum":0,"maximum":2,"scalePoints":[{"label":"Both","value":0},{"label":"Left or Mid","value":1},{"label":"Right or Side","value":2}]},{"symbol":"b5_dynamic","name":"Band 5 dynamic range","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"b5_threshold","name":"Band 5 dynamic threshold","default":-30,"minimum":-70,"maximum":0,"unit":"db"},{"symbol":"b6_on","name":"Band 6 on","default":0,"minimum":0,"maximum":1},{"symbol":"b6_type","name":"Band 6 type","default":0,"minimum":0,"maximum":6,"scalePoints":[{"label":"Bell","value":0},{"label":"Low shelf","value":1},{"label":"High shelf","value":2},{"label":"Low cut","value":3},{"label":"High cut","value":4},{"label":"Notch","value":5},{"label":"Band pass","value":6}]},{"symbol":"b6_freq","name":"Band 6 frequency","default":5000,"minimum":20,"maximum":20000,"unit":"hz"},{"symbol":"b6_gain","name":"Band 6 gain","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"b6_q","name":"Band 6 q","default":0.71,"minimum":0.1,"maximum":30},{"symbol":"b6_slope","name":"Band 6 cut slope","default":1,"minimum":0,"maximum":5,"scalePoints":[{"label":"6 dB/oct","value":0},{"label":"12 dB/oct","value":1},{"label":"18 dB/oct","value":2},{"label":"24 dB/oct","value":3},{"label":"36 dB/oct","value":4},{"label":"48 dB/oct","value":5}]},{"symbol":"b6_channel","name":"Band 6 channel","default":0,"minimum":0,"maximum":2,"scalePoints":[{"label":"Both","value":0},{"label":"Left or Mid","value":1},{"label":"Right or Side","value":2}]},{"symbol":"b6_dynamic","name":"Band 6 dynamic range","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"b6_threshold","name":"Band 6 dynamic threshold","default":-30,"minimum":-70,"maximum":0,"unit":"db"},{"symbol":"b7_on","name":"Band 7 on","default":0,"minimum":0,"maximum":1},{"symbol":"b7_type","name":"Band 7 type","default":2,"minimum":0,"maximum":6,"scalePoints":[{"label":"Bell","value":0},{"label":"Low shelf","value":1},{"label":"High shelf","value":2},{"label":"Low cut","value":3},{"label":"High cut","value":4},{"label":"Notch","value":5},{"label":"Band pass","value":6}]},{"symbol":"b7_freq","name":"Band 7 frequency","default":10000,"minimum":20,"maximum":20000,"unit":"hz"},{"symbol":"b7_gain","name":"Band 7 gain","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"b7_q","name":"Band 7 q","default":0.71,"minimum":0.1,"maximum":30},{"symbol":"b7_slope","name":"Band 7 cut slope","default":1,"minimum":0,"maximum":5,"scalePoints":[{"label":"6 dB/oct","value":0},{"label":"12 dB/oct","value":1},{"label":"18 dB/oct","value":2},{"label":"24 dB/oct","value":3},{"label":"36 dB/oct","value":4},{"label":"48 dB/oct","value":5}]},{"symbol":"b7_channel","name":"Band 7 channel","default":0,"minimum":0,"maximum":2,"scalePoints":[{"label":"Both","value":0},{"label":"Left or Mid","value":1},{"label":"Right or Side","value":2}]},{"symbol":"b7_dynamic","name":"Band 7 dynamic range","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"b7_threshold","name":"Band 7 dynamic threshold","default":-30,"minimum":-70,"maximum":0,"unit":"db"},{"symbol":"b8_on","name":"Band 8 on","default":0,"minimum":0,"maximum":1},{"symbol":"b8_type","name":"Band 8 type","default":4,"minimum":0,"maximum":6,"scalePoints":[{"label":"Bell","value":0},{"label":"Low shelf","value":1},{"label":"High shelf","value":2},{"label":"Low cut","value":3},{"label":"High cut","value":4},{"label":"Notch","value":5},{"label":"Band pass","value":6}]},{"symbol":"b8_freq","name":"Band 8 frequency","default":18000,"minimum":20,"maximum":20000,"unit":"hz"},{"symbol":"b8_gain","name":"Band 8 gain","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"b8_q","name":"Band 8 q","default":0.71,"minimum":0.1,"maximum":30},{"symbol":"b8_slope","name":"Band 8 cut slope","default":1,"minimum":0,"maximum":5,"scalePoints":[{"label":"6 dB/oct","value":0},{"label":"12 dB/oct","value":1},{"label":"18 dB/oct","value":2},{"label":"24 dB/oct","value":3},{"label":"36 dB/oct","value":4},{"label":"48 dB/oct","value":5}]},{"symbol":"b8_channel","name":"Band 8 channel","default":0,"minimum":0,"maximum":2,"scalePoints":[{"label":"Both","value":0},{"label":"Left or Mid","value":1},{"label":"Right or Side","value":2}]},{"symbol":"b8_dynamic","name":"Band 8 dynamic range","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"b8_threshold","name":"Band 8 dynamic threshold","default":-30,"minimum":-70,"maximum":0,"unit":"db"}]
+const PORTS = [{"symbol":"phase","name":"Phase","default":0,"minimum":0,"maximum":1,"scalePoints":[{"label":"Zero latency","value":0},{"label":"Linear","value":1}]},{"symbol":"stereo_mode","name":"Stereo mode","default":0,"minimum":0,"maximum":1,"scalePoints":[{"label":"Left/Right","value":0},{"label":"Mid/Side","value":1}]},{"symbol":"output","name":"Output","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"attack","name":"Dynamic attack","default":10,"minimum":0.5,"maximum":200,"unit":"ms","logarithmic":true},{"symbol":"release","name":"Dynamic release","default":150,"minimum":10,"maximum":2000,"unit":"ms","logarithmic":true},{"symbol":"b1_on","name":"Band 1 on","default":0,"minimum":0,"maximum":1},{"symbol":"b1_type","name":"Band 1 type","default":3,"minimum":0,"maximum":6,"scalePoints":[{"label":"Bell","value":0},{"label":"Low shelf","value":1},{"label":"High shelf","value":2},{"label":"Low cut","value":3},{"label":"High cut","value":4},{"label":"Notch","value":5},{"label":"Band pass","value":6}]},{"symbol":"b1_freq","name":"Band 1 frequency","default":30,"minimum":20,"maximum":20000,"unit":"hz","logarithmic":true},{"symbol":"b1_gain","name":"Band 1 gain","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"b1_q","name":"Band 1 q","default":0.71,"minimum":0.1,"maximum":30,"logarithmic":true},{"symbol":"b1_slope","name":"Band 1 cut slope","default":1,"minimum":0,"maximum":5,"scalePoints":[{"label":"6 dB/oct","value":0},{"label":"12 dB/oct","value":1},{"label":"18 dB/oct","value":2},{"label":"24 dB/oct","value":3},{"label":"36 dB/oct","value":4},{"label":"48 dB/oct","value":5}]},{"symbol":"b1_channel","name":"Band 1 channel","default":0,"minimum":0,"maximum":2,"scalePoints":[{"label":"Both","value":0},{"label":"Left or Mid","value":1},{"label":"Right or Side","value":2}]},{"symbol":"b1_dynamic","name":"Band 1 dynamic range","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"b1_threshold","name":"Band 1 dynamic threshold","default":-30,"minimum":-70,"maximum":0,"unit":"db"},{"symbol":"b2_on","name":"Band 2 on","default":0,"minimum":0,"maximum":1},{"symbol":"b2_type","name":"Band 2 type","default":1,"minimum":0,"maximum":6,"scalePoints":[{"label":"Bell","value":0},{"label":"Low shelf","value":1},{"label":"High shelf","value":2},{"label":"Low cut","value":3},{"label":"High cut","value":4},{"label":"Notch","value":5},{"label":"Band pass","value":6}]},{"symbol":"b2_freq","name":"Band 2 frequency","default":100,"minimum":20,"maximum":20000,"unit":"hz","logarithmic":true},{"symbol":"b2_gain","name":"Band 2 gain","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"b2_q","name":"Band 2 q","default":0.71,"minimum":0.1,"maximum":30,"logarithmic":true},{"symbol":"b2_slope","name":"Band 2 cut slope","default":1,"minimum":0,"maximum":5,"scalePoints":[{"label":"6 dB/oct","value":0},{"label":"12 dB/oct","value":1},{"label":"18 dB/oct","value":2},{"label":"24 dB/oct","value":3},{"label":"36 dB/oct","value":4},{"label":"48 dB/oct","value":5}]},{"symbol":"b2_channel","name":"Band 2 channel","default":0,"minimum":0,"maximum":2,"scalePoints":[{"label":"Both","value":0},{"label":"Left or Mid","value":1},{"label":"Right or Side","value":2}]},{"symbol":"b2_dynamic","name":"Band 2 dynamic range","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"b2_threshold","name":"Band 2 dynamic threshold","default":-30,"minimum":-70,"maximum":0,"unit":"db"},{"symbol":"b3_on","name":"Band 3 on","default":0,"minimum":0,"maximum":1},{"symbol":"b3_type","name":"Band 3 type","default":0,"minimum":0,"maximum":6,"scalePoints":[{"label":"Bell","value":0},{"label":"Low shelf","value":1},{"label":"High shelf","value":2},{"label":"Low cut","value":3},{"label":"High cut","value":4},{"label":"Notch","value":5},{"label":"Band pass","value":6}]},{"symbol":"b3_freq","name":"Band 3 frequency","default":250,"minimum":20,"maximum":20000,"unit":"hz","logarithmic":true},{"symbol":"b3_gain","name":"Band 3 gain","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"b3_q","name":"Band 3 q","default":0.71,"minimum":0.1,"maximum":30,"logarithmic":true},{"symbol":"b3_slope","name":"Band 3 cut slope","default":1,"minimum":0,"maximum":5,"scalePoints":[{"label":"6 dB/oct","value":0},{"label":"12 dB/oct","value":1},{"label":"18 dB/oct","value":2},{"label":"24 dB/oct","value":3},{"label":"36 dB/oct","value":4},{"label":"48 dB/oct","value":5}]},{"symbol":"b3_channel","name":"Band 3 channel","default":0,"minimum":0,"maximum":2,"scalePoints":[{"label":"Both","value":0},{"label":"Left or Mid","value":1},{"label":"Right or Side","value":2}]},{"symbol":"b3_dynamic","name":"Band 3 dynamic range","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"b3_threshold","name":"Band 3 dynamic threshold","default":-30,"minimum":-70,"maximum":0,"unit":"db"},{"symbol":"b4_on","name":"Band 4 on","default":0,"minimum":0,"maximum":1},{"symbol":"b4_type","name":"Band 4 type","default":0,"minimum":0,"maximum":6,"scalePoints":[{"label":"Bell","value":0},{"label":"Low shelf","value":1},{"label":"High shelf","value":2},{"label":"Low cut","value":3},{"label":"High cut","value":4},{"label":"Notch","value":5},{"label":"Band pass","value":6}]},{"symbol":"b4_freq","name":"Band 4 frequency","default":700,"minimum":20,"maximum":20000,"unit":"hz","logarithmic":true},{"symbol":"b4_gain","name":"Band 4 gain","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"b4_q","name":"Band 4 q","default":0.71,"minimum":0.1,"maximum":30,"logarithmic":true},{"symbol":"b4_slope","name":"Band 4 cut slope","default":1,"minimum":0,"maximum":5,"scalePoints":[{"label":"6 dB/oct","value":0},{"label":"12 dB/oct","value":1},{"label":"18 dB/oct","value":2},{"label":"24 dB/oct","value":3},{"label":"36 dB/oct","value":4},{"label":"48 dB/oct","value":5}]},{"symbol":"b4_channel","name":"Band 4 channel","default":0,"minimum":0,"maximum":2,"scalePoints":[{"label":"Both","value":0},{"label":"Left or Mid","value":1},{"label":"Right or Side","value":2}]},{"symbol":"b4_dynamic","name":"Band 4 dynamic range","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"b4_threshold","name":"Band 4 dynamic threshold","default":-30,"minimum":-70,"maximum":0,"unit":"db"},{"symbol":"b5_on","name":"Band 5 on","default":0,"minimum":0,"maximum":1},{"symbol":"b5_type","name":"Band 5 type","default":0,"minimum":0,"maximum":6,"scalePoints":[{"label":"Bell","value":0},{"label":"Low shelf","value":1},{"label":"High shelf","value":2},{"label":"Low cut","value":3},{"label":"High cut","value":4},{"label":"Notch","value":5},{"label":"Band pass","value":6}]},{"symbol":"b5_freq","name":"Band 5 frequency","default":2000,"minimum":20,"maximum":20000,"unit":"hz","logarithmic":true},{"symbol":"b5_gain","name":"Band 5 gain","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"b5_q","name":"Band 5 q","default":0.71,"minimum":0.1,"maximum":30,"logarithmic":true},{"symbol":"b5_slope","name":"Band 5 cut slope","default":1,"minimum":0,"maximum":5,"scalePoints":[{"label":"6 dB/oct","value":0},{"label":"12 dB/oct","value":1},{"label":"18 dB/oct","value":2},{"label":"24 dB/oct","value":3},{"label":"36 dB/oct","value":4},{"label":"48 dB/oct","value":5}]},{"symbol":"b5_channel","name":"Band 5 channel","default":0,"minimum":0,"maximum":2,"scalePoints":[{"label":"Both","value":0},{"label":"Left or Mid","value":1},{"label":"Right or Side","value":2}]},{"symbol":"b5_dynamic","name":"Band 5 dynamic range","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"b5_threshold","name":"Band 5 dynamic threshold","default":-30,"minimum":-70,"maximum":0,"unit":"db"},{"symbol":"b6_on","name":"Band 6 on","default":0,"minimum":0,"maximum":1},{"symbol":"b6_type","name":"Band 6 type","default":0,"minimum":0,"maximum":6,"scalePoints":[{"label":"Bell","value":0},{"label":"Low shelf","value":1},{"label":"High shelf","value":2},{"label":"Low cut","value":3},{"label":"High cut","value":4},{"label":"Notch","value":5},{"label":"Band pass","value":6}]},{"symbol":"b6_freq","name":"Band 6 frequency","default":5000,"minimum":20,"maximum":20000,"unit":"hz","logarithmic":true},{"symbol":"b6_gain","name":"Band 6 gain","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"b6_q","name":"Band 6 q","default":0.71,"minimum":0.1,"maximum":30,"logarithmic":true},{"symbol":"b6_slope","name":"Band 6 cut slope","default":1,"minimum":0,"maximum":5,"scalePoints":[{"label":"6 dB/oct","value":0},{"label":"12 dB/oct","value":1},{"label":"18 dB/oct","value":2},{"label":"24 dB/oct","value":3},{"label":"36 dB/oct","value":4},{"label":"48 dB/oct","value":5}]},{"symbol":"b6_channel","name":"Band 6 channel","default":0,"minimum":0,"maximum":2,"scalePoints":[{"label":"Both","value":0},{"label":"Left or Mid","value":1},{"label":"Right or Side","value":2}]},{"symbol":"b6_dynamic","name":"Band 6 dynamic range","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"b6_threshold","name":"Band 6 dynamic threshold","default":-30,"minimum":-70,"maximum":0,"unit":"db"},{"symbol":"b7_on","name":"Band 7 on","default":0,"minimum":0,"maximum":1},{"symbol":"b7_type","name":"Band 7 type","default":2,"minimum":0,"maximum":6,"scalePoints":[{"label":"Bell","value":0},{"label":"Low shelf","value":1},{"label":"High shelf","value":2},{"label":"Low cut","value":3},{"label":"High cut","value":4},{"label":"Notch","value":5},{"label":"Band pass","value":6}]},{"symbol":"b7_freq","name":"Band 7 frequency","default":10000,"minimum":20,"maximum":20000,"unit":"hz","logarithmic":true},{"symbol":"b7_gain","name":"Band 7 gain","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"b7_q","name":"Band 7 q","default":0.71,"minimum":0.1,"maximum":30,"logarithmic":true},{"symbol":"b7_slope","name":"Band 7 cut slope","default":1,"minimum":0,"maximum":5,"scalePoints":[{"label":"6 dB/oct","value":0},{"label":"12 dB/oct","value":1},{"label":"18 dB/oct","value":2},{"label":"24 dB/oct","value":3},{"label":"36 dB/oct","value":4},{"label":"48 dB/oct","value":5}]},{"symbol":"b7_channel","name":"Band 7 channel","default":0,"minimum":0,"maximum":2,"scalePoints":[{"label":"Both","value":0},{"label":"Left or Mid","value":1},{"label":"Right or Side","value":2}]},{"symbol":"b7_dynamic","name":"Band 7 dynamic range","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"b7_threshold","name":"Band 7 dynamic threshold","default":-30,"minimum":-70,"maximum":0,"unit":"db"},{"symbol":"b8_on","name":"Band 8 on","default":0,"minimum":0,"maximum":1},{"symbol":"b8_type","name":"Band 8 type","default":4,"minimum":0,"maximum":6,"scalePoints":[{"label":"Bell","value":0},{"label":"Low shelf","value":1},{"label":"High shelf","value":2},{"label":"Low cut","value":3},{"label":"High cut","value":4},{"label":"Notch","value":5},{"label":"Band pass","value":6}]},{"symbol":"b8_freq","name":"Band 8 frequency","default":18000,"minimum":20,"maximum":20000,"unit":"hz","logarithmic":true},{"symbol":"b8_gain","name":"Band 8 gain","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"b8_q","name":"Band 8 q","default":0.71,"minimum":0.1,"maximum":30,"logarithmic":true},{"symbol":"b8_slope","name":"Band 8 cut slope","default":1,"minimum":0,"maximum":5,"scalePoints":[{"label":"6 dB/oct","value":0},{"label":"12 dB/oct","value":1},{"label":"18 dB/oct","value":2},{"label":"24 dB/oct","value":3},{"label":"36 dB/oct","value":4},{"label":"48 dB/oct","value":5}]},{"symbol":"b8_channel","name":"Band 8 channel","default":0,"minimum":0,"maximum":2,"scalePoints":[{"label":"Both","value":0},{"label":"Left or Mid","value":1},{"label":"Right or Side","value":2}]},{"symbol":"b8_dynamic","name":"Band 8 dynamic range","default":0,"minimum":-24,"maximum":24,"unit":"db"},{"symbol":"b8_threshold","name":"Band 8 dynamic threshold","default":-30,"minimum":-70,"maximum":0,"unit":"db"}]
 const READINGS = ["move1","move2","move3","move4","move5","move6","move7","move8","spectrum0","spectrum1","spectrum2","spectrum3","spectrum4","spectrum5","spectrum6","spectrum7","spectrum8","spectrum9","spectrum10","spectrum11","spectrum12","spectrum13","spectrum14","spectrum15","spectrum16","spectrum17","spectrum18","spectrum19","spectrum20","spectrum21","spectrum22","spectrum23","spectrum24","spectrum25","spectrum26","spectrum27","spectrum28","spectrum29","spectrum30","spectrum31","spectrum32","spectrum33","spectrum34","spectrum35","spectrum36","spectrum37","spectrum38","spectrum39","spectrum40","spectrum41","spectrum42","spectrum43","spectrum44","spectrum45","spectrum46","spectrum47","spectrum48","spectrum49","spectrum50","spectrum51","spectrum52","spectrum53","spectrum54","spectrum55","spectrum56","spectrum57","spectrum58","spectrum59","spectrum60","spectrum61","spectrum62","spectrum63","spectrum64","spectrum65","spectrum66","spectrum67","spectrum68","spectrum69","spectrum70","spectrum71","spectrum72","spectrum73","spectrum74","spectrum75","spectrum76","spectrum77","spectrum78","spectrum79"]
 // ui/common.js
 //
@@ -82,6 +89,7 @@ const jig = (() => {
       minimum: Number(p.minimum),
       maximum: Number(p.maximum),
       unit: p.unit,
+      logarithmic: Boolean(p.logarithmic),
       scalePoints: (p.scalePoint ?? p.scalePoints ?? []).map(s => ({ label: s.label, value: Number(s.value) }))
     })).filter(p => typeof p.symbol === 'string' && [p.default, p.minimum, p.maximum].every(Number.isFinite))
     if (!next.length) return
@@ -266,6 +274,15 @@ const curves = (() => {
   const VERB_BASE_MS = [12, 38, 20]
   const VERB_RATIOS = [1, 1.17, 1.31, 1.47, 1.63, 1.79, 1.93, 2.11]
   const VERB_DAMP_MAX = 0.8
+  // JigVoc's voice EQ, [type, Hz, Q] with bandGain's types. Mirrors plugins/jigvoc/src/lib.rs.
+  const VOICE_BANDS = { mud: [0, 300, 1], warmth: [1, 200, 0.707], presence: [0, 3200, 1], air: [2, 10000, 0.707] }
+  const VOICE_ESS_Q = 1.5
+  // JigSynth's resonance mapping. Mirrors plugins/jigsynth/src/lib.rs.
+  const SYNTH_K_MAX = 4.2
+  const SYNTH_Q_MIN = 0.7
+  const SYNTH_Q_SPAN = 28
+  // Wave index -> name, in jig_dsp::osc's order.
+  const OSC_WAVES = ['saw', 'square', 'triangle', 'sine', 'pulse']
   // Shape index -> name, in jig_dsp::lfo's order (the Shape ports' order too).
   const LFO_SHAPES = ['sine', 'triangle', 'square', 'ramp up', 'ramp down', 'random']
   // Mode index -> name, in JigDistort's scale-point order.
@@ -354,6 +371,19 @@ const curves = (() => {
     return shape(m, x * drive + offset) - shape(m, offset)
   }
 
+  // Filter prototypes at w = hz / cutoff. Complex numbers as [re, im].
+  const mul = ([a, b], [c, d]) => [a * c - b * d, a * d + b * c]
+  const div = ([a, b], [c, d]) => { const m = c * c + d * d; return [(a * c + b * d) / m, (b * c - a * d) / m] }
+  const ladder = (w, k) => {
+    let g4 = [1, 0]
+    for (let i = 0; i < 4; i++) g4 = div(g4, [1, w])
+    return div(g4, [1 + k * g4[0], k * g4[1]])
+  }
+  // kind: 0 low-pass, 1 high-pass, 2 band-pass (unity at its centre), 3 notch; r is the damping.
+  const svf = (w, r, kind) =>
+    div(kind === 1 ? [-w * w, 0] : kind === 2 ? [0, 2 * r * w] : kind === 3 ? [1 - w * w, 0] : [1, 0], [1 - w * w, 2 * r * w])
+  const filterDb = ([re, im]) => Math.max(10 * Math.log10(re * re + im * im), FILTER_FLOOR_DB)
+
   /**
    * JigFilter's gain in dB at `hz`: the analogue prototype of the SVF or the
    * ladder, which the zero-delay-feedback filters are bilinear-matched to.
@@ -364,16 +394,11 @@ const curves = (() => {
   function filterGain (hz, { model, type, slope, cutoff, resonance }) {
     const w = hz / cutoff
     const amount = Math.max(0, Math.min(100, resonance)) / 100
-    // Complex numbers as [re, im].
-    const mul = ([a, b], [c, d]) => [a * c - b * d, a * d + b * c]
-    const div = ([a, b], [c, d]) => { const m = c * c + d * d; return [(a * c + b * d) / m, (b * c - a * d) / m] }
     let h
     if (Math.round(model) === 0) {
       // Four one-pole sections, G = 1 / (1 + s), with feedback k: G^4 / (1 + k G^4).
       const k = LADDER_K_MAX * amount
-      let g4 = [1, 0]
-      for (let i = 0; i < 4; i++) g4 = div(g4, [1, w])
-      h = div(g4, [1 + k * g4[0], k * g4[1]])
+      h = ladder(w, k)
     } else {
       const q = SVF_Q_MIN * SVF_Q_SPAN ** amount
       const kind = Math.round(type)
@@ -382,13 +407,58 @@ const curves = (() => {
       // output is divided by its own section's Q, 1 / (2r), so it peaks at unity.
       const dampings = Math.round(slope) >= 1 ? [0.5 / q, Math.SQRT1_2] : [0.5 / q]
       for (const r of dampings) {
-        const d = [1 - w * w, 2 * r * w]
-        const top = kind === 1 ? [-w * w, 0] : kind === 2 ? [0, 2 * r * w] : kind === 3 ? [1 - w * w, 0] : [1, 0]
-        h = mul(h, div(top, d))
+        h = mul(h, svf(w, r, kind))
       }
     }
-    const power = h[0] * h[0] + h[1] * h[1]
-    return Math.max(10 * Math.log10(power), FILTER_FLOOR_DB)
+    return filterDb(h)
+  }
+
+  /**
+   * JigSynth's filter in dB at `hz`, by the same prototypes with its own
+   * mapping: `model` is Ladder, or SVF low-pass, band-pass, high-pass.
+   */
+  function synthFilter (hz, { model, cutoff, resonance }) {
+    const w = hz / cutoff
+    const amount = Math.max(0, Math.min(100, resonance)) / 100
+    const m = Math.round(model)
+    if (m === 0) return filterDb(ladder(w, SYNTH_K_MAX * amount))
+    return filterDb(svf(w, 0.5 / (SYNTH_Q_MIN * SYNTH_Q_SPAN ** amount), [0, 2, 1][m - 1]))
+  }
+
+  /** An oscillator's ideal value at `phase`, -1 to 1; `width` is the pulse's high fraction. */
+  function oscValue (wave, phase, width = 0.5) {
+    const p = phase - Math.floor(phase)
+    switch (OSC_WAVES[Math.round(wave)]) {
+      case 'saw': return 2 * p - 1
+      case 'square': return p < 0.5 ? 1 : -1
+      // The integral of the square, which is why it starts at the bottom.
+      case 'triangle': return 1 - 4 * Math.abs(p - 0.5)
+      case 'sine': return Math.sin(2 * Math.PI * p)
+      default: return p < width ? 1 : -1
+    }
+  }
+
+  /**
+   * JigVoc's filters in dB at `hz`, by its port symbols: rumble, voice EQ, and
+   * the de-esser taking its full Range (set `ess_range` to 0 to leave it out).
+   */
+  function voiceGain (hz, s) {
+    let sum = s.rumble_on >= 0.5 ? bandGain(0, hz, (_, key) => ({ type: 3, slope: 1, freq: s.rumble_freq, q: Math.SQRT1_2, gain: 0 })[key]) : 0
+    for (const [symbol, [type, freq, q]] of Object.entries(VOICE_BANDS)) {
+      if (s[symbol] !== 0) sum += bandGain(0, hz, (_, key) => ({ type, freq, q, gain: s[symbol] })[key])
+    }
+    if (s.ess_on >= 0.5 && s.ess_range > 0) {
+      const g = 10 ** (-s.ess_range / 20)
+      if (s.ess_mode >= 0.5) sum -= s.ess_range
+      else {
+        // x - (1 - g) * band-pass(x): the band's own fraction g is what is left at the centre.
+        const w = hz / s.ess_freq
+        const across = (w / VOICE_ESS_Q) ** 2
+        const reach = (1 - w * w) ** 2
+        sum += 10 * Math.log10((reach + g * g * across) / (reach + across))
+      }
+    }
+    return sum
   }
 
   /**
@@ -456,6 +526,7 @@ const curves = (() => {
 
   return {
     echoes,
+    VOICE_BANDS, VOICE_ESS_Q, voiceGain, SYNTH_K_MAX, SYNTH_Q_MIN, SYNTH_Q_SPAN, synthFilter, OSC_WAVES, oscValue,
     VERB_BASE_MS, VERB_RATIOS, VERB_DAMP_MAX, decayTime,
     LFO_SHAPES, lfoValue,
     ORDERS, MAX_BOOST_DB, MAX_CUT_DB, FUZZ_GAIN, TUBE_SOFTEN, BIAS_RANGE, OVERDRIVE_THRESHOLD,
@@ -509,6 +580,8 @@ jig.components.handle = ({ graph, text = '', radius = 13, label: describe,
     return [(event.clientX - box.left) / box.width * w, (event.clientY - box.top) / box.height * h]
   }
   const circle = jig.svg('circle', { r: radius, stroke: '#e6e8eb', 'stroke-width': 1.5 })
+  // Graphs shrink on a phone, and a finger still needs a target of 24 px or more.
+  const reach = jig.svg('circle', { r: radius * 2, fill: 'transparent' })
   const textNode = text ? jig.svg('text', { 'text-anchor': 'middle', dy: 4,
     style: 'fill:#fff;font-size:12px;pointer-events:none' }, text) : null
   const node = jig.svg('g', {
@@ -544,7 +617,7 @@ jig.components.handle = ({ graph, text = '', radius = 13, label: describe,
       keys[event.key]()
       event.preventDefault()
     }
-  }, circle, ...(textNode ? [textNode] : []))
+  }, reach, circle, ...(textNode ? [textNode] : []))
   function draw () {
     const [px, py] = at()
     const on = active()

@@ -44,6 +44,7 @@
 
     jig:module <#module> ;
     jig:processor <#processor> ;
+    jig:ui <#ui> ;
 
     lv2:port <#osc1_wave> , <#osc1_octave> , <#osc1_pw> , <#osc2_wave> , <#osc2_octave> , <#osc2_detune> , <#osc2_level> , <#osc2_sync> , <#sub_level> , <#noise_level> , <#filter_model> , <#cutoff> , <#resonance> , <#drive> , <#key_track> , <#filter_env> , <#amp_attack> , <#amp_decay> , <#amp_sustain> , <#amp_release> , <#flt_attack> , <#flt_decay> , <#flt_sustain> , <#flt_release> , <#lfo1_shape> , <#lfo1_rate> , <#lfo1_sync> , <#lfo2_shape> , <#lfo2_rate> , <#lfo2_sync> , <#mod1_source> , <#mod1_dest> , <#mod1_amount> , <#mod2_source> , <#mod2_dest> , <#mod2_amount> , <#mod3_source> , <#mod3_dest> , <#mod3_amount> , <#mod4_source> , <#mod4_dest> , <#mod4_amount> , <#voices> , <#unison> , <#unison_detune> , <#glide> , <#bend_range> , <#mpe> , <#output> .
 
@@ -60,6 +61,12 @@
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigsynth" ;
     jig:integrity "sha384-QvUIMg6IwYc+a3n4iBvBTypZrmpDQQJ9NlOrY6Ssj7TxIbzvRF3rUA7g1keNLUty" .
+
+<#ui>
+    a jig:UserInterface ;
+    jig:location <ui/index.html> ;
+    jig:mediaType "text/html" ;
+    jig:integrity "sha384-uwdfWvrEoDCzUYcfu7CVkbogM1d6gElu6ZgHhQNwBwXrNO88MR7C/ZP1lQXdnrr1" .
 
 <#osc1_wave>
     a lv2:InputPort , lv2:ControlPort ;

@@ -28,6 +28,7 @@ const jig = (() => {
       minimum: Number(p.minimum),
       maximum: Number(p.maximum),
       unit: p.unit,
+      logarithmic: Boolean(p.logarithmic),
       scalePoints: (p.scalePoint ?? p.scalePoints ?? []).map(s => ({ label: s.label, value: Number(s.value) }))
     })).filter(p => typeof p.symbol === 'string' && [p.default, p.minimum, p.maximum].every(Number.isFinite))
     if (!next.length) return

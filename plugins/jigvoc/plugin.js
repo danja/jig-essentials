@@ -1,7 +1,7 @@
 // plugins/jigvoc/plugin.js
 //
 // What JigVoc is; bin/generate.js makes the profile, src/params.rs, the
-// processor and the meters editor. Each stage has an `_on` switch that takes it
+// processor and the editor, from ui/view.js. Each stage has an `_on` switch that takes it
 // out completely. design.md says what each port is for.
 import { output } from '../../bin/stages.js'
 
@@ -41,11 +41,5 @@ export default {
     { symbol: 'drive', name: 'Drive', default: 0, minimum: 0, maximum: 100, unit: 'pc', displayPriority: 60, comment: 'Saturation: gentle at the low end, thick at the top.' },
     output({ displayPriority: 20 })
   ],
-  readings: ['ess_reduction', 'gate_gain', 'level_gain', 'output_peak'],
-  meters: [
-    { label: 'De-esser', reading: 'ess_reduction', kind: 'gain', range: 24 },
-    { label: 'Gate', reading: 'gate_gain', kind: 'gain', range: 40 },
-    { label: 'Leveller', reading: 'level_gain', kind: 'gain', range: 20 },
-    { label: 'Out', reading: 'output_peak', kind: 'level', unit: 'dBFS' }
-  ]
+  readings: ['ess_reduction', 'gate_gain', 'level_gain', 'output_peak', 'plosive_amount']
 }

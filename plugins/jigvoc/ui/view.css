@@ -1,0 +1,11 @@
+/* plugins/jigvoc/ui/view.css: the stage rows, after ui/common.css. */
+.stage { display:grid; grid-template-columns:11rem minmax(0,1fr) 13rem; gap:4px 12px; align-items:center; min-height:44px; margin-bottom:4px; }
+.stage button { display:flex; align-items:center; justify-content:space-between; gap:8px; text-align:left; }
+.stage .value { font-family:ui-monospace, monospace; font-size:14px; }
+.state { font-size:14px; }
+.fixed-stage { padding:0 13px; }
+#view > .row { margin-bottom:12px; }
+@media (max-width: 560px) {
+  .stage { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+  .stage .track { grid-column:1 / -1; grid-row:2; height:6px; }
+}
