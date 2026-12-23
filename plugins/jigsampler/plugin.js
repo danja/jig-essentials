@@ -53,7 +53,8 @@ export default {
       comment: 'How much velocity changes the level.' },
     { symbol: 'voices', name: 'Voices', default: 16, minimum: 1, maximum: 32, displayPriority: 86,
       comment: 'Chop: 1 makes every slice cut off the last.' },
-    output({ displayPriority: 30 }),
+    // Down by default, so that a chord stays clear of the limiter. At 0 dB a sample at its root is still played bit for bit.
+    output({ displayPriority: 30, default: -4 }),
     ...further.map(n => ({ symbol: `root${n}`, name: `Root ${n}`, default: ROOTS[n - 1], minimum: -1, maximum: 127, displayPriority: 85 - n,
       comment: `Keys: the note sample ${n} was recorded at. Each sample plays the notes nearest its root. -1 leaves it out.` }))
   ],

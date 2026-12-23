@@ -62,7 +62,7 @@ fn an_organ_key_with_only_the_8_foot_bar_sounds_its_pitch_and_nothing_else() {
         let total = ((amplitude(&both[0][4800..], 0, f)).powi(2) + amplitude(&both[1][4800..], 0, f).powi(2)).sqrt() / 2f32.sqrt();
         // A rectangular window leaks about 1/(pi cycles) into a neighbour a fundamental away.
         assert!(amplitude(&y[4800..], 0, 2.0 * f) < 0.01 * fundamental && amplitude(&y[4800..], 0, 3.0 * f) < 0.01 * fundamental, "a sine");
-        assert!((total - 0.1).abs() < 0.005, "{total}");
+        assert!((total - 0.1 * HEADROOM as f32).abs() < 0.0025, "{total}");
     }
 }
 

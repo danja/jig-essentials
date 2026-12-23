@@ -101,6 +101,21 @@ fn the_harmonics_that_fold_back_are_far_down() {
 }
 
 #[test]
+fn auto_gain_is_right_from_the_first_note() {
+    // At the start and after a long rest there is no level to go by yet, and the first note used to come out at the full gain of the drive.
+    let mut s = instance::<JigDistort>();
+    s.set(param::MODE, 1.0);
+    s.set(param::DRIVE, 18.0);
+    let peak = |y: &[f32]| y.iter().fold(0.0f32, |top, v| top.max(v.abs()));
+    for rest in [48000, 12 * 48000] {
+        s.run(rest, |_| [0.0; 4]);
+        let y = render(&mut s, 220.0, 0.15, 48000);
+        let (first, settled) = (peak(&y[..4800]), peak(&y[24000..]));
+        assert!(first < settled * 1.3 && first > settled * 0.7, "after {rest} frames: {first} and then {settled}");
+    }
+}
+
+#[test]
 fn auto_gain_holds_the_level_across_the_drive_range() {
     for mode in 0..6 {
         for drive in [0.0, 12.0, 24.0, 48.0] {

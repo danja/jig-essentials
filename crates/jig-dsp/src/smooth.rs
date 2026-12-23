@@ -1,4 +1,5 @@
 // crates/jig-dsp/src/smooth.rs
+use core::sync::atomic::{AtomicBool, Ordering};
 
 /// The one smoothing time for gain-like ports across the collection, in ms:
 /// output, mix, drive, makeup, width, and the crossfade of a discrete change.
@@ -6,6 +7,15 @@ pub const SMOOTH_MS: f32 = 20.0;
 
 /// Samples between coefficient redesigns while a filter setting glides.
 pub const CHUNK: usize = 32;
+
+/// Whether the module has been made and has not yet processed anything. Settings that arrive then are where it starts, and there is no sound for
+/// a jump to click in, so a smoother takes them at once. Without this a rendered session glides from the defaults through its first note.
+/// Only the module's exports set it (`export_plugin!`): a plugin driven directly, as the Rust tests do, always glides.
+static STARTING: AtomicBool = AtomicBool::new(false);
+
+pub fn set_starting(starting: bool) {
+    STARTING.store(starting, Ordering::Relaxed);
+}
 
 /// One-pole parameter smoother.
 ///
@@ -34,6 +44,9 @@ impl Smoother {
 
     pub fn set_target(&mut self, target: f32) {
         self.target = target;
+        if STARTING.load(Ordering::Relaxed) {
+            self.current = target;
+        }
     }
 
     /// Jump straight to a value, with no ramp.

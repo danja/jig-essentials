@@ -55,7 +55,7 @@
     jig:location <jigtune.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-mE1TIQwn2Id7viOrvmtkFFTdDrnGQf3u0inSuthX5kTvocDQUoT2IgW6fQZONncD" .
+    jig:integrity "sha384-eTCof2F8Mf9yAxo6ddiRc7iXFQj6MWaNp9TslAJDYRp0OZudq8bHpzsI/7myIc+h" .
 
 <#processor>
     a jig:Processor ;

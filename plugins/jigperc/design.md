@@ -83,4 +83,4 @@ None at first: the generated panel.
 - The strike is a unit-area raised-cosine pulse whose width is the mallet (3.5, 1.4, 0.6 and 0.2 ms) scaled by 1.4 − 0.8 velocity. So a harder mallet and a harder blow both reach higher modes.
 - Every strike moves the upper modes by a repeatable pseudo-random few tenths of a percent and the gains by ±10%, from a counter, so it is always the same sequence of strikes, never the same strike twice.
 - The note-off is ignored; the pitched voices ring out (a bar does). A note-on for a sounding voice's own note takes that voice and cuts its tail, with a click. Aftertouch (channel pressure) damps up to ten times as fast.
-- No oscillators and no filters: the only nonlinearity is the output soft limit.
+- No oscillators and no filters: the only nonlinearity is the output soft limit. The output is 8 dB down before it, so that a chord of bars, plates or bells at a velocity of 100 stays clear (`tests/headroom.test.js`). Three membranes struck together still reach it.

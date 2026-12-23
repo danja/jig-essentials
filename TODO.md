@@ -128,6 +128,16 @@ These are deliberate scope gaps, not hidden code defects. Work them one plugin a
 - [x] JigDuck: a drawn shape of 17 points, by drag or keyboard, sent as editor messages and saved
       in state; matched against the rendered gain.
 
+## 5a. Checked in the real host (2026-12-23)
+
+- [x] In Jiggy, in headless Chrome, from a local build of the site: all 41 plugins load without an
+      error; JigDrum's eight outputs each carry their own group, and one can be routed to another
+      track; JigSampler takes a second file and saves all eight; JigLoop records, loops, stops.
+- [x] Trigger buttons were sometimes lost or doubled (Record, Undo, Reroll, Learn, Reset). Fixed in
+      Jiggy's `Engine.pulseParameter` and in contract section 5.6: a press now starts half a quantum
+      after a quantum start. JigLoop's Play then answered 303 presses of 303.
+- [ ] Not yet looked at inside Jiggy: the new editors in their sandboxed frames.
+
 ## 6. Documentation per plugin
 
 - [x] Wrote the missing `design.md` manuals for JigLimit, JigMeter and JigUtil; JigEQ and

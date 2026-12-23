@@ -86,4 +86,4 @@ None at first: the generated panel.
 - Release: the loop's gain falls to the Damping time (5 s at 0%, 0.08 s at 100%) and the note-off lifts the bow. A string quiet for 0.2 s after release frees its voice.
 - The body is one modal bank of eight modes for the five bodies, fed the mono sum of all the strings, and mixed with the dry string (0.55 dry and 1.2 body). The modes are plausible, not measured from any instrument.
 - Lowest pitch: a note below about 25 Hz at 48 kHz is raised to the delay line's longest length. Pitch bend is read once every 32 frames.
-- The output is soft-limited as in JigSynth.
+- The output is soft-limited as in JigSynth, and is 8 dB down before it, so that a chord at a velocity of 100 stays clear of the limiter even with no body (`tests/headroom.test.js`).

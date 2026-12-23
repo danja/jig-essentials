@@ -40,7 +40,7 @@ re-arranging a drum break.
 | Release | `release` | 5 to 5000 ms | 50 ms | |
 | Velocity | `velocity` | 0 to 100% | 75% | How much velocity changes level |
 | Voices | `voices` | 1 to 32 | 16 | Chop: 1 makes every slice cut off the last. Slices play to their end whatever the key does |
-| Output | `output` | −24 to +24 dB | 0 dB | Shared Output stage |
+| Output | `output` | −24 to +24 dB | −4 dB | Shared Output stage. At −4 dB a chord stays clear of the limiter; at 0 dB a single sample plays at the level it was recorded |
 
 ## Inputs, outputs and latency
 
@@ -80,7 +80,7 @@ chosen in the host's panel.
 
 ### Tests and specifications
 
-- At Root, the sample plays back bit for bit (`==`, 19,700 frames of a 1 kHz sine).
+- At Root and Output 0 dB, the sample plays back bit for bit (`==`, 19,700 frames of a 1 kHz sine).
 - One octave up, and a fifth up, measure their frequencies within 1 cent; pitch bend of 2 semitones within 2 cents; a 44.1 kHz file is resampled to the host's rate and plays at its own pitch within 1 cent.
 - Loop: no sample step larger than 1.35 times the signal's own, on a sine whose loop is not a whole period, with the cross-fade at 0 and 20 ms and in ping-pong; the note keeps sounding four seconds on; without Loop it ends with the sample and frees its voice. The loop points are rising zero crossings within 60 frames of the ports.
 - Chop on a click track with 8 clicks finds 8 slices, each within 1 ms of its click; key 51 plays the fourth, starting on its click; Sensitivity 0 finds fewer slices on a track whose clicks alternate loud and quiet (and 100 finds all 8). Grid cuts equal parts; a slice plays its own part exactly and ends with a 2 ms fade; a key with no slice is silent; Voices 1 cuts the last slice off; a note-off does not cut a slice.

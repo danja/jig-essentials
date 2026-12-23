@@ -53,7 +53,7 @@
     jig:location <jigdelay.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-J2md4x7gU1pDY+paGGOs3BLlJpdH8QsVEq3xKzpv85bsMC9sMUj9mpCtXH6CCvs8" .
+    jig:integrity "sha384-iAzEigYitie1JpSEHbJPv0Kw9f24DfS0FIrzQHpDSiSQK5LFtR1IA5+LUT68q8LY" .
 
 <#processor>
     a jig:Processor ;

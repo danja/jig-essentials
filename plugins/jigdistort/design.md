@@ -111,7 +111,8 @@ panel.
 - `~/github/downspout/plugins/chipper`, for bitcrush.
 - Latency is a constant 39 frames, the rounded 8x case. Each lower factor is padded with a crossfaded delay, as is the
   clean path, so changing Oversampling moves nothing.
-- Auto-gain follows the ratio of clean to shaped power over 0.3 s, limited to ±30 dB.
+- Auto-gain follows the ratio of clean to shaped power over 0.3 s, limited to ±30 dB. The first note, and one after a long rest, takes its gain
+  at once, so it does not start at the full gain of the drive.
 - Bias works in the drive-scaled domain (±100% is ±2) and the 10 Hz DC blocker takes it out.
 - Soft clip is a cubic (1.5(x − x³/3), flat past 1), which has no second-order term and gives
   well under 0.1% THD at −40 dBFS. Tape is tanh, Tube is tanh with a softer negative half,

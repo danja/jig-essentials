@@ -22,6 +22,8 @@ const TONE_PIVOT_HZ: f64 = 1000.0;
 /// The most a full Tone turns the spectrum, in dB per octave.
 const TONE_SLOPE: f64 = 3.0;
 const AUTO_SECONDS: f64 = 0.3;
+/// The average power below which there is nothing for the auto-gain to go by: -90 dB.
+const HEARD: f64 = 1.0e-9;
 const AUTO_LIMIT_DB: f32 = 30.0;
 const ADAA_EPS: f64 = 1.0e-9;
 // The curves' fixed numbers, named so ui/curves.js can be checked against them.
@@ -150,6 +152,8 @@ struct JigDistort {
     power_in: f64,
     power_out: f64,
     auto_gain: f32,
+    /// Whether the auto-gain has a sound to go by. Not at the start, nor after a rest of a few seconds.
+    hearing: bool,
     // The largest input after the pre cuts since the last read, for the editor's marker.
     peak: f32,
     mix: Mix,
@@ -212,8 +216,9 @@ unsafe impl Plugin for JigDistort {
             s.set_time(rate, SMOOTH_MS);
         }
         self.average = libm::exp(-1.0 / (AUTO_SECONDS * rate as f64));
-        self.power_in = 1.0e-9;
-        self.power_out = 1.0e-9;
+        self.power_in = 0.0;
+        self.power_out = 0.0;
+        self.hearing = false;
         self.auto_gain = 1.0;
         self.mix.init(rate, params::PORTS[param::MIX as usize][0]);
         self.output.init(rate, params::PORTS[param::OUTPUT as usize][0]);
@@ -339,7 +344,14 @@ unsafe impl Plugin for JigDistort {
             let want = if self.auto { libm::sqrt((self.power_in + 1.0e-12) / (self.power_out + 1.0e-12)) as f32 } else { 1.0 };
             let limit = db_to_gain(AUTO_LIMIT_DB);
             let want = want.clamp(1.0 / limit, limit);
-            self.auto_gain += (want - self.auto_gain) * 0.002;
+            // A first note takes its gain at once: gliding there would let it out at the full gain of the drive. In a rest the gain stays as it was.
+            let heard = self.power_in > HEARD;
+            if heard && !self.hearing {
+                self.auto_gain = want;
+            } else if heard || !self.auto {
+                self.auto_gain += (want - self.auto_gain) * 0.002;
+            }
+            self.hearing = heard;
 
             let (mix, level) = (self.mix.next(), self.output.next() as f64);
             for c in 0..2 {

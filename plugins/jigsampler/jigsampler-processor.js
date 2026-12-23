@@ -26,7 +26,7 @@ const PARAMS = [
   { name: 'release', defaultValue: 50, minValue: 5, maxValue: 5000 },
   { name: 'velocity', defaultValue: 75, minValue: 0, maxValue: 100 },
   { name: 'voices', defaultValue: 16, minValue: 1, maxValue: 32 },
-  { name: 'output', defaultValue: 0, minValue: -24, maxValue: 24 },
+  { name: 'output', defaultValue: -4, minValue: -24, maxValue: 24 },
   { name: 'root2', defaultValue: 72, minValue: -1, maxValue: 127 },
   { name: 'root3', defaultValue: 48, minValue: -1, maxValue: 127 },
   { name: 'root4', defaultValue: 84, minValue: -1, maxValue: 127 },

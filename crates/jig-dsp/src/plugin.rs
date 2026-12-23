@@ -494,6 +494,7 @@ macro_rules! export_plugin {
 
             #[no_mangle]
             extern "C" fn jig_init(rate: f32) {
+                $crate::smooth::set_starting(true);
                 it().plugin.init(if rate > 0.0 { rate } else { 48000.0 });
             }
             #[no_mangle]
@@ -520,6 +521,7 @@ macro_rules! export_plugin {
             }
             #[no_mangle]
             extern "C" fn jig_process(frames: u32) {
+                $crate::smooth::set_starting(false);
                 let i = it();
                 i.io.midi.count = 0;
                 i.io.latency_offset = 0;

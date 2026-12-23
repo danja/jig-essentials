@@ -71,7 +71,7 @@ The host's generated panel for now: the nine drawbars are nine sliders in consol
 
 ### Tests and specifications
 
-- Organ: a key with only the 8' drawbar at 8 is a sine at the key's pitch within 1 cent at six notes from 36 to 96, level 0.1 (both sides together). Each drawbar is its own harmonic in tonewheel tuning (16' is −12 semitones, 5 1/3' is +7, and so on to 1' at +36), within 1 cent.
+- Organ: a key with only the 8' drawbar at 8 is a sine at the key's pitch within 1 cent at six notes from 36 to 96, level 0.047 (both sides together). Each drawbar is its own harmonic in tonewheel tuning (16' is −12 semitones, 5 1/3' is +7, and so on to 1' at +36), within 1 cent.
 - Each drawbar step is 3 dB, ±0.3 dB, for all eight steps; position 0 is silent.
 - Percussion fires on the first key of a legato run and not on the next (the percussion's 2nd harmonic is over 5 times louder at a fresh run); fast and slow decays differ by over 4 times at 0.3 s. Key click adds over 5 times the attack's high-frequency energy.
 - Rotary Fast: horn rotation 6.7 Hz ±0.2 and drum 5.8 Hz ±0.2 after the speed-up (15 s); the horn is ahead of the drum on the way; the mod wheel makes Fast slow; and the envelope of a high note is modulated at 6.7 Hz (that line is over 3 times those at 3 and 10 Hz).
@@ -93,7 +93,7 @@ Best guesses, to revisit. Each was an open question.
 
 - The organ's tonewheels are 128 phases that never stop, one for each equal-tempered note; a key reads nine of them, at the drawbars' footages in semitones (−12, 7, 0, 12, 19, 24, 28, 31 and 36). The 5 1/3', 2 2/3', 1 3/5' and 1 1/3' are therefore the equal-tempered fifth, and so on, as on the real instrument (a fifth 2 cents flat, a third 14 cents sharp). A harmonic above 8 kHz folds down an octave, as on the real instrument's top wheels. The wheels start in spread, fixed phases so every render is the same.
 - A key has a 3 ms attack and a 15 ms release, so it does not click by itself; the click is a separate burst of differenced noise, scaled by Key click, which fades by 0.5% a sample.
-- Drawbars are eight 3 dB steps (position 8 is 0 dB). The level of a key is 0.1 of the sum, so 888000000 reaches about 0.3; a chord is soft-limited.
+- Drawbars are eight 3 dB steps (position 8 is 0 dB). The level of a key is 0.047 of the sum, so 888000000 reaches about 0.14. The whole instrument is 6.5 dB down, so that a chord at a velocity of 100 stays clear of the soft limiter, with every drawbar out or on the reed piano (`tests/headroom.test.js`).
 - Percussion uses the 4' or the 2 2/3' wheel of each key, on the first key of a run (no other key held), and is global: one envelope, which every key sounding hears while it lasts. The percussion is not taken from the 1' drawbar when it is on, as on a real Hammond, because that makes the 1' behave differently from the others.
 - The scanner is a single swinging delay of up to 0.5 ms each side at 6.9 Hz (V1, V2, V3 are 0.15, 0.3 and 0.5 ms), and the chorus mixes it half and half with the dry sound. The real scanner has nine taps and its own character; this one is a vibrato and a chorus.
 - Each piano is four modes struck by a unit-area pulse and then bent by the pickup: m + 2 b m², b depending on the model and the blow, the DC of which is high-passed away. The tine's modes are a clamped rod's (1, 6.27, 17.55, 34.4), the reed's are plausible rather than measured, and the felt piano's are nearly harmonic with a slight stretch. The pitch of a mode falls with the note and the time falls with it (6 s at middle C for the tine).

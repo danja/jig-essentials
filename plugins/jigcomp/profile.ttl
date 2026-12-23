@@ -52,7 +52,7 @@
     jig:location <jigcomp.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-4PKdvzI9wWGuMjBlBBFxkyZUnmp5vUUTGXPJSxKH+Xswvpt0U9+NRjQ/TPI+N4K8" .
+    jig:integrity "sha384-0vcO+guMhMEGPhaCR3PB99ShQEqXtlqzmFpxP45Mqcd15bDevciFFUjen1d7HVID" .
 
 <#processor>
     a jig:Processor ;

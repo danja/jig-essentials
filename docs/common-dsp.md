@@ -111,6 +111,12 @@ in the plugin.
 | Continuous, sets coefficients | glide the setting, redesign every `CHUNK` samples while moving | EQ frequency, Q, gain; crossover; filter cutoff |
 | Discrete or structural | crossfade between old and new over `SMOOTH_MS` | type, slope, mode, oversampling factor, delay time (`CrossfadeDelay`) |
 
+**A module starts at its settings.** What a host sets before the first block is taken at once and not
+glided to: a rendered session may have a note on its first beat. `export_plugin!` and `Smoother` do this,
+so set a `Smoother` with `set_target` in `set_param` and it follows. A value a plugin works out from
+the sound, such as an auto-gain, has to see to its own start. `tests/start.test.js` checks Output and Mix
+for every plugin.
+
 `SMOOTH_MS` (20 ms) and `CHUNK` (32) are crate constants (`jig_dsp::smooth`), used by every
 plugin.
 

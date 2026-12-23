@@ -2,6 +2,17 @@
 
 Newest first. What happened, root cause, prevention.
 
+## 2026-12-23: Every plugin glided from its defaults into the first note of a render
+
+A host sets every port before the first block. The module was made at the defaults, so its smoothers
+took those as where they were and glided to the settings over 20 ms, under the first note: at Output
+-24 dB it came out up to 24 dB too loud. The tests set a port and then let it settle before measuring,
+which hid it. Settings that arrive before the first block are now taken at once
+(`smooth::set_starting`), and `tests/start.test.js` holds every plugin with an Output or a Mix to it.
+JigDistort's auto-gain had a fault of the same kind of its own: it started at unity, so the first note,
+and the first after a long rest, came out at the full gain of Drive. When a test waits for something to
+settle, write another for what is heard before it has.
+
 ## 2026-12-23: JigLoop's tests passed in release and overflowed the stack in `npm test`
 
 The shared `stability` helper reset a plugin with `*i = *instance()`. A release build elides the

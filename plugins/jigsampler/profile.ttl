@@ -53,20 +53,20 @@
     jig:location <jigsampler.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-GbWlLmVpGZkE/va0jkMrSuA28FOdau2hIIBEN6CNT5339BZNww8O6tmAjTn6dMWb" .
+    jig:integrity "sha384-2ipAmgNQLOax7CpOA/EYTn7GWsGt3YV7LNgdSRKYYiSBatIfu4sA4ACMlpPL6okn" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigsampler-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigsampler" ;
-    jig:integrity "sha384-xG4taK+irC4Jr1AqXvW1KaYAN3W5EsqMQHHZi34Cia4sojfiXUc2v9ZsVrLHsky1" .
+    jig:integrity "sha384-LH7EWFKW0ps1A/CnRgzI4h41nimhzSsmUcMeh0aoJ+ffGd3Qcb3jo8UWOLdovy6o" .
 
 <#ui>
     a jig:UserInterface ;
     jig:location <ui/index.html> ;
     jig:mediaType "text/html" ;
-    jig:integrity "sha384-8/5MZ45gPQVDQpl94pKyNFTSzG2PEFPK+EplLpx/g5bMp7FpM0bEn2gVH/zLatR4" .
+    jig:integrity "sha384-ErMJ2v3eXN3v1Xhq8q69Ghhj74ahF2WcLMn9gzYRszGjPo2bg+q7l4wjkSqqInEE" .
 
 <#sample>
     a jig:Resource ;
@@ -302,7 +302,7 @@
 <#output>
     a lv2:InputPort , lv2:ControlPort ;
     lv2:symbol "output" ; lv2:name "Output" ;
-    lv2:default 0 ; lv2:minimum -24 ; lv2:maximum 24 ;
+    lv2:default -4 ; lv2:minimum -24 ; lv2:maximum 24 ;
     jig:paramIndex 15 ;
     rdfs:comment "Gain after everything else." ;
     pprops:displayPriority 30 ;

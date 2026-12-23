@@ -83,6 +83,9 @@ struct JigString {
     output: Output,
 }
 
+/// 8 dB down, so that a chord played at a velocity of 100 stays clear of the limiter: a pluck with no body are the loudest.
+const HEADROOM: f64 = 0.3981;
+
 fn soft_limit(x: f64) -> f64 {
     let a = libm::fabs(x);
     if a < 0.8 {
@@ -284,7 +287,7 @@ unsafe impl Plugin for JigString {
                 self.render(i, len, pressure, &mut mix);
             }
             for t in 0..len {
-                let level = self.output.next() as f64;
+                let level = self.output.next() as f64 * HEADROOM;
                 let dry = 0.5 * (mix[0][t] + mix[1][t]);
                 let body = if self.body_kind == 0 { 0.0 } else { self.body.process(dry) };
                 for c in 0..2 {

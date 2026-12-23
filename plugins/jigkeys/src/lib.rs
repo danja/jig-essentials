@@ -89,6 +89,9 @@ struct JigKeys {
     output: Output,
 }
 
+/// 6.5 dB down, so that a chord played at a velocity of 100 stays clear of the limiter: the reed piano and the full organ are the loudest.
+const HEADROOM: f64 = 0.4732;
+
 fn soft_limit(x: f64) -> f64 {
     let a = libm::fabs(x);
     if a < 0.8 {
@@ -386,7 +389,7 @@ unsafe impl Plugin for JigKeys {
                 }
             }
             let x = self.rotary.process(x, rotary_mode);
-            let level = self.output.next() as f64;
+            let level = self.output.next() as f64 * HEADROOM;
             for c in 0..2 {
                 io.output[c][n] = soft_limit(x[c] * level) as f32;
             }

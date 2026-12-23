@@ -7,8 +7,12 @@ use jig_dsp::wav::make;
 
 const RATE: f32 = 48000.0;
 
+/// With Output at 0 dB, where a sample is played as it is, and settled there.
 fn fresh() -> Box<Instance<JigSampler>> {
-    instance::<JigSampler>()
+    let mut s = instance::<JigSampler>();
+    s.set(param::OUTPUT, 0.0);
+    s.run(48000, |_| [0.0; 4]);
+    s
 }
 
 fn load(s: &mut Instance<JigSampler>, bytes: &[u8]) -> bool {
