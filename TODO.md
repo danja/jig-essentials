@@ -136,7 +136,11 @@ These are deliberate scope gaps, not hidden code defects. Work them one plugin a
 - [x] Trigger buttons were sometimes lost or doubled (Record, Undo, Reroll, Learn, Reset). Fixed in
       Jiggy's `Engine.pulseParameter` and in contract section 5.6: a press now starts half a quantum
       after a quantum start. JigLoop's Play then answered 303 presses of 303.
-- [ ] Not yet looked at inside Jiggy: the new editors in their sandboxed frames.
+- [x] All 26 editors opened in Jiggy's own frames, on a wide and a narrow window: no errors, nothing past
+      the edge, and changes made in them reach the host. Most had a scrollbar with nothing to scroll
+      (`ui/common.js`), now fixed. JigSynth was four times the 900 px Jiggy allows a frame, and is now
+      in tabs. JigDrum and JigSampler are still taller than that, and JigMeter is on a narrow
+      window, so those scroll inside it.
 
 ## 6. Documentation per plugin
 

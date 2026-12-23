@@ -45,6 +45,10 @@ button[aria-pressed=true] { background:#1f4f96; border-color:#7fb3ff; }
 .control select { margin:2px 0; grid-column:2 / -1; min-width:0; width:100%; }
 .control input[type=range] { width:100%; min-width:0; min-height:44px; margin:0; accent-color:var(--accent); }
 .control .value { font-family:ui-monospace, monospace; font-size:14px; text-align:right; }
+.tabs { display:flex; flex-wrap:wrap; gap:4px; }
+.tabs [role=tab] { flex:1 0 auto; border-bottom:3px solid var(--line); }
+.tabs [aria-selected=true] { background:#1f4f96; border-color:#7fb3ff; }
+[role=tabpanel] > svg:first-child { margin-top:10px; }
 .live { fill:none; stroke:var(--lift); stroke-width:1.5; stroke-dasharray:5 4; }
 .pair { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap:0 20px; }
 /* plugins/jigverb/ui/view.css: the decay plot, after ui/common.css. */
@@ -201,8 +205,18 @@ const jig = (() => {
   }
 
   function start () {
-    const height = () => Math.ceil(document.documentElement.getBoundingClientRect().height)
-    const resize = () => send({ type: 'resize', width: document.body.scrollWidth, height: height() })
+    // Measured beside the scrollbar, if there is one, and without it, and the taller asked for. A graph is taller without,
+    // being wider, and wrapped text is taller beside it. Granted the shorter of the two, a frame can keep a scrollbar with
+    // nothing to scroll; granted the taller it loses it, the width changes, and this runs again and settles.
+    const resize = () => {
+      const root = document.documentElement
+      const height = () => Math.ceil(root.getBoundingClientRect().height)
+      const beside = height()
+      root.style.overflowY = 'hidden'
+      const size = { width: document.body.scrollWidth, height: Math.max(beside, height()) }
+      root.style.overflowY = ''
+      send({ type: 'resize', ...size })
+    }
     new ResizeObserver(resize).observe($('root'))
     // A drag cut short by losing the frame must not leave a gesture open.
     window.addEventListener('blur', () => end())

@@ -2,6 +2,17 @@
 
 Newest first. What happened, root cause, prevention.
 
+## 2026-12-23: Most editors showed a scrollbar in Jiggy with nothing to scroll
+
+`ui/common.js` measured its height beside whatever scrollbar the frame had at the time. A graph is
+taller when it is wider, so that height was the one at which the narrower page just fitted: the host
+granted it and the scrollbar never went, taking 15 px of width from 18 of 26 editors. The stand-in
+page the editors had been looked at on never opens a frame too short, so it did not show. A first fix
+measured without the scrollbar alone, and JigTilt then kept one, since its text wraps beside it and is
+taller. The editor now asks for the taller of the two heights, a test in `tests/common-ui.test.js`
+covers both, and the editors have been opened in Jiggy's own frames. Prevention: look at an editor in the real host,
+since the host sets the frame's size.
+
 ## 2026-12-23: Every plugin glided from its defaults into the first note of a render
 
 A host sets every port before the first block. The module was made at the defaults, so its smoothers

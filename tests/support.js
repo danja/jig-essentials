@@ -98,7 +98,7 @@ export function openEditor (html, profile, { reduced = false } = {}) {
     getElementById: id => byId[id],
     createElement: stubNode,
     createElementNS: (_, tag) => stubNode(tag),
-    documentElement: { getBoundingClientRect: () => ({ height: 100 }) },
+    documentElement: { style: {}, getBoundingClientRect: () => ({ height: 100 }) },
     body: { scrollWidth: 300 }
   }
   const window = { addEventListener: (type, f) => { listeners[type] = f }, matchMedia: () => ({ matches: reduced }) }

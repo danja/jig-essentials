@@ -16,16 +16,17 @@ const PORTS = [
   { symbol: 'freq', default: 1000, minimum: 20, maximum: 20000 }
 ]
 
-function frame (profile) {
+function frame (profile, tall = { beside: 100, without: 100 }) {
   const sent = []
   const listeners = {}
   const parent = { postMessage: (message, origin) => sent.push({ message, origin }) }
   const element = () => ({ hidden: false, append () {}, addEventListener () {}, setAttribute () {} })
   const media = { matches: false, addEventListener: (type, f) => { media.listener = f } }
   const window = { addEventListener: (type, f) => { listeners[type] = f }, matchMedia: () => media }
+  const root = { style: {}, getBoundingClientRect: () => ({ height: root.style.overflowY === 'hidden' ? tall.without : tall.beside }) }
   const document = {
     getElementById: element,
-    documentElement: { getBoundingClientRect: () => ({ height: 100 }) },
+    documentElement: root,
     body: { scrollWidth: 300 }
   }
   class ResizeObserver { observe () {} }
@@ -38,7 +39,7 @@ function frame (profile) {
   const fromHost = data => listeners.message({ source: parent, origin: HOST, data })
   fromHost({ type: 'init', parameters: { gain: 3 }, profile })
   const after = sent.length
-  return { jig, fromHost, listeners, media, ports,
+  return { jig, fromHost, listeners, media, ports, root, resizes: () => sent.map(s => s.message).filter(m => m.type === 'resize'),
     sent: () => sent.slice(after).map(s => (assert.equal(s.origin, HOST), s.message)) }
 }
 
@@ -53,6 +54,15 @@ test('set asks the host and changes nothing until the host answers', () => {
   fromHost({ type: 'parameter', symbol: 'gain', value: 12 })
   assert.equal(jig.params.gain, 12, 'the host\'s value, not the one asked for')
   assert.deepEqual(seen, ['gain'])
+})
+
+test('the height asked for is enough with a scrollbar and without, and scrolling is given back', () => {
+  // A graph is shorter beside a scrollbar, and wrapped text is taller.
+  for (const tall of [{ beside: 100, without: 110 }, { beside: 110, without: 100 }]) {
+    const { resizes, root } = frame(undefined, tall)
+    assert.deepEqual(resizes(), [{ type: 'resize', width: 300, height: 110 }])
+    assert.equal(root.style.overflowY, '', 'a host may refuse the height, and then the frame has to scroll')
+  }
 })
 
 test('set ignores unknown ports and non-numbers', () => {

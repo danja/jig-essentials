@@ -137,8 +137,18 @@ const jig = (() => {
   }
 
   function start () {
-    const height = () => Math.ceil(document.documentElement.getBoundingClientRect().height)
-    const resize = () => send({ type: 'resize', width: document.body.scrollWidth, height: height() })
+    // Measured beside the scrollbar, if there is one, and without it, and the taller asked for. A graph is taller without,
+    // being wider, and wrapped text is taller beside it. Granted the shorter of the two, a frame can keep a scrollbar with
+    // nothing to scroll; granted the taller it loses it, the width changes, and this runs again and settles.
+    const resize = () => {
+      const root = document.documentElement
+      const height = () => Math.ceil(root.getBoundingClientRect().height)
+      const beside = height()
+      root.style.overflowY = 'hidden'
+      const size = { width: document.body.scrollWidth, height: Math.max(beside, height()) }
+      root.style.overflowY = ''
+      send({ type: 'resize', ...size })
+    }
     new ResizeObserver(resize).observe($('root'))
     // A drag cut short by losing the frame must not leave a gesture open.
     window.addEventListener('blur', () => end())

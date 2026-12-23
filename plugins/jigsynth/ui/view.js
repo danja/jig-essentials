@@ -1,7 +1,8 @@
 // plugins/jigsynth/ui/view.js
 //
-// JigSynth laid out in signal order: oscillators with their waves, the filter
-// with its response, both envelopes, the LFOs and the mod matrix. Curves come
+// JigSynth in tabs that follow the signal: oscillators with their waves, the
+// filter with its response, both envelopes, the LFOs, the mod matrix and the
+// voices. On one page it was four times the height a host allows. Curves come
 // from ui/curves.js and the shared envelope graph; the settings beside them are
 // native controls, so the whole synth can be played with a keyboard.
 
@@ -23,7 +24,7 @@ jig.onReadings.push(() => {
 const redraw = []
 /** Two cycles of a wave, or of an LFO shape. Decoration: the select beside it names it. */
 function wave (value) {
-  const [w, h, STEPS] = [300, 60, 240]
+  const [w, h, STEPS] = [300, 40, 240]
   const path = jig.svg('path', { class: 'curve' })
   const picture = jig.svg('svg', { viewBox: `0 0 ${w} ${h}`, 'aria-hidden': 'true' },
     jig.svg('line', { class: 'gridline', x1: 0, x2: w, y1: h / 2, y2: h / 2 }), path)
@@ -34,25 +35,26 @@ function wave (value) {
   })
   return picture
 }
-const pair = () => {
+const [oscillators, filtering, envelopes, lfos, modulation, playing] = jig.components.tabs('Sections',
+  ['Oscillators', 'Filter', 'Envelopes', 'LFOs', 'Modulation', 'Voices']).panels
+const pair = panel => {
   const row = jig.el('div', { class: 'pair' })
   const sides = [jig.el('div'), jig.el('div')]
   row.append(...sides)
-  view.append(row)
+  panel.append(row)
   return sides
 }
 
-const [one, two] = pair()
+const [one, two] = pair(oscillators)
 controls('Oscillator 1', [{ symbol: 'osc1_wave', label: 'Wave' }, { symbol: 'osc1_octave', step: 1, label: 'Octave' }, { symbol: 'osc1_pw', label: 'Pulse width' }], one,
 wave(p => jig.curves.oscValue(params.osc1_wave, p, params.osc1_pw / 100)))
 controls('Oscillator 2', [{ symbol: 'osc2_wave', label: 'Wave' }, { symbol: 'osc2_octave', step: 1, label: 'Octave' },
   { symbol: 'osc2_detune', label: 'Detune' }, { symbol: 'osc2_level', label: 'Level' }, { symbol: 'osc2_sync', label: 'Sync to 1' }], two,
 wave(p => jig.curves.oscValue(params.osc2_wave, p) * params.osc2_level / 100))
-controls('Sub and noise', ['sub_level', 'noise_level'])
+controls('Sub and noise', ['sub_level', 'noise_level'], oscillators)
 
-view.append(jig.el('h2', {}, 'Filter'))
 const RANGE_DB = 30
-const graph = jig.components.freqGraph({ label: 'Filter response', h: 200, range: RANGE_DB, dbTicks: [-24, -12, 0, 12, 24] })
+const graph = jig.components.freqGraph({ label: 'Filter response', into: filtering, h: 200, range: RANGE_DB, dbTicks: [-24, -12, 0, 12, 24] })
 const { x, y, hzAt, w, h } = graph
 const swept = jig.svg('path', { class: 'live', 'aria-hidden': 'true' })
 const response = jig.svg('path', { class: 'curve', 'aria-hidden': 'true' })
@@ -70,8 +72,8 @@ const handle = jig.components.handle({
   vertical: fine => jig.set('resonance', params.resonance + 5 * fine)
 })
 const filterText = jig.el('p', { class: 'hint' })
-view.append(filterText)
-controls('Filter settings', ['filter_model', 'cutoff', 'resonance', 'drive', 'key_track', 'filter_env'])
+filtering.append(filterText)
+controls('Filter settings', ['filter_model', 'cutoff', 'resonance', 'drive', 'key_track', 'filter_env'], filtering)
 
 function curve (cutoff) {
   let d = ''
@@ -93,26 +95,25 @@ redraw.push(() => {
   handle.draw()
 })
 
-const [amp, filter] = pair()
+const [amp, filter] = pair(envelopes)
 const envelope = (prefix, title, into) => adsr({
   title, into, w: 360, h: 140, symbols: { attack: `${prefix}_attack`, decay: `${prefix}_decay`, sustain: `${prefix}_sustain`, release: `${prefix}_release` }
 })
 envelope('amp', 'Amp envelope', amp)
 envelope('flt', 'Filter envelope', filter)
-view.append(jig.el('p', { class: 'hint' }, 'Drag the points, or focus one and use the arrow keys. Widths follow the times on a log scale.'))
+envelopes.append(jig.el('p', { class: 'hint' }, 'Drag the points, or focus one and use the arrow keys. Widths follow the times on a log scale.'))
 
-pair().forEach((side, i) => {
+pair(lfos).forEach((side, i) => {
   const n = i + 1
   // Random is held values nobody can predict, so it draws as a flat line and the select says Random.
   controls(`LFO ${n}`, [{ symbol: `lfo${n}_shape`, label: 'Shape' }, { symbol: `lfo${n}_rate`, label: 'Rate' }, { symbol: `lfo${n}_sync`, label: 'Sync' }], side,
   wave(p => jig.curves.lfoValue(params[`lfo${n}_shape`], p) || 0))
 })
 
-view.append(jig.el('h2', {}, 'Modulation'))
-const routes = jig.el('p', { class: 'hint' })
-view.append(routes)
-const matrix = jig.el('div', { class: 'pair' })
-view.append(matrix)
+const routes = jig.el('p', { class: 'hint routes' })
+modulation.append(routes)
+const matrix = jig.el('div', { class: 'pair slots' })
+modulation.append(matrix)
 for (const n of [1, 2, 3, 4]) {
   const side = jig.el('div')
   matrix.append(side)
@@ -125,7 +126,7 @@ redraw.push(() => {
     : 'Nothing is routed. Choose a source and an amount in any slot.'
 })
 controls('Voices and output', [{ symbol: 'voices', step: 1 }, { symbol: 'unison', step: 1 }, 'unison_detune', 'glide',
-  { symbol: 'bend_range', step: 1 }, 'mpe', 'output'])
+  { symbol: 'bend_range', step: 1 }, 'mpe', 'output'], playing)
 
 const draw = () => { for (const f of redraw) f() }
 jig.onParam.push(draw)

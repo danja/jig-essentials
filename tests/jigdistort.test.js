@@ -85,7 +85,7 @@ function editor () {
     getElementById: id => byId[id],
     createElement: tag => node(tag),
     createElementNS: (_, tag) => node(tag),
-    documentElement: { getBoundingClientRect: () => ({ height: 100 }) },
+    documentElement: { style: {}, getBoundingClientRect: () => ({ height: 100 }) },
     body: { scrollWidth: 300 }
   }
   const window = { addEventListener: (type, f) => { listeners[type] = f }, matchMedia: () => null }

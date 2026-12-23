@@ -51,10 +51,11 @@ LFOs, envelopes, MIDI and MPE → mod matrix → per-voice destinations
 
 ## Editor
 
-All 49 settings, in groups that follow the sound: oscillators with their waves drawn, the filter
-with its response, the two envelopes, the LFOs, the matrix and the voices. An envelope has a
-handle for the attack, one for the decay and sustain together, and one for the release; each can
-be dragged or moved with the arrow keys, and the same times are sliders beside it.
+All 49 settings, in six tabs that follow the sound: Oscillators with their waves drawn, Filter
+with its response, Envelopes, LFOs, Modulation and Voices. With a tab focused, the arrow keys move
+to the next one. An envelope has a handle for the attack, one for the decay and sustain together,
+and one for the release; each can be dragged or moved with the arrow keys, and the same times are
+sliders in the host's own panel.
 
 ---
 

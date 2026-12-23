@@ -133,6 +133,37 @@ test('envelope points move their own times', () => {
   assert.deepEqual(moved, [{ type: 'parameter', symbol: 'amp_decay', value: 10000 }, { type: 'parameter', symbol: 'amp_sustain', value: 100 }])
 })
 
+test('the sections are tabs, one shown at a time, moved between by arrow keys', () => {
+  const e = editor()
+  const tabs = e.all().filter(n => n.attrs.role === 'tab')
+  const panels = e.all().filter(n => n.attrs.role === 'tabpanel')
+  assert.deepEqual(tabs.map(t => t.textContent), ['Oscillators', 'Filter', 'Envelopes', 'LFOs', 'Modulation', 'Voices'])
+  tabs.forEach((t, i) => {
+    assert.equal(t.attrs['aria-controls'], panels[i].attrs.id)
+    assert.equal(panels[i].attrs['aria-labelledby'], t.attrs.id)
+  })
+  const only = (i, how) => {
+    assert.deepEqual(panels.map(p => !p.hidden), panels.map((_, n) => n === i), how)
+    assert.deepEqual(tabs.map(t => t.attrs['aria-selected']), tabs.map((_, n) => String(n === i)), how)
+    assert.deepEqual(tabs.map(t => t.attrs.tabindex), tabs.map((_, n) => n === i ? '0' : '-1'), how)
+  }
+  let focused = null
+  tabs.forEach(t => { t.focus = () => { focused = t } })
+  const key = (i, name) => tabs[i].fire('keydown', { key: name, preventDefault () {} })
+  only(0, 'at the start')
+  tabs[2].fire('click'); only(2, 'click')
+  key(2, 'ArrowRight'); only(3, 'right'); assert.equal(focused, tabs[3])
+  key(3, 'Home'); only(0, 'home')
+  key(0, 'ArrowLeft'); only(5, 'left wraps'); assert.equal(focused, tabs[5])
+  key(5, 'ArrowRight'); only(0, 'right wraps')
+  key(0, 'End'); only(5, 'end')
+  key(5, 'a'); only(5, 'any other key')
+  // Hidden is not stopped: a change from the host reaches a panel that is not shown.
+  e.set('cutoff', 440)
+  assert.equal(e.text('Cutoff'), '440 Hz')
+  assert.ok(e.sent().every(m => m.type !== 'parameter'), 'choosing a tab changes no setting')
+})
+
 test('the filter, the matrix and the voices are said in words', () => {
   const e = editor()
   const says = pattern => e.all().some(n => pattern.test(n.textContent))

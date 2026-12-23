@@ -141,6 +141,7 @@ further work.
 |---|---|---|---|
 | `meters` | rows of label, bar, figure: level, gain reduction, text | exists in common.js | Meter, Limit, Comp, Glue, Gate, Trans, Stereo |
 | `controls` | a titled group of sliders and choices, one per port, native inputs with text values | exists | Synth, Drum, Sampler, Loop |
+| `tabs` | sections shown one at a time, for an editor taller than a host allows (Jiggy caps a frame at 900 px) | exists | Synth |
 | `adsr` | an envelope with three draggable handles | exists; uses `handle` | Synth |
 | `held` | held maxima with a Clear button, kept in the editor | exists; uses `figures` | Meter, Limit, Glue |
 | `figures` | a `dl` of named readings with a note against a target | exists | Meter, Limit, Spect |
