@@ -96,7 +96,7 @@ These are deliberate scope gaps, not hidden code defects. Work them one plugin a
 - [x] JigGlue: gain-reduction history — 24 snapshots of reduction in the readings, drawn by
       the new `gainHistory` component with a text value for the deepest cut.
 - [x] JigDelay: tap tempo, and a view of the repeats from `curves.echoes`, held against the module.
-- [ ] JigDelay: looper. Needs a decision: in JigDelay, or a plugin of its own.
+- [x] JigDelay: looper, as a plugin of its own, JigLoop (the 41st).
 - [x] JigVerb: decay plot, from `curves.decayTime`, measured against the module band by band;
       Shimmer, an octave up, off by default. Swell, ducking and gating are left to JigGate and
       JigDuck after it.
@@ -114,7 +114,8 @@ These are deliberate scope gaps, not hidden code defects. Work them one plugin a
       through new multi-output support in the crate and the generator.
 - [x] JigSampler: up to eight samples mapped by root, through new support for several assets.
 - [x] JigGM: the built-in fallback is 128 distinct timbres, held to that by a test.
-- [ ] JigGM: redistributable GM bank. Needs a decision on which bank and licence to accept.
+- [x] JigGM: redistributable GM bank. Decided: CC0, public domain or MIT only; none found fits in
+      24 MB, so the built-in sounds stay the default (`docs/plugins.md`, Decisions).
 - [x] JigBeatGen: grid editing and hit locks, through a new shared editor message path
       (`messages: true`, `Plugin::message`); Rust and Node tests.
 - [x] JigArp: per-step rests, a 16-step cycle drawn by `stepGrid`; tested in Rust and Node.

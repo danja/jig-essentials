@@ -21,7 +21,7 @@ export const GROUPS = [
     id: 'space',
     title: 'Delay, Reverb & Movement',
     blurb: 'Put a sound somewhere, repeat it, widen it or keep it moving.',
-    members: ['jigdelay', 'jigverb', 'jigir', 'jigmod', 'jigstereo', 'jigtapestop']
+    members: ['jigdelay', 'jigloop', 'jigverb', 'jigir', 'jigmod', 'jigstereo', 'jigtapestop']
   },
   {
     id: 'pitch',

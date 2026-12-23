@@ -170,6 +170,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "jigloop"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
 name = "jigmelgen"
 version = "0.1.0"
 dependencies = [

@@ -24,6 +24,7 @@ export const SETTINGS = {
   jigharmony: { params: { v2_on: 1, v3_on: 1 }, sound: 'voice' },
   jigir: { params: { response: 1 } },
   jiglimit: { params: { drive: 9, clip_mode: 1 } },
+  jigloop: { params: { record: 1, length: 2 } },
   jigmod: { params: { mode: 2, depth: 80, feedback: 50 } },
   jigsampler: { params: { loop: 1 }, sound: 'chord' },
   jigspect: { params: { averaging: 70 } },

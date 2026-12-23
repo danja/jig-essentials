@@ -90,7 +90,7 @@ The bank's memory is preallocated for the largest bank the plugin accepts. Parsi
 Best guesses, to revisit. Each was an open question.
 
 - No bank ships in the first version. A built-in fallback, a small synthesised set with a simple voice for each of the 128 programs plus a synthesised drum map, is part of the module. The plugin makes sound with no file, and `check-plugin` can render it. Loading an SF2 replaces it.
-- A redistributable bank stays a decision for later (see Decisions in `docs/plugins.md`). FluidR3_GM is reported to be MIT-licensed, but that must be checked, and at about 140 MB it is a download to suggest rather than a default to ship.
+- Only a CC0, public domain or MIT bank may ship, and none found so far fits in 24 MB, so the built-in sounds are the default (2026-12-23; see Decisions in `docs/plugins.md`).
 - SF2 only. SF3 needs a Vorbis decoder in the module, which waits until someone asks for it.
 - Built as planned, with these choices. Its sounds are what a SoundFont gives. The built-in sounds are sketches: 128 tones (`programs.rs`, 2026-12-23; there were 16 before) and 40-odd drum voices, from two oscillators, noise and a filter. They say which instrument is meant; they are not for a record. A test holds them within 1.5 dB of one level at middle C, and every pair at least 1.5 dB apart in the shape of their spectrum and envelope.
 - The default is 32 voices, not 64: a bank's notes use two or three zones each. Voice for voice the cost is a Hermite read, a filter and an envelope.

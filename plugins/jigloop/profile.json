@@ -1,0 +1,202 @@
+{
+  "iri": "https://strandz.it/jig-essentials/plugins/jigloop/",
+  "label": "JigLoop",
+  "comment": "Records a phrase, repeats it and layers more on top. One button records, closes the loop and overdubs. It can start and end on the song's beats or bars, and the last overdub can be undone and brought back.",
+  "vendor": "danja",
+  "developer": "http://danny.ayers.name",
+  "version": "0.1.0",
+  "registeredName": "jigloop",
+  "roles": [
+    "trn:AudioEffect"
+  ],
+  "accepts": [
+    "trn:Audio"
+  ],
+  "produces": [
+    "trn:Audio"
+  ],
+  "cautions": [
+    "What is recorded is not saved with the project. Record the output to a track to keep it.",
+    "A loop is up to 60 seconds at 48 kHz (30 at 96 kHz). Recording closes by itself when that is full."
+  ],
+  "format": "trn:Jig",
+  "licenceId": "MIT",
+  "requires": [],
+  "prefers": [
+    "trn:HostTransport"
+  ],
+  "shape": {
+    "audioInputs": 1,
+    "inputChannels": 2,
+    "audioOutputs": 1,
+    "outputChannels": 2,
+    "renderQuantum": 128,
+    "latencyFrames": 0,
+    "stateless": true
+  },
+  "resources": {
+    "module": "jigloop.wasm",
+    "processor": "jigloop-processor.js",
+    "ui": "ui/index.html"
+  },
+  "abi": "jig:Abi1",
+  "ports": [
+    {
+      "symbol": "record",
+      "name": "Record",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "trigger": true,
+      "displayPriority": 100,
+      "comment": "Starts recording, then closes the loop and plays it, then starts and stops overdubbing.",
+      "paramIndex": 0
+    },
+    {
+      "symbol": "play",
+      "name": "Play or stop",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "trigger": true,
+      "displayPriority": 99,
+      "comment": "Stops the loop, or plays it from its start. While recording, closes the loop and stops.",
+      "paramIndex": 1
+    },
+    {
+      "symbol": "undo",
+      "name": "Undo",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "trigger": true,
+      "displayPriority": 98,
+      "comment": "Takes away the last overdub, or brings it back. After Clear, brings the loop back.",
+      "paramIndex": 2
+    },
+    {
+      "symbol": "clear",
+      "name": "Clear",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "trigger": true,
+      "displayPriority": 97,
+      "comment": "Empties the looper.",
+      "paramIndex": 3
+    },
+    {
+      "symbol": "sync",
+      "name": "Sync",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 2,
+      "displayPriority": 90,
+      "scalePoints": [
+        {
+          "label": "Free",
+          "value": 0
+        },
+        {
+          "label": "Beat",
+          "value": 1
+        },
+        {
+          "label": "Bar",
+          "value": 2
+        }
+      ],
+      "comment": "Beat and Bar wait for the song's next beat or bar to start and to close the loop, and keep the loop with the song. Free acts at once.",
+      "paramIndex": 4
+    },
+    {
+      "symbol": "length",
+      "name": "Length",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 5,
+      "displayPriority": 89,
+      "scalePoints": [
+        {
+          "label": "As played",
+          "value": 0
+        },
+        {
+          "label": "1 bar",
+          "value": 1
+        },
+        {
+          "label": "2 bars",
+          "value": 2
+        },
+        {
+          "label": "4 bars",
+          "value": 3
+        },
+        {
+          "label": "8 bars",
+          "value": 4
+        },
+        {
+          "label": "16 bars",
+          "value": 5
+        }
+      ],
+      "comment": "Closes the loop by itself after this long, at the host's tempo. As played waits for Record.",
+      "paramIndex": 5
+    },
+    {
+      "symbol": "keep",
+      "name": "Keep",
+      "default": 100,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 80,
+      "comment": "How much of the old loop stays under each pass of an overdub. Below 100% older layers fade; at 0 an overdub replaces them.",
+      "paramIndex": 6
+    },
+    {
+      "symbol": "loop_level",
+      "name": "Loop level",
+      "default": 0,
+      "minimum": -60,
+      "maximum": 6,
+      "unit": "db",
+      "displayPriority": 79,
+      "comment": "The level of the loop beside the input. At -60 it is silent.",
+      "paramIndex": 7
+    },
+    {
+      "symbol": "monitor",
+      "name": "Hear input",
+      "default": 1,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 78,
+      "scalePoints": [
+        {
+          "label": "Off",
+          "value": 0
+        },
+        {
+          "label": "On",
+          "value": 1
+        }
+      ],
+      "comment": "Off on a send, where the input is already heard.",
+      "paramIndex": 8
+    },
+    {
+      "symbol": "output",
+      "name": "Output",
+      "default": 0,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "Gain after everything else.",
+      "displayPriority": 30,
+      "paramIndex": 9
+    }
+  ]
+}

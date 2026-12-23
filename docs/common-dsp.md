@@ -11,7 +11,7 @@ its own.
 
 ## 1. Where things stand
 
-All 40 plugins are built the same way: each is a `plugin.js` and a `src/lib.rs`
+All 41 plugins are built the same way: each is a `plugin.js` and a `src/lib.rs`
 implementing `jig_dsp::Plugin`, and `bin/generate.js` makes the profile, the Rust tables,
 the processor and the editor. `tests/generated.test.js` fails if any generated file is
 stale, and `tests/site.test.js` checks the digests in each profile against the built files.

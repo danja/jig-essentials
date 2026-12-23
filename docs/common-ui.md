@@ -140,7 +140,7 @@ further work.
 | Component | Shows | Status | Plugins |
 |---|---|---|---|
 | `meters` | rows of label, bar, figure: level, gain reduction, text | exists in common.js | Meter, Limit, Comp, Glue, Gate, Trans, Stereo |
-| `controls` | a titled group of sliders and choices, one per port, native inputs with text values | exists | Synth, Drum, Sampler |
+| `controls` | a titled group of sliders and choices, one per port, native inputs with text values | exists | Synth, Drum, Sampler, Loop |
 | `adsr` | an envelope with three draggable handles | exists; uses `handle` | Synth |
 | `held` | held maxima with a Clear button, kept in the editor | exists; uses `figures` | Meter, Limit, Glue |
 | `figures` | a `dl` of named readings with a note against a target | exists | Meter, Limit, Spect |

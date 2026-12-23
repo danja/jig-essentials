@@ -115,8 +115,8 @@ sets Sync to Free and Time (ms). A right channel with its own timing is left alo
 
 ### Reference
 
-`~/github/downspout/plugins/loopdelay`, for timing and transport sync. Its looper mode is in
-the Deferred list in `docs/plugins.md`.
+`~/github/downspout/plugins/loopdelay`, for timing and transport sync. Its looper mode
+became a plugin of its own, JigLoop.
 
 ### Decisions (provisional, 2026-12-20)
 

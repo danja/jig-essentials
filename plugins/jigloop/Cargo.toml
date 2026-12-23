@@ -1,0 +1,16 @@
+[package]
+name = "jigloop"
+description = "JigLoop: Records a phrase, repeats it and layers more on top"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+jig-dsp.workspace = true
+libm.workspace = true
+
+[dev-dependencies]
+jig-dsp = { workspace = true, features = ["testing"] }

@@ -132,9 +132,13 @@ Taken as defaults on 2026-12-14; revisit any of them by editing this section.
 - **easyeffects-presets.** Not on this machine and not needed to start. Its value is preset
   chains for voice and music cleanup; JigVoc and JigDenoise are where it applies, and it is
   revisited when those are built.
-- **JigGM bank.** Not chosen; the plugin ships synthesised sounds. The constraint is that the bank must be
-  redistributable with the plugin; a CC0 or MIT-compatible SF2 is required, not merely a
-  free-to-use one.
+- **JigGM bank.** Decided 2026-12-23: only a bank that is CC0, public domain or MIT may ship, and
+  until one fits, the built-in synthesised sounds are the default. Checked that day: MuseScore
+  General is MIT (after FluidR3) but 206 MB as SF2, against the 24 MB JigGM takes, and its SF3 is
+  38 MB and needs a Vorbis decoder; TimGM6mb is small enough but listed as GPL. A cut-down bank
+  made from MuseScore General would be allowed, if its notices go with it.
+- **Looper.** Its own plugin, JigLoop, not a mode of JigDelay (2026-12-23): recording and
+  overdubbing need other controls and far more memory than a delay.
 - **Build order.** Simplest first, so the shared crate grows under real use: JigUtil, then
   JigMeter (shares nothing nonlinear but needs the K-weighting and true-peak code JigLimit
   will reuse), then JigEQ, JigComp, JigLimit, and onward through Core.
@@ -159,7 +163,8 @@ Taken as defaults on 2026-12-14; revisit any of them by editing this section.
 | JigTrans | Built. Level-independent transient shaper: Attack ±15 dB, Sustain ±24 dB from a 3 ms and a 30 ms RMS reading, sensitivity, detection high-pass, an optional 4x Soft or Hard clipper with its latency reported and the dry path aligned, mix and output. Tests: bit-transparent at zero, same gain curve at −60, −20 and 0 dB within 0.1 dB, onset and tail each shaped on their own. |
 | JigDuck | Built. A dip of five shapes (Pump, Sharp, Smooth, Gate, Ramp) or one drawn in the editor, with depth to 60 dB, length, curve and offset, started by the host's beat (1/1 to 1/16), a sidechain onset or a MIDI note. The gain is a pure function of position in the dip, so it is the same in any block size and after a transport jump (tested at blocks of 128, 37 and 1). The editor shows the gain curve and live playhead. Every shape matches rendered gain within 0.1 dB in tests. |
 | JigStereo | Built. Width 0 to 200%, bass mono 20 to 300 Hz (a fourth-order split of the side, with the mid kept in phase), balance, rotation to ±45°, Spread by allpass (the mono sum is kept exactly) or Haas to 20 ms, and an editor with a goniometer, correlation and balance. Defaults are bit-transparent. |
-| JigDelay | Built. Stereo, ping-pong and mono echoes to 4 s, free or beat-synced to the host tempo (15 note values), independent right timing or offset, feedback to 110%, low and high cut and up to 8x oversampled tanh drive in the loop, wow, flutter, duck and freeze. Time changes glide like tape (at most a half-sample per sample) and never click. Mix defaults to 30%. Its editor draws the repeats and has a Tap button. Not yet: a looper. |
+| JigDelay | Built. Stereo, ping-pong and mono echoes to 4 s, free or beat-synced to the host tempo (15 note values), independent right timing or offset, feedback to 110%, low and high cut and up to 8x oversampled tanh drive in the loop, wow, flutter, duck and freeze. Time changes glide like tape (at most a half-sample per sample) and never click. Mix defaults to 30%. Its editor draws the repeats and has a Tap button. |
+| JigLoop | Built. A stereo looper of up to 60 s at 48 kHz: one button records, closes the loop and overdubs, with play and stop, undo and redo of the last overdub, and clear, which can be taken back. Free, or started and closed on the song's beats or bars and then kept with the song through stops and jumps; fixed lengths of 1 to 16 bars; older layers can fade. The seam, overdubs, stops, jumps and undo do not click, and the start of a loop is kept as played. Zero latency, bit-transparent with no loop. A `jig:ui` editor has large buttons that say what they will do, and the loop's picture. The audio is not saved with the project, since plugin state is at most 8192 bytes. |
 | JigVerb | Built. An algorithmic reverb after Luff's design: pre-delay to 250 ms, a four-step Hadamard diffuser, an eight-line modulated feedback network with per-line decay and damping, early reflections, Room/Hall/Plate, size, early/late, modulation, width, cuts, freeze. Measured RT60 is within 15% of Decay at 0.5, 2 and 8 s; the channels correlate below 0.3; Freeze holds within 1.5 dB. Shimmer feeds the tail back an octave up. Mix defaults to 25%. Its editor draws decay time against frequency, within 20% of the module's measured decay band by band. |
 | JigDistort | Built. Seven modes (Tape, Tube, Soft clip, Overdrive, Fuzz, Fold, Crush), drive to 48 dB, bias, pre cuts, tone (a tilt), auto-gain, 2x, 4x or 8x oversampling with first-order ADAA, and a constant 39-frame latency so the clean path stays aligned. Folded harmonics are more than 60 dB down at 4x. Its editor draws the transfer curve of the current mode, drive, bias and bits, with the input peak marked on it. |
 | JigFilter | Built. A zero-delay-feedback ladder (low-pass, rings from about 90%) and a state variable filter (low, high, band, notch; 12 or 24 dB/oct), with drive, an envelope follower and an LFO of six shapes (free or locked to the transport's beat) moving the cutoff, 1x, 2x, 4x or 8x oversampling, a constant 39-frame latency. Its editor draws the response curve, with a handle for Cutoff and Resonance and the moving cutoff dashed. |
@@ -544,7 +549,6 @@ Useful, but not essential for a first release:
 
 - Granular delay: `~/github/downspout/plugins/grist`, `~/github/downspout/plugins/beards`.
 - Vocoder: `~/github/downspout/plugins/voxmod`, `~/github/downspout/plugins/sinevox`.
-- Looper: `~/github/downspout/plugins/loopdelay`.
 - Transient remover (clicks, mouth noise, harsh sticks), banded: the Cut and Boost modes of
   `~/github/downspout/plugins/spliff`. JigTrans covers its Designer mode.
 - Euclidean and cellular-automaton rhythm generator: `~/github/downspout/plugins/polymeter`.

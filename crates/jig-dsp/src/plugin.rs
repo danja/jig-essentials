@@ -308,7 +308,10 @@ pub mod testing {
         const BOUND: f32 = 1.0e6;
         for (index, port) in ports.iter().enumerate() {
             for value in [port[1], port[2]] {
-                *i = *instance::<P>();
+                // In place: a debug build moves an instance over the stack, and a looper's is 50 MB.
+                // Safety: Plugin promises that zeroed memory is valid.
+                unsafe { core::ptr::write_bytes(i as *mut Instance<P>, 0, 1) };
+                i.plugin.init(RATE);
                 i.set(index as u32, value);
                 let x = noise(index as u32 + 7);
                 let quiet = i.run(BLOCK * 4, |_| [0.0; 4]);

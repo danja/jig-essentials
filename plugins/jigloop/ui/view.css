@@ -1,0 +1,6 @@
+/* plugins/jigloop/ui/view.css: the looper's buttons, after ui/common.css. */
+.pedals { display:grid; grid-template-columns:repeat(auto-fit, minmax(8.5rem, 1fr)); gap:8px; margin:0 0 10px; }
+.pedals button { min-height:52px; font-size:1rem; }
+.pedals .record { grid-column:1 / -1; min-height:64px; }
+.pedals [hidden] { display:none; }
+.says { font-size:1.05rem; }

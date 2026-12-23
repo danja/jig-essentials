@@ -2,6 +2,21 @@
 
 Newest first. What happened, root cause, prevention.
 
+## 2026-12-23: JigLoop's tests passed in release and overflowed the stack in `npm test`
+
+The shared `stability` helper reset a plugin with `*i = *instance()`. A release build elides the
+copy and a debug build puts it on the stack, where JigLoop's 50 MB does not fit. The helper now
+zeroes in place. `npm test` runs the debug build, so run `cargo test -p <name>` without `--release`
+before calling a plugin's tests done.
+
+## 2026-12-23: JigLoop's first seam softened the first drum of every loop
+
+The seam blended the input that followed the end of the recording into the loop's start. When the
+player stopped on the button that input was silence, so the first 5 ms faded in and a drum on the
+beat lost its attack on every pass. The Rust tests missed it because they skipped the first 240
+frames. Blend the audio from before the start into the end instead, and when a test skips samples,
+write another that says what is allowed to happen in them.
+
 ## 2026-12-23: JigSynth's editor was blank because a component was destructured
 
 `const { controls } = jig.components` built cleanly and threw "controls is not a function" when the
