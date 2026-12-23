@@ -73,7 +73,7 @@ None at first: the generated panel.
 
 ### Reference
 
-`moka` in JigDAW (modal synthesis).
+`moka` in Jiggy (modal synthesis).
 
 ### Decisions (2026-12-20)
 

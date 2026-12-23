@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # bin/validate-all.sh
 #
-# Validate every plugin's profile against the JigDAW shapes, scan its
+# Validate every plugin's profile against the Jig shapes, scan its
 # processor for allocation on the audio thread, then render it headless to
 # confirm it makes sound. A plugin is not done until all three pass.
 set -euo pipefail

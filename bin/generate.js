@@ -66,6 +66,7 @@ export async function generate (directory) {
     asset: spec.asset?.key ?? null,
     ...(spec.inPlaceAsset ? { inPlaceAsset: true } : {}),
     state: Boolean(spec.state),
+    ...(spec.messages ? { messages: true } : {}),
     tailFrames: spec.tailFrames === undefined ? 0 : spec.tailFrames
   }
   const shape = {

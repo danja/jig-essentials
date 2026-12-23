@@ -53,20 +53,20 @@
     jig:location <jigdelay.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-Ljy5+mJlkEAobsGTnd3LtVDy0RUghi+niuf9rWTPxBsY6zcsQ/ZtG1SFGRH6NlJy" .
+    jig:integrity "sha384-btNwfszrCYhM6mduUcolAxmRO3+wlf2DKmiOjDmIF8abFQBPIW1BJ+ioqib7Fdyc" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigdelay-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigdelay" ;
-    jig:integrity "sha384-kUH+Js6VYdoXC2gb72hGd4KaAd/pm0kL2e+QY9ptsvodYB8h7B5S3UcZUnWWAHgq" .
+    jig:integrity "sha384-cWCAX3T/MWufIwLcvBCBvoftP7/0WcsXXe5xbp2IgJlWog+EzMGnH2dodPePqOdB" .
 
 <#ui>
     a jig:UserInterface ;
     jig:location <ui/index.html> ;
     jig:mediaType "text/html" ;
-    jig:integrity "sha384-0y567Y7EStsZgb3+9IbdJro1gg4Cit/hpL9332uVacSEBeyknyUon6Eugit1QU7E" .
+    jig:integrity "sha384-KKvxVpIa7K6DRxE4sRaBtW/fX1/rqJlEbl5C9fDkaZF01nRzF/PGGZQIDXNfVs48" .
 
 <#mode>
     a lv2:InputPort , lv2:ControlPort ;

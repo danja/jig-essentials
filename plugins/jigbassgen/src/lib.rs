@@ -3,7 +3,9 @@
 // JigBassGen: a bassline on the sixteenth grid that follows the chord. The chord is the one held on
 // MIDI in, or a progression of the key. Each style says, step by step, how likely a note is and
 // what it is (the root, the octave, a chord tone, a scale step); everything else is a pure function
-// of (seed, bar, step), so any block size, a loop and an offline render agree. design.md is the plan.
+// of (seed, bar, step), so any block size, a loop and an offline render agree. Walking's approach
+// note looks ahead to the next bar's chord, so it leads into the root that is about to play.
+// design.md is the plan.
 
 #![cfg_attr(target_arch = "wasm32", no_std)]
 
@@ -70,10 +72,15 @@ impl Harmony {
         }
     }
 
-    /// The note for a role over a chord, as a MIDI number.
-    fn pitch(&self, role: Role, chord: &Chord, pick: u32) -> i32 {
+    /// Where a chord's root sits: in the octave the Octave port chooses.
+    fn root_of(&self, chord: &Chord) -> i32 {
         let base = 12 * (self.octave + 1);
-        let root = base + (chord.root - base).rem_euclid(12);
+        base + (chord.root - base).rem_euclid(12)
+    }
+
+    /// The note for a role over a chord, as a MIDI number. `next` is the next bar's chord.
+    fn pitch(&self, role: Role, chord: &Chord, next: &Chord, pick: u32) -> i32 {
+        let root = self.root_of(chord);
         let tone = |k: usize| root + chord.tones[k % chord.count] + if k >= chord.count { 12 } else { 0 };
         let (scale, key) = (self.scale, self.key);
         match role {
@@ -84,10 +91,11 @@ impl Harmony {
             Role::Chord => tone(below(pick, chord.count as u32) as usize),
             Role::Up(n) => root + scale::shift(scale, key, root as f32, n as i32),
             Role::Down(n) => root + scale::shift(scale, key, root as f32, -(n as i32)),
-            // A scale step below the next root, which leads into it.
+            // A scale step below the root the next bar starts on, which leads into it. With the
+            // chord from MIDI in the next is not known yet, so it is this one.
             Role::Approach => {
-                let next = root;
-                root + scale::shift(scale, key, next as f32, -1)
+                let target = self.root_of(next);
+                target + scale::shift(scale, key, target as f32, -1)
             }
             Role::Any => {
                 let steps = [0, 0, 1, 2, 4, 7, -2];
@@ -164,7 +172,8 @@ unsafe impl Plugin for JigBassGen {
                     }
                     let pick = hash(seed ^ 0x91c4, bar as u32, step as u32);
                     let role = (style.role)(slot, step, pick);
-                    let note = me.pitch(role, &chord, hash(pick, 7, 7)).clamp(0, 127) as u8;
+                    let next = if role == Role::Approach { me.chord(bar + 1) } else { chord };
+                    let note = me.pitch(role, &chord, &next, hash(pick, 7, 7)).clamp(0, 127) as u8;
                     let velocity = if slot.accent { 108 } else if slot.weight < 0.5 { 78 } else { 94 };
                     // A slide: the note is held into the next, which the next note-on then ends.
                     let length = if style.slides && chance(seed ^ 0x51de, bar as u32, step as u32) < 0.3 { 1.1 } else { gate };

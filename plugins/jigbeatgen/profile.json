@@ -34,7 +34,8 @@
   },
   "resources": {
     "module": "jigbeatgen.wasm",
-    "processor": "jigbeatgen-processor.js"
+    "processor": "jigbeatgen-processor.js",
+    "ui": "ui/index.html"
   },
   "abi": "jig:Abi1",
   "ports": [

@@ -76,14 +76,14 @@ The generated panel has readings for `playing` and the zero-based `unit`. Unit f
 
 - `~/github/downspout/plugins/p-mix` (bar-level probability).
 - `~/github/downspout/plugins/m-mix` (MIDI gate, Euclidean blocks).
-- `dice` in JigDAW (MIDI probability gate).
+- `dice` in Jiggy (MIDI probability gate).
 
 ### Decisions (provisional, 2026-12-20)
 
 Best guesses, to revisit. Each was an open question.
 
 - One instance on each track, coordinated by Group and Rank, is the design. A mixer of several inputs would need more inputs than the format gives a plugin.
-- No MIDI version. JigDAW's `dice` already gates MIDI by probability.
+- No MIDI version. Jiggy's `dice` already gates MIDI by probability.
 - Built as planned, with these choices. A part of rank r plays in a unit if its chance (a hash of the seed, reroll count, group and the unit's choice number) is below Probability to the r. The hold slot of a unit is its number divided by Hold, so a choice is held across Hold units that start at a multiple of Hold.
 - The unit of a frame is found at every frame from the transport's beat at the block's first frame, so an edge that falls on a frame is on that frame; the gain is a linear ramp over Fade, from the edge.
-- Not built: the strip editor, MIDI (JigDAW's `dice` gates MIDI), several inputs in one plugin (one instance on each track is the design), and Euclidean units.
+- Not built: the strip editor, MIDI (Jiggy's `dice` gates MIDI), several inputs in one plugin (one instance on each track is the design), and Euclidean units.

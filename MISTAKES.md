@@ -2,6 +2,53 @@
 
 Newest first. What happened, root cause, prevention.
 
+## 2026-12-23: The published site's tables could not be read on a phone
+
+`overflow-wrap:anywhere` on the page let five-column tables shrink until words broke a letter or
+two at a time, so the scrolling meant for them never started. No one had looked at the site at
+phone width. Rows now stack below 36rem. In the first version of that, a cell holding text and
+code split into separate grid items under the wrong label, which only a picture showed. After
+changing `bin/essentials.css` or the page templates, look at the catalogue, a manual and a guide
+at 320 and 390 px. New file types also need a line in `deploy/jig-essentials.conf`, since nginx
+sends `nosniff`; `tests/site.test.js` checks that.
+
+## 2026-12-22: Editor layout faults that the stub-frame tests could not see
+
+The first look at this week's editors in a real browser found JigBeatGen's grid running off the
+right edge at 320 px, with half of each lane out of view, and JigVerb's top time label clipped.
+The Node tests run a page in a stub with no layout, so they pass either way. After changing an
+editor, look at it in a headless browser at 640 and 320 px wide, with an `init` and some
+readings posted from a stub host page on localhost.
+
+## 2026-12-22: JigVerb's first Shimmer ran away at 16 kHz
+
+With the longest Decay and the smallest Room, noise into Shimmer grew without end. Two guesses
+(too much loop gain, then piled-up lows) each helped a little and did not fix it; listing the
+level per band found it at once. Reading a delay line at double speed folds a frequency f above
+a quarter of the sample rate to rate − 2f, and a third of the rate maps to itself, so the loop
+fed one tone. Low-pass before a shift up, not after, look at the spectrum before adjusting a
+loop's gain, and test any feedback effect with sustained noise at its longest setting. A second
+check, that the tail dies when the input stops, belongs beside the check that it is bounded.
+
+## 2026-12-22: JigBeatGen's larger state overran a test's 8-byte buffer
+
+Saving the grid's 128 cells after the reroll count panicked in an existing test that passed
+`save_state` an 8-byte buffer; the host's is `STATE_BYTES`. `save_state` now writes the
+reroll count alone when the buffer is too small, and the new test uses `STATE_BYTES`. When
+state grows, check every caller's buffer, and keep the old, shorter form loadable. In the
+same change, an editor test's stub readings marked a cell both played and forbidden, which
+the module never reports: build stub readings the module could send.
+
+## 2026-12-22: JigChordGen and JigBassGen tests assumed settings they did not set
+
+The first draft of JigChordGen's Incoming roots timing test set Voice leading 0% on the
+plugin under test but left the reference run at its default 70%, so the written chords were
+voiced differently and bar 2 failed. JigBassGen's walking test expected B below C from a
+held chord, but the plugin's default Scale is Minor, where the step below C is B♭. Set
+every port an expected note depends on, build a reference with the same settings as the run it is
+compared with, apart from the one thing being tested, and check that the tested bars are
+not already what the feature would produce (here, bar 1 is G as written and A minor rooted).
+
 ## 2026-12-22: JigFilter's 24 dB/oct band-pass lost level as Resonance rose
 
 Both SVF sections' band outputs were divided by the resonant section's Q, but the second is
@@ -11,9 +58,10 @@ only the 12 dB/oct band's shape, so it passed. Found when the new editor describ
 curve. Divide each section by its own Q, and test a documented level at every slope and at
 more than one resonance.
 
-## 2026-12-22: JigFilter editor test expectations worked out by hand
+## 2026-12-22: JigFilter and JigMod editor test expectations worked out by hand
 
-Two first-draft assertions were wrong, not the code: the ladder's gain at the cutoff at 20%
+Three first-draft assertions were wrong, not the code (the third, in JigMod, put −0.5 at
+y = 120 when the swing is 70 about a centre of 80): the ladder's gain at the cutoff at 20%
 resonance (−9.9 dB, not −6.9) and 1 kHz's place on the log axis (log10(50) / 3 of the way,
 not half). Compute an expected value from the formula in the test, or check it with a
 one-line script, before writing it down as a literal.

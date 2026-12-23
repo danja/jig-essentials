@@ -56,6 +56,8 @@ struct JigTune {
     quiet_hops: usize,
     sounding: i32,
     detected: f32,
+    /// The note it is pulling to, or -1.
+    aim: f32,
     shifter: [LiveShifter<8192>; 2],
     preserve: bool,
     started: bool,
@@ -108,6 +110,7 @@ impl JigTune {
                 let k = scale::nearest(self.scale, self.key, centre);
                 Some(scale::note(self.scale, self.key, k) as f32)
             };
+            self.aim = target.unwrap_or(-1.0);
             self.want = target.map_or(0.0, |t| (t - centre) * self.amount);
             self.quiet_hops = 0;
 
@@ -139,6 +142,7 @@ impl JigTune {
             }
             if self.quiet_hops >= NOTE_OFF_AFTER {
                 self.detected = 0.0;
+                self.aim = -1.0;
             }
         }
         self.voiced = voiced;
@@ -156,6 +160,7 @@ unsafe impl Plugin for JigTune {
         self.yin.init(rate);
         self.lifter = ((rate / 1000.0) as usize).clamp(8, 200);
         self.sounding = -1;
+        self.aim = -1.0;
         self.scale = 1;
         self.tracking = 1;
         for c in 0..2 {
@@ -274,6 +279,7 @@ unsafe impl Plugin for JigTune {
     fn read(&mut self, r: &mut [f32]) {
         r[reading::DETECTED] = self.detected;
         r[reading::CORRECTION] = self.settled * 100.0;
+        r[reading::TARGET] = self.aim;
     }
 }
 

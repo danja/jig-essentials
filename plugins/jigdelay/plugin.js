@@ -1,7 +1,7 @@
 // plugins/jigdelay/plugin.js
 //
 // What JigDelay is; bin/generate.js makes the profile, src/params.rs, the
-// processor and, from `meters`, the editor. design.md says what each port is
+// processor and, with ui/view.js, the editor. design.md says what each port is
 // for. The beat times are listed in src/lib.rs (BEATS), in this order.
 import { mix, output } from '../../bin/stages.js'
 
@@ -58,9 +58,6 @@ export default {
       scalePoints: choices(['Off', '2x', '4x', '8x']),
       comment: 'Reduces aliasing from Drive. Very short delays revert to base rate to preserve timing.' }
   ],
-  readings: ['time', 'right_time'],
-  meters: [
-    { label: 'Left time', reading: 'time', kind: 'text', unit: 'ms', digits: 0 },
-    { label: 'Right time', reading: 'right_time', kind: 'text', unit: 'ms', digits: 0 }
-  ]
+  // The editor is ui/view.js: a Tap button, and the repeats drawn in time.
+  readings: ['time', 'right_time']
 }

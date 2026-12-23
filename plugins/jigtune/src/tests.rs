@@ -197,3 +197,26 @@ fn preserve_reports_and_aligns_both_delays() {
         assert!((12000..18000).all(|n| y[0][n] == x(n - delay) && y[1][n] == x(n + 11 - delay)));
     }
 }
+
+#[test]
+fn the_readings_say_the_note_heard_and_the_note_it_is_pulled_to() {
+    let read = |s: &mut Instance<JigTune>| {
+        let mut r = [0.0f32; 3];
+        s.plugin.read(&mut r);
+        r
+    };
+    let mut s = fresh(1.0);
+    assert_eq!(read(&mut s)[reading::TARGET], -1.0);
+    let x = sine(0.5, hz_of(70.2));
+    s.run(48000, |n| [x(n), x(n), 0.0, 0.0]);
+    let r = read(&mut s);
+    assert_eq!(r[reading::TARGET], 71.0);
+    assert!((r[reading::CORRECTION] - 80.0).abs() < 5.0, "{}", r[reading::CORRECTION]);
+    // To held notes with none held there is nowhere to go; and silence has no note.
+    s.set(param::TARGET, 1.0);
+    s.run(48000, |n| [x(n), x(n), 0.0, 0.0]);
+    let r = read(&mut s);
+    assert!(r[reading::TARGET] == -1.0 && r[reading::DETECTED] > 0.0);
+    s.run(48000, |_| [0.0; 4]);
+    assert_eq!(read(&mut s)[reading::DETECTED], 0.0);
+}

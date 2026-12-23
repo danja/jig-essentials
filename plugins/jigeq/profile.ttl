@@ -54,20 +54,20 @@
     jig:location <jigeq.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-76sW8RVJwYkjByoqP3yvYwxvrkO8sqYYVy+Sfd4u/h8/DNMC4/jsKolsrOSAJ0pA" .
+    jig:integrity "sha384-+mkQmD+QxDuYY3SNY4oJCB1GrJ9HsbJSaFVVgCL4AS2kiR8f38tDLRAmWBRhPJao" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigeq-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigeq" ;
-    jig:integrity "sha384-xiG6rGDTN1jqdl4QMz5t2MCigrJAwkYDQcXYTZ7CJxluyPif3DFJ3GHEZZqbKOox" .
+    jig:integrity "sha384-z+QnthZYfEkjV9wSX3vxGvncRN/i2vRIgQI21l6lLMvI/zXWAerHb8hLfjwf8R2U" .
 
 <#ui>
     a jig:UserInterface ;
     jig:location <ui/index.html> ;
     jig:mediaType "text/html" ;
-    jig:integrity "sha384-c2dKQ0pPCp1p4s3PkV1dY7YtsyUCxuJ6/6aURIOR5Mh4eZfglheHtEkn6zH87Zgp" .
+    jig:integrity "sha384-3Z2/rqGO1QudwM1hZ4jW6kBP8l2m0yvUcx2fnFHw7MsdzVq8FRRgesgsRPuIiDEq" .
 
 <#phase>
     a lv2:InputPort , lv2:ControlPort ;

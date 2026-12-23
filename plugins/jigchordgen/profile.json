@@ -305,6 +305,26 @@
       "maximum": 16,
       "displayPriority": 40,
       "paramIndex": 12
+    },
+    {
+      "symbol": "roots",
+      "name": "Incoming roots",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 98,
+      "scalePoints": [
+        {
+          "label": "Off",
+          "value": 0
+        },
+        {
+          "label": "On",
+          "value": 1
+        }
+      ],
+      "comment": "Progression only: a key held as a chord begins sets that chord, on the nearest degree of the scale. With nothing held, the progression plays on.",
+      "paramIndex": 13
     }
   ]
 }

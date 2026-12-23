@@ -228,3 +228,122 @@ fn odd_time_signatures_and_extremes_never_hang_a_note_or_panic() {
         assert!(m.iter().all(|e| e.2 < 128 && e.3 < 128));
     }
 }
+
+const STEP_FRAMES: usize = BAR / 16;
+
+/// The steps of each bar at which `note` starts.
+fn steps_of(m: &[(usize, u8, u8, u8)], note: u8, bars: usize) -> Vec<Vec<usize>> {
+    let mut out = vec![Vec::new(); bars];
+    for (frame, n, _) in ons(m) {
+        if n == note {
+            out[frame / BAR].push(frame % BAR / STEP_FRAMES);
+        }
+    }
+    out
+}
+
+#[test]
+fn a_locked_cell_always_plays_and_a_forbidden_one_never_does() {
+    let mut s = fresh();
+    s.set(param::DENSITY, 20.0);
+    s.set(param::VARIATION, 100.0);
+    let want = song(&mut s, 8);
+    let mut s = fresh();
+    s.set(param::DENSITY, 20.0);
+    s.set(param::VARIATION, 100.0);
+    // Rock: lock the snare on step 7, which its pattern never plays; forbid the kick's downbeat.
+    s.plugin.message(&[SET_CELL, 1, 7, LOCK]);
+    s.plugin.message(&[SET_CELL, 0, 0, FORBID]);
+    let got = song(&mut s, 8);
+    for bar in steps_of(&got, 38, 8) {
+        assert!(bar.contains(&7), "{bar:?}");
+    }
+    assert!(steps_of(&got, 36, 8).iter().all(|bar| !bar.contains(&0)));
+    // Everything else is as the pattern plays it.
+    let others = |m: &[(usize, u8, u8, u8)]| ons(m).into_iter()
+        .filter(|&(f, n, _)| !(n == 38 && f % BAR / STEP_FRAMES == 7) && !(n == 36 && f % BAR / STEP_FRAMES == 0)).collect::<Vec<_>>();
+    assert_eq!(others(&got), others(&want));
+    // Clearing gives the pattern back exactly.
+    s.plugin.message(&[CLEAR]);
+    assert_eq!(song(&mut s, 8), want);
+    // Density 0 is silent, locks or not.
+    s.plugin.message(&[SET_CELL, 1, 7, LOCK]);
+    s.set(param::DENSITY, 0.0);
+    assert!(ons(&song(&mut s, 2)).is_empty());
+}
+
+#[test]
+fn messages_that_do_not_parse_change_nothing() {
+    let mut s = fresh();
+    for bad in [&[SET_CELL, 8, 0, LOCK][..], &[SET_CELL, 0, 16, LOCK], &[SET_CELL, 0, 0, 3], &[SET_CELL, 0, 0], &[b'?'], &[], &[CLEAR, 0]] {
+        s.plugin.message(bad);
+    }
+    assert!(s.plugin.cells.iter().all(|&c| c == AUTO));
+}
+
+#[test]
+fn the_cells_are_saved_and_older_state_still_loads() {
+    let mut a = fresh();
+    a.plugin.message(&[SET_CELL, 2, 5, LOCK]);
+    a.plugin.message(&[SET_CELL, 7, 15, FORBID]);
+    a.set(param::REROLL, 1.0);
+    let mut saved = [0u8; jig_dsp::plugin::STATE_BYTES];
+    let n = a.plugin.save_state(&mut saved);
+    assert_eq!(n, 5 + CELLS);
+    let mut b = fresh();
+    assert!(b.plugin.load_state(&saved[..n]));
+    assert_eq!(b.plugin.cells, a.plugin.cells);
+    assert_eq!(b.plugin.rerolls, 1);
+    // A project saved before the grid: the reroll count only, and every cell to the pattern.
+    assert!(b.plugin.load_state(&3u32.to_le_bytes()));
+    assert_eq!(b.plugin.rerolls, 3);
+    assert!(b.plugin.cells.iter().all(|&c| c == AUTO));
+    // Cells that do not parse are dropped, and the reroll count kept.
+    saved[5] = 9;
+    assert!(b.plugin.load_state(&saved[..n]));
+    assert!(b.plugin.cells.iter().all(|&c| c == AUTO));
+    assert_eq!(b.plugin.rerolls, 1);
+}
+
+#[test]
+fn the_readings_are_the_bar_as_played_and_the_cells() {
+    for style in 0..7 {
+        let mut s = fresh();
+        s.set(param::STYLE, style as f32);
+        s.set(param::VARIATION, 60.0);
+        s.set(param::DENSITY, 70.0);
+        s.plugin.message(&[SET_CELL, 0, 3, LOCK]);
+        s.plugin.message(&[SET_CELL, 2, 0, FORBID]);
+        // Play into the last step of bar 5, so the reading is of bar 5.
+        let m = s.song(0.0, 120.0, 4.0, 5 * BAR + 15 * STEP_FRAMES + 1, 128, true);
+        let r = s.read().to_vec();
+        assert_eq!(r[reading::BAR], 5.0);
+        for lane in 0..LANES {
+            let note = STYLES[style].notes[lane];
+            let played: u32 = ons(&m).iter().filter(|e| e.1 == note && e.0 / BAR == 5).map(|e| 1 << (e.0 % BAR / STEP_FRAMES)).sum();
+            assert_eq!(r[reading::HITS_1 + lane] as u32, played, "style {style} lane {lane}");
+        }
+        assert_eq!(r[reading::LOCKS_1] as u32, 1 << 3);
+        assert_eq!(r[reading::FORBIDS_1 + 2] as u32, 1);
+        assert_eq!(r[reading::LOCKS_1 + 1] as u32, 0);
+        for lane in 0..LANES {
+            assert_eq!(r[reading::NOTE_1 + lane], STYLES[style].notes[lane] as f32);
+        }
+    }
+}
+
+#[test]
+fn the_fill_is_not_changed_by_the_cells() {
+    let mut want = fresh();
+    want.set(param::FILL, 1.0);
+    let want = song(&mut want, 4);
+    let mut s = fresh();
+    s.set(param::FILL, 1.0);
+    // The hats stop in the fill even where locked.
+    for step in 12..16 {
+        s.plugin.message(&[SET_CELL, 2, step, LOCK]);
+    }
+    let got = song(&mut s, 4);
+    let fill = |m: &[(usize, u8, u8, u8)]| ons(m).into_iter().filter(|e| e.0 >= 3 * BAR + 12 * STEP_FRAMES).collect::<Vec<_>>();
+    assert_eq!(fill(&got), fill(&want));
+}

@@ -32,5 +32,12 @@ export default {
     { symbol: 'channel', name: 'Channel', default: 10, minimum: 1, maximum: 16, displayPriority: 60,
       comment: 'The MIDI channel it writes on. General MIDI drums are on 10.' }
   ],
-  readings: ['bar', 'step']
+  // The grid editor (ui/view.js) sends cells to the module as messages; the module saves them
+  // in its state and reads back the current bar's hits and the cells, one 16-bit mask a lane.
+  messages: true,
+  readings: ['bar', 'step',
+    ...Array.from({ length: 8 }, (_, i) => `hits_${i + 1}`),
+    ...Array.from({ length: 8 }, (_, i) => `locks_${i + 1}`),
+    ...Array.from({ length: 8 }, (_, i) => `forbids_${i + 1}`),
+    ...Array.from({ length: 8 }, (_, i) => `note_${i + 1}`)]
 }

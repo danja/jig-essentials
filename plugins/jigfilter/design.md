@@ -107,7 +107,7 @@ host's panel.
 
 - `~/github/downspout/plugins/ladder`, a ZDF ladder with bass compensation.
 - `~/github/downspout/plugins/helterskelter`, an auto-wah.
-- `squelch` in JigDAW.
+- `squelch` in Jiggy.
 
 ### Decisions (provisional, 2026-12-20)
 

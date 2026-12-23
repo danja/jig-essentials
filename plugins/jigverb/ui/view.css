@@ -1,0 +1,3 @@
+/* plugins/jigverb/ui/view.css: the decay plot, after ui/common.css. */
+.cut-off { fill:var(--grid); opacity:.5; }
+dl { margin-bottom:10px; }

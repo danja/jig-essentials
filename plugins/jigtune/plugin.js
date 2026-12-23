@@ -1,7 +1,7 @@
 // plugins/jigtune/plugin.js
 //
 // What JigTune is; bin/generate.js makes the profile, src/params.rs, the
-// processor and the meters editor. design.md says what each port is for.
+// processor and, with ui/view.js, the editor. design.md says what each port is for.
 import { mix, output } from '../../bin/stages.js'
 
 const choices = labels => labels.map((label, value) => ({ label, value }))
@@ -39,9 +39,6 @@ export default {
       scalePoints: choices(['Live', 'Preserve']),
       comment: 'Preserve holds the spectral envelope during correction, at 2047 frames of latency. Live uses a shorter delay.' }
   ],
-  readings: ['detected', 'correction'],
-  meters: [
-    { label: 'Pitch heard', reading: 'detected', kind: 'text', unit: 'Hz', digits: 1 },
-    { label: 'Correction', reading: 'correction', kind: 'text', unit: 'cents', digits: 0 }
-  ]
+  // The editor is ui/view.js: the pitch heard and the pitch it is moved to, over the last ten seconds.
+  readings: ['detected', 'correction', 'target']
 }

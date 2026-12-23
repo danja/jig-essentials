@@ -15,7 +15,9 @@ generative part.
 2. Set **Key**, **Scale** and the range (**Low note** to **High note**).
 3. Set **Density** and **Repetition**: higher repetition gives a catchier, more motif-based
    line.
-4. Press **Reroll** until you hear something you like. The seed keeps it.
+4. Choose a **Contour** for the shape of each phrase, and turn on **Call and answer** for phrases
+   that come in pairs.
+5. Press **Reroll** until you hear something you like. The seed keeps it.
 
 ## Controls
 
@@ -33,6 +35,8 @@ generative part.
 | Seed | `seed` | 1 to 65535 | 1 | |
 | Reroll | `reroll` | trigger | | A new melody. The project saves how many times it was pressed |
 | Channel | `channel` | 1 to 16 | 1 | |
+| Contour | `contour` | Free, Rising, Falling, Arch, Valley, Wave | Free | The shape each phrase follows across the range. Free wanders about the middle |
+| Call and answer | `answer` | Off, On | Off | Phrases come in pairs. The first ends open, on the second or fifth of the scale. The next has the same rhythm and line and ends on the tonic. Where each has its own chords, the strong beats follow them |
 
 ## Inputs, outputs and latency
 
@@ -72,9 +76,15 @@ None at first: the generated panel.
 
 ### Reference
 
-`melgen`, `markov`, `sprout` and `counterpointer` in JigDAW.
+`melgen`, `markov`, `sprout` and `counterpointer` in Jiggy.
 - Built as planned, with these choices. A bar's rhythm is a function of its motif alone (a note starts on a step if a hash of the motif and the step is below min(1, 2 × weight × Density), with weights 1 for the first step, 0.9 for a beat, 0.55 for an eighth and 0.25 for a sixteenth), so a repeat has the same rhythm without remembering it.
 - A motif's pitches are a walk through the scale from a starting note near the middle of the range: each step is a scale step or two (or, with the chance Leap, a leap of two to four), with a pull back towards the middle, bouncing off the ends of the range. A repeat is the same walk moved by 0, 1, -1 or 2 scale steps.
 - A note lasts until the next one starts, less 8% (a phrase's last note until the end of its bar), so the line is legato, not a staccato of gates.
 - Velocity is 80 to 89, 14 more on the beat.
-- Not built: Phrase lengths other than 1, 2, 4 and 8 bars, a rest-only bar, melodic contour shapes (arch, wave), call and response, and the editor.
+- A Contour (added 2026-12-22) is a centre line over the phrase, reaching 70% of the way from the
+  middle of the range to its ends. The walk about it is halved, so the shape is what is heard. It
+  moves the cadence only by where the line is when it gets there. In the test, each bar of a
+  four-bar phrase sits more than three semitones from its neighbours, as the shape says.
+- An answer has its call's motifs, so it needs no memory of it. If the range has no note for an
+  open or a closed ending, the phrase ends as it would alone.
+- Not built: Phrase lengths other than 1, 2, 4 and 8 bars, a rest-only bar, and the editor.

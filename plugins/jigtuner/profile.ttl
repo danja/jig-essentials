@@ -52,20 +52,20 @@
     jig:location <jigtuner.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-RzaCfbuJVuktrMCS5pOKNUawhSsKoGhGj/JuGgmkmx8PNpoMn8dZfpy/2mDHiP+G" .
+    jig:integrity "sha384-o4gp8f1c6eOeFfiDWWNBKM6VKzpToF2j1LwK4jPrQCpm9/KDyU5oy10/NO4A0iJ0" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigtuner-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigtuner" ;
-    jig:integrity "sha384-sayO5Sdtw0KEXXiWFJXxiwQ4LyUdkmP0IWFDEHTKbkK0xslxinc5QBqhWsKfCWNz" .
+    jig:integrity "sha384-rZ+OHcahk0hG7gD6qz0JmB4MOIzPU53yD35XvvbBQcG+B+g6kx4+CDsM1Bj115Yt" .
 
 <#ui>
     a jig:UserInterface ;
     jig:location <ui/index.html> ;
     jig:mediaType "text/html" ;
-    jig:integrity "sha384-FEc89aDz2UOl11GCQo4mCi71AbW/R51fqduzlv9eyBCJJoWQzyNWCn/AOo4WhpWc" .
+    jig:integrity "sha384-oddQpOCVr2AlXAhNNmWPT9pcILoFKzn+2dZmzzzGHftudkjMhXkLi/QfgvyjLQ6m" .
 
 <#reference>
     a lv2:InputPort , lv2:ControlPort ;

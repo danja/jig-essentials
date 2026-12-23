@@ -53,20 +53,20 @@
     jig:location <jiggate.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-yh+zrGNCCq26ykSTVFLtYlftJ8yNEOtRGbRBqyocmowdHVbx0W37gezwVAVawpeu" .
+    jig:integrity "sha384-UN9gNP3LqiFCOHIOKF7E0PS6sQt8v+dobXOfPLUwvIWR31vrYxGkxOeJkARJDQR1" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jiggate-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jiggate" ;
-    jig:integrity "sha384-lvRl6ytBkUTc5hHM6MtvdT/VLSFGFzUucUVJG5HbG9/bxMfhk91XcApIi4N0U/3i" .
+    jig:integrity "sha384-K8fazfg//AqxItgaKqw9+Zgi4yn1z5Qz9khtn2vlwmJ5NteREey7Vjj0KQHOxHmH" .
 
 <#ui>
     a jig:UserInterface ;
     jig:location <ui/index.html> ;
     jig:mediaType "text/html" ;
-    jig:integrity "sha384-0LLO/SDEwoYUo2pV1EvaXmumiqnefESfKV8IZpAGslN6cYCKMnC4LlV4s7hmCZSY" .
+    jig:integrity "sha384-ZprqI5mkZxVOIEfTejhtoxyTkDm8WXQcK4bzKPw6+V2UWYs24YQJvlx4qfQHLMYR" .
 
 <#mode>
     a lv2:InputPort , lv2:ControlPort ;

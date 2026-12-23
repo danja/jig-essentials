@@ -52,20 +52,20 @@
     jig:location <jigspect.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-/AEGSsJYJIuOfRcz3xlLBqAdxP+mL4fC5qeEOv26AFrzWuWheazucjsyUBTW8/p6" .
+    jig:integrity "sha384-PtKB+hUNSTWhJVmXtdWfWKP4ZCjYjYEaGSfA0OSty556EkHCQ7Hp9A5q/oktUe9o" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigspect-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigspect" ;
-    jig:integrity "sha384-nOPj7W1nWYxAGmOW83eLj8U1sX/UhFnTs9ctC5e1EfkEfPlKcAUFKMG9IwlqNgeS" .
+    jig:integrity "sha384-5ON3R24OXhDvdOJyqQ5JJXWrdZtZ/RcoMlPQ/LnZEap95q7gDQDlh0pS5n1dQQP9" .
 
 <#ui>
     a jig:UserInterface ;
     jig:location <ui/index.html> ;
     jig:mediaType "text/html" ;
-    jig:integrity "sha384-j9LVmlsUh1Ep8ixFtUAB+a8vAD1k2ov7u7qB7VobkXkJo9Q1LtJxB3tbeSKxR7+M" .
+    jig:integrity "sha384-xXp4LvZAYN4njGkBJOOn300dpbbafeH5NB9lsV5cOkjCW7fTtC648SmEQr4DUhIE" .
 
 <#resolution>
     a lv2:InputPort , lv2:ControlPort ;

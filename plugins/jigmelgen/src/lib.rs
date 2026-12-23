@@ -4,7 +4,8 @@
 // the seed and the bar (a phrase's first bar always has the phrase's own motif, and a later bar has it
 // again or a fresh one by the Repetition); its pitches walk the scale by steps and leaps from a
 // starting note; strong beats are pulled to the chord's tones, and the end of a phrase lands on the
-// tonic, third or fifth. Everything is a pure function of (seed, bar, step), so any block size, a
+// tonic, third or fifth. A Contour bends the walk to a shape over the phrase, and with Call and
+// answer every second phrase is the one before it with an ending that closes. Everything is a pure function of (seed, bar, step), so any block size, a
 // loop and an offline render agree. design.md is the plan.
 
 #![cfg_attr(target_arch = "wasm32", no_std)]
@@ -26,6 +27,27 @@ const SCALE_OF: [usize; 7] = [0, 1, 2, 3, 5, 7, 4];
 const PHRASE_BARS: [i64; 4] = [1, 2, 4, 8];
 /// The most steps in a bar this plays (a bar of 8 beats).
 const MAX_STEPS: usize = 32;
+/// How far a Contour reaches from the middle of the range, as a part of the half range; the walk
+/// about it is halved, so the shape is what is heard.
+const CONTOUR_REACH: f64 = 0.7;
+/// Where a phrase may end, in semitones above the tonic: a phrase alone, a call and its answer.
+/// Every scale has a fifth, so a call always has somewhere to stay open.
+const REST: [i32; 4] = [0, 3, 4, 7];
+const OPEN: [i32; 2] = [2, 7];
+const CLOSED: [i32; 1] = [0];
+
+/// Where a contour is, from -1 (low) to 1 (high), `x` of the way through the phrase. 0 is Free.
+fn contour(shape: u32, x: f64) -> f64 {
+    match shape {
+        1 => 2.0 * x - 1.0,
+        2 => 1.0 - 2.0 * x,
+        3 => 1.0 - 2.0 * libm::fabs(2.0 * x - 1.0),
+        4 => 2.0 * libm::fabs(2.0 * x - 1.0) - 1.0,
+        5 => libm::sin(2.0 * core::f64::consts::PI * x),
+        _ => 0.0,
+    }
+}
+
 /// A motif's most notes in a bar.
 const MAX_NOTES: usize = MAX_STEPS;
 
@@ -55,11 +77,19 @@ struct Tune {
     per_bar: i64,
     held: u128,
     from_midi: bool,
+    contour: u32,
+    answer: bool,
 }
 
 impl Tune {
-    /// The motif a bar has: the phrase's own, again or a new one.
+    /// Whether a bar is in an answer: the second phrase of each pair.
+    fn answers(&self, bar: i64) -> bool {
+        self.answer && bar.div_euclid(self.phrase).rem_euclid(2) == 1
+    }
+
+    /// The motif a bar has: the phrase's own, again or a new one. An answer has its call's.
     fn motif(&self, bar: i64) -> (u32, i32) {
+        let bar = if self.answers(bar) { bar - self.phrase } else { bar };
         let phrase = bar.div_euclid(self.phrase);
         let within = bar.rem_euclid(self.phrase);
         let own = hash(self.seed, phrase as u32, 0x707);
@@ -161,6 +191,18 @@ impl Tune {
         i
     }
 
+    /// The scale index in the range nearest `i` whose note is one of these intervals above the tonic.
+    fn nearest_of(&self, intervals: &[i32], i: i32, lo: i32, hi: i32) -> Option<i32> {
+        let mut best = None;
+        for j in lo..=hi {
+            let interval = (scale::note(self.scale, self.key, j) - self.key).rem_euclid(12);
+            if intervals.contains(&interval) && best.map_or(true, |b: i32| (j - i).abs() < (b - i).abs()) {
+                best = Some(j);
+            }
+        }
+        best
+    }
+
     /// The note for step `step` of bar `bar`, if one starts there, and its length in steps.
     fn note(&self, bar: i64, step: usize) -> Option<(u8, usize)> {
         let b = self.bar(bar);
@@ -169,20 +211,20 @@ impl Tune {
         let last_bar_of_phrase = bar.rem_euclid(self.phrase) == self.phrase - 1;
         let last_note = n + 1 == b.count;
         let mut i = self.walk(b.motif, n, b.lift, lo, hi);
+        if self.contour > 0 {
+            let through = (bar.rem_euclid(self.phrase) * self.per_bar + step as i64) as f64 / (self.phrase * self.per_bar) as f64;
+            let (centre, reach) = ((lo + hi) / 2, CONTOUR_REACH * 0.5 * (hi - lo) as f64);
+            i = self.fold(centre + libm::round(reach * contour(self.contour, through)) as i32 + (i - centre) / 2, lo, hi);
+        }
         if step % 4 == 0 {
             i = self.to_chord(i, &self.chord(bar), lo, hi);
         }
         if last_bar_of_phrase && last_note {
             // The cadence: the tonic, the third (minor or major, whichever the scale has) or the fifth of
-            // the key, nearest where the line is.
-            let mut best = (i32::MAX, i);
-            for j in lo..=hi {
-                let interval = (scale::note(self.scale, self.key, j) - self.key).rem_euclid(12);
-                if matches!(interval, 0 | 3 | 4 | 7) && (j - i).abs() < best.0 {
-                    best = ((j - i).abs(), j);
-                }
-            }
-            i = best.1;
+            // the key, nearest where the line is. A call stays open and its answer closes; where
+            // the range has no such note, they end as any phrase does.
+            let ends: &[i32] = if !self.answer { &REST } else if self.answers(bar) { &CLOSED } else { &OPEN };
+            i = self.nearest_of(ends, i, lo, hi).or_else(|| self.nearest_of(&REST, i, lo, hi)).unwrap_or(i);
         }
         let end = if n + 1 < b.count { b.at[n + 1] as usize } else { self.per_bar as usize };
         Some((scale::note(self.scale, self.key, i).clamp(0, 127) as u8, (end - step).max(1)))
@@ -214,6 +256,8 @@ impl JigMelGen {
             per_bar,
             held: self.held,
             from_midi: self.p[param::HARMONY as usize] >= 0.5,
+            contour: self.p[param::CONTOUR as usize] as u32,
+            answer: self.p[param::ANSWER as usize] >= 0.5,
         }
     }
 }

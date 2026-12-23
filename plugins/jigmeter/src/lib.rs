@@ -15,7 +15,7 @@
 #![cfg_attr(target_arch = "wasm32", no_std)]
 
 mod params;
-use jig_dsp::{Io, Loudness, Plugin, TruePeak};
+use jig_dsp::{Io, Loudness, Plugin, Scatter, TruePeak, SCATTER};
 use params::{param, reading};
 
 const CHANNELS: usize = 2;
@@ -32,6 +32,7 @@ struct Meter {
     squares: [f64; CHANNELS],
     product: f64,
     last_reset: f32,
+    scatter: Scatter,
 }
 
 impl Meter {
@@ -56,6 +57,7 @@ unsafe impl Plugin for Meter {
         self.loudness.set_rate(rate);
         self.true_peak = [TruePeak::new(), TruePeak::new()];
         self.average = libm::exp(-1.0 / (AVERAGE_SECONDS * rate));
+        self.scatter.init(rate as f32);
         // The first value the host sends for Reset is its default, not a press.
         self.last_reset = f32::NAN;
         self.reset();
@@ -84,6 +86,7 @@ unsafe impl Plugin for Meter {
             let r = io.input[1][n];
             io.output[0][n] = l;
             io.output[1][n] = r;
+            self.scatter.track(l, r);
 
             self.loudness.process(l, r);
             let tl = self.true_peak[0].process(l);
@@ -127,6 +130,7 @@ unsafe impl Plugin for Meter {
         r[reading::RMS_LEFT] = libm::sqrt(self.squares[0]) as f32;
         r[reading::RMS_RIGHT] = libm::sqrt(self.squares[1]) as f32;
         r[reading::SAMPLE_PEAK_MAX] = self.sample_peak_max;
+        self.scatter.write(&mut r[reading::DOT_L0..reading::DOT_L0 + 2 * SCATTER]);
     }
 }
 

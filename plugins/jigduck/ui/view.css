@@ -1,0 +1,5 @@
+/* plugins/jigduck/ui/view.css: the drawn curve, after ui/common.css. */
+.drawing { cursor:crosshair; touch-action:none; }
+.point { fill:var(--accent); stroke:var(--fg); stroke-width:1.5; }
+.point:focus-visible { outline:none; stroke:var(--cut); stroke-width:4; }
+.row[hidden] { display:none; }

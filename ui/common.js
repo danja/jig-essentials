@@ -85,6 +85,10 @@ const jig = (() => {
   const db = amplitude => amplitude > 0 ? 20 * Math.log10(amplitude) : -Infinity
   const hz = f => f >= 1000 ? `${(f / 1000).toFixed(f >= 10000 ? 1 : 2)} kHz` : `${Math.round(f)} Hz`
 
+  const NOTES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B']
+  /** A whole MIDI note's name, where 60 is C4. */
+  const note = midi => `${NOTES[((midi % 12) + 12) % 12]}${Math.floor(midi / 12) - 1}`
+
   function make (node, attributes, children) {
     for (const [name, value] of Object.entries(attributes ?? {})) {
       if (name.startsWith('on')) node.addEventListener(name.slice(2), value)
@@ -170,5 +174,5 @@ const jig = (() => {
   }
 
   return { params, ports: PORTS, set, begin, end, trigger, relay, reading, onParam, onReadings,
-    reducedMotion, onReducedMotion, $, el, svg, meters, components: {}, fixed, minus, db, hz, start }
+    reducedMotion, onReducedMotion, $, el, svg, meters, components: {}, fixed, minus, db, hz, note, start }
 })()

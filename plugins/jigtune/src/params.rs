@@ -34,4 +34,5 @@ pub const PORTS: [[f32; 3]; param::COUNT] = [
 pub mod reading {
     pub const DETECTED: usize = 0;
     pub const CORRECTION: usize = 1;
+    pub const TARGET: usize = 2;
 }

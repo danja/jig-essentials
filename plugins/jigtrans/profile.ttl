@@ -52,20 +52,20 @@
     jig:location <jigtrans.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-YMPZlf10QG27gUtXUeHfnni8HTj3yLQpMRBHEIiCDNj60OGesl0bp+5yJ44P9NW4" .
+    jig:integrity "sha384-Ebn+tx00pxQASf75xIXC42wu93kwEAGerDBhHNA2dJ/wXzc39F+6wyKqXDjFD8dx" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigtrans-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigtrans" ;
-    jig:integrity "sha384-3EYofyeTUxoi8qUyHaxdYjUyi7UKeP3SyhIqgYPq49ZQ8ZArdV0wd/RCTHT+zGM8" .
+    jig:integrity "sha384-IbxH0WZ2/JIDqn/8b2EpNXfOp2jQC4z2O9QubY9rJkGispfGVCb6nld6IPB9Z3ZM" .
 
 <#ui>
     a jig:UserInterface ;
     jig:location <ui/index.html> ;
     jig:mediaType "text/html" ;
-    jig:integrity "sha384-y6swOzjgmHd0QATs83uX1JLQWaT8peZ8rPKgw9k22n/7IR5zOex9+GlfHbJ5L4be" .
+    jig:integrity "sha384-O0uvyy6jAThCzNx7+seA0/lom9OThOQOCSGcTHZ/h0LT/ktBV7FsO8tt0V/S2Ctv" .
 
 <#attack_gain>
     a lv2:InputPort , lv2:ControlPort ;

@@ -53,20 +53,20 @@
     jig:location <jigharmony.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-rSCozDDfOLwHa3tWGLE6BdAJ7nDW6OfhuuFpNDeIPUna1/SruYJrCpiFlZPJyOF4" .
+    jig:integrity "sha384-XHjWYdpwfptLHnDk0l2b1eBAFHWIJmEETRkfXne0hUk1wlwHFM3r1cWEhwkvXjof" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigharmony-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigharmony" ;
-    jig:integrity "sha384-rz7NIHrLrlawepXMSAhps0VB1DTi58Vxg+xd0DMHcgtaI6xsO7ITJ8A7KGLx96i7" .
+    jig:integrity "sha384-JiZbSb9f7GdKc9r59OvLwws1vR5Ik+Nx0Ftn/m7rVM0Bxaczac70/KTy5VImYi7s" .
 
 <#ui>
     a jig:UserInterface ;
     jig:location <ui/index.html> ;
     jig:mediaType "text/html" ;
-    jig:integrity "sha384-3VzMe4fm884RYox2TlDgdEGbVdYIbJ4MrMdeo/8YtS1azCcZreuG4pxn61bQTj5N" .
+    jig:integrity "sha384-pi9koSyy8IQYozJ/LTlusvdCF8/1NEiIafGx/gI9C/l+j8ws0uX4lb/66ViOh2ad" .
 
 <#mode>
     a lv2:InputPort , lv2:ControlPort ;

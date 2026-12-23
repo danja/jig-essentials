@@ -51,20 +51,20 @@
     jig:location <jigvoc.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-ECPbwIDm+tX6icq9FTLRzHYzcSgIzQXAOY/YcA65EfH8ljv6MrKRyh48WHhw2PM3" .
+    jig:integrity "sha384-3NgKPEUmaaIVXs4mQg+FCzexPBqFH+tR6rUSRlfn0chW1G82FUqIQ0ywwCndZ1OK" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigvoc-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigvoc" ;
-    jig:integrity "sha384-4980SkCQab+LFgR7cz4kG8tOD8o/a+6vL9/A7gg0KBT6Jwhi0r3wqgqvaLO9KkGL" .
+    jig:integrity "sha384-p5sxSzo/6SbHL+FBeU1WFfs6uGHcy7bfvOcM4uh1vUxGz7VJwI8oMwwtee0tacHv" .
 
 <#ui>
     a jig:UserInterface ;
     jig:location <ui/index.html> ;
     jig:mediaType "text/html" ;
-    jig:integrity "sha384-XdfJnDTn8RN/TVKUkoZM17Pbe9THD3AIiN0E4wnGk7NvUx2S8T/222E2/mZ+QyjG" .
+    jig:integrity "sha384-cckgkImXnJ7XPcEqHPdo1OuTp2h/y2rM1R5Ep04+U2AKuqlqxalivPj0LpI5PRkA" .
 
 <#rumble_on>
     a lv2:InputPort , lv2:ControlPort ;

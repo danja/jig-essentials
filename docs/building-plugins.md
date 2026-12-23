@@ -9,7 +9,7 @@ Read these when a step points to them. You do not need them before you start.
 
 - `docs/common-dsp.md`: the shared DSP crate, its blocks and stages, and the conventions.
 - `docs/common-ui.md`: the editor runtime, components, colours and accessibility.
-- `~/github/jigdaw/docs/host-plugin-contract.md`: the format. Where anything here disagrees
+- `~/github/jig-spec/docs/host-plugin-contract.md`: the format. Where anything here disagrees
   with it, the contract wins.
 
 ## 0. Know what you are building
@@ -83,6 +83,7 @@ table in `design.md`, in the same order.
 | `meters` | no | A meters-only editor with no `ui/view.js` (see `docs/common-ui.md`) |
 | `asset` | no | A file the user loads: `{ key, file, mediaType, maxBytes }`, where `file` is the default the plugin ships with |
 | `state` | no | `true` if the plugin keeps something besides its parameters (a learned profile) that must be saved with the project: implement `save_state` and `load_state`, up to `STATE_BYTES` (8192) bytes, versioned |
+| `messages` | no | `true` if its `ui/view.js` sends the module messages with `jig.relay(bytes)`: implement `message`. The processor passes a `Uint8Array` or `ArrayBuffer` of 1 to 8192 bytes, between blocks; a plugin without it ignores them |
 | `cautions` | no | Sentences a user must know before using it |
 | `licenceId` | no | Defaults to `'MIT'`. A port of downspout code keeps that code's licence |
 
@@ -198,6 +199,7 @@ Copy from a built plugin that is close to yours:
 | `set_transport(&Transport)` | `transport: true`, or a generator |
 | `asset_buffer` / `asset_loaded` | It has an `asset` (an impulse response, a sample) |
 | `save_state` / `load_state` | `state: true`: the plugin saves its own bytes with the project (the processor returns them under the key `state`) |
+| `message(&[u8])` | `messages: true`: bytes from its own editor. Untrusted, so check every byte and ignore what does not parse. Keep what it changes in the state if it should be saved (JigBeatGen's grid) |
 
 A generator writes MIDI with `io.midi.send(frame, status, data1, data2)`, but in practice does it
 through `jig_dsp::clock::Driver`:
@@ -337,7 +339,10 @@ means a field is not zero at start. Make it zero and build it in `init`.
    what is measured, and what is not done yet.
 3. `docs/common-dsp.md`: mark any new block or stage as built, and list the plugin under
    what it uses.
-4. Log any mistake in `MISTAKES.md`, newest first: what happened, root cause, prevention.
+4. `bin/site-groups.js`: put the plugin in a group for the published site. Then take its
+   picture with `CHROME=/path/to/chrome npm run screenshots -- <name>`, and again whenever its
+   interface changes. `bin/screenshot-settings.js` chooses what the picture shows.
+5. Log any mistake in `MISTAKES.md`, newest first: what happened, root cause, prevention.
 
 ## 10. Done means all of this
 

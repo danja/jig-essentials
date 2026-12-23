@@ -164,3 +164,73 @@ fn it_stays_bounded_and_the_block_size_does_not_matter() {
     let y = s.run(480, |n| if n % 5 == 0 { [f32::NAN, f32::INFINITY, 0.0, 0.0] } else { [0.3, 0.3, 0.0, 0.0] });
     assert!(y[0].iter().all(|v| v.is_finite()));
 }
+
+/// What is left in the tail at `hz`, from a second to two seconds after a burst at 440 Hz.
+fn after_a_burst(shimmer: f32, hz: f32) -> f32 {
+    let mut s = fresh();
+    s.set(param::DECAY, 4.0);
+    s.set(param::SHIMMER, shimmer);
+    s.run(9600, |_| [0.0; 4]);
+    let x = sine(0.3, 440.0);
+    let y = s.run(3 * 48000, |n| if n < 48000 { [x(n), x(n), 0.0, 0.0] } else { [0.0; 4] });
+    // The shifter's splices spread a tone, so look at the band about it.
+    (-20..=20).map(|k| amplitude(&y[0][2 * 48000..], 0, hz + k as f32 * 2.0).powi(2)).sum::<f32>().sqrt()
+}
+
+#[test]
+fn shimmer_adds_the_octaves_above() {
+    for octave in [880.0, 1760.0] {
+        let (off, on) = (after_a_burst(0.0, octave), after_a_burst(100.0, octave));
+        assert!(db(on / off) > 20.0, "{octave} Hz: {off} without, {on} with");
+    }
+}
+
+#[test]
+fn shimmer_stays_bounded_and_a_frozen_tail_does_not_take_it() {
+    // The first is the smallest space with the longest decay, whose loop has the least to spare:
+    // unfiltered, 16 kHz folded onto itself there and ran away within ten seconds.
+    for (character, size) in [(0.0, 0.0), (1.0, 100.0), (2.0, 30.0)] {
+        let mut s = fresh();
+        s.set(param::CHARACTER, character);
+        s.set(param::SIZE, size);
+        s.set(param::DECAY, 30.0);
+        s.set(param::SHIMMER, 100.0);
+        let x = noise(7);
+        let y = s.run(16 * 48000, |n| [0.5 * x(n), 0.5 * x(n), 0.0, 0.0]);
+        let level = rms(&y[0][15 * 48000..]);
+        assert!(level < 2.0, "character {character}: {level}");
+        // And it dies when the input stops. Each octave feeds the next, so the loss starts slowly
+        // and gathers pace; a loop that fed itself would not.
+        let y = s.run(24 * 48000, |_| [0.0; 4]);
+        let second = |n: usize| rms(&y[0][(n - 1) * 48000..n * 48000]);
+        let (early, late) = (db(second(12) / second(4)), db(second(24) / second(16)));
+        assert!(late < -8.0 && early < 0.0, "character {character}: {early} dB then {late} dB in eight seconds");
+    }
+    let mut s = fresh();
+    s.set(param::SHIMMER, 100.0);
+    let x = noise(3);
+    s.run(48000, |n| [x(n) * 0.5, x(n) * 0.5, 0.0, 0.0]);
+    s.set(param::FREEZE, 1.0);
+    s.run(24000, |_| [0.0; 4]);
+    let a = s.run(24000, |_| [0.0; 4]);
+    let b = s.run(24000 * 8, |_| [0.0; 4]);
+    assert!(db(rms(&b[0][24000 * 7..]) / rms(&a[0])).abs() < 1.5);
+}
+
+#[test]
+fn shimmer_dies_away_and_leaves_nothing_behind_when_turned_off() {
+    let mut s = fresh();
+    s.set(param::DECAY, 0.5);
+    s.set(param::SHIMMER, 100.0);
+    let x = noise(4);
+    s.run(24000, |n| [x(n), x(n), 0.0, 0.0]);
+    let y = s.run(48000 * 12, |_| [0.0; 4]);
+    assert!(peak(&y[0][48000 * 11..]) < 1.0e-6, "{}", peak(&y[0][48000 * 11..]));
+    // Off while sounding, silence, then on again: nothing old comes out.
+    s.run(24000, |n| [x(n), x(n), 0.0, 0.0]);
+    s.set(param::SHIMMER, 0.0);
+    s.run(48000 * 6, |_| [0.0; 4]);
+    s.set(param::SHIMMER, 100.0);
+    let y = s.run(48000, |_| [0.0; 4]);
+    assert!(peak(&y[0]) < 1.0e-5, "{}", peak(&y[0]));
+}

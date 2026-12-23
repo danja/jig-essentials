@@ -29,7 +29,12 @@ const WINDOW_SLEW: f64 = 0.005;
 
 impl<const N: usize> LiveShifter<N> {
     pub fn init(&mut self, rate: f32) {
-        self.window = (LIVE_WINDOW_MS * 0.001 * rate) as f64;
+        self.init_window(rate, LIVE_WINDOW_MS);
+    }
+
+    /// As `init`, with a sweep window of `ms`: longer splices less often and delays more.
+    pub fn init_window(&mut self, rate: f32, ms: f32) {
+        self.window = ((ms * 0.001 * rate) as f64).clamp(64.0, FractionalDelay::<N>::max_delay() as f64);
         self.wanted = self.window;
         self.reset();
     }

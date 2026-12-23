@@ -5,6 +5,8 @@
 // the order src/lib.rs writes them. Levels are linear amplitude, loudness is
 // LUFS, range is LU; -inf means nothing measured yet, and NaN correlation
 // means silence.
+import { dots } from '../../bin/stages.js'
+
 export default {
   name: 'jigmeter',
   label: 'JigMeter',
@@ -25,5 +27,6 @@ export default {
       comment: 'The integrated loudness you are aiming for. The editor shows how far the programme is from it.' }
   ],
   readings: ['peak_left', 'peak_right', 'true_peak_max', 'momentary', 'short_term', 'integrated',
-    'range', 'momentary_max', 'correlation', 'rms_left', 'rms_right', 'sample_peak_max']
+    'range', 'momentary_max', 'correlation', 'rms_left', 'rms_right', 'sample_peak_max',
+    ...dots]
 }

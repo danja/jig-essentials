@@ -17,7 +17,8 @@ pub mod param {
     pub const FREEZE: u32 = 10;
     pub const MIX: u32 = 11;
     pub const OUTPUT: u32 = 12;
-    pub const COUNT: usize = 13;
+    pub const SHIMMER: u32 = 13;
+    pub const COUNT: usize = 14;
 }
 
 /// Default, minimum and maximum of each port.
@@ -35,8 +36,10 @@ pub const PORTS: [[f32; 3]; param::COUNT] = [
     [0.0, 0.0, 1.0],
     [25.0, 0.0, 100.0],
     [0.0, -24.0, 24.0],
+    [0.0, 0.0, 100.0],
 ];
 
 pub mod reading {
     pub const LEVEL: usize = 0;
+    pub const SAMPLE_RATE: usize = 1;
 }

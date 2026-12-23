@@ -52,20 +52,20 @@
     jig:location <jigfilter.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-V/vsw6to+Lls+eWDk6xrB3eiAbsU0BfplBjx8/w7hDzjGsC9VEpKWv4ctbnb3dMa" .
+    jig:integrity "sha384-sO1jJOCKLG1m05LXk62g69fImpfrj7/lLUKer3tvVyDWPP/xzr3RWcMMoD47A1Uj" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigfilter-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigfilter" ;
-    jig:integrity "sha384-fCy9z/cUGrZGQ4FlmmGgBWt3FBZ//THsasvw6bb6F2IzULirT2PBqYbz/GryTpY0" .
+    jig:integrity "sha384-DqQV9u8+oPuKxBAIRQwuujBooFsrO6GN43F7uL6/QcXnFS9rYksxr8wsRoHi2L0r" .
 
 <#ui>
     a jig:UserInterface ;
     jig:location <ui/index.html> ;
     jig:mediaType "text/html" ;
-    jig:integrity "sha384-4wkghUWJUJcDPy8xPfuU/d4yU20mhrku0wfqe1GE5zu6cyO8JjDfldeigwG6ys7R" .
+    jig:integrity "sha384-frgRVbm6d0iAr5/woKayKQ0y+8nYKT1mozkquTpTXQuTBD3zpiOV0CYWffavl0Wb" .
 
 <#model>
     a lv2:InputPort , lv2:ControlPort ;

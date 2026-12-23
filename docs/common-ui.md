@@ -5,13 +5,13 @@ are the generated panel), skins, `jig:ui` editors, the shared editor runtime and
 the visual tokens, and the accessibility patterns. `docs/common-dsp.md` is the companion for
 the audio side.
 
-The governing rules are JigDAW's: contract section 9, `messaging.md` section 2, and
+The governing rules are the Jig specification's: contract section 9, `messaging.md` section 2, and
 `docs/plugin-ui.md`. Where this document and those disagree, they win.
 
 ## 1. Where things stand
 
-The generated panel is still the default. Fifteen plugins have a hand-written `ui/view.js`;
-ten more use the generated meters-only editor. Every editor is inlined by
+The generated panel is still the default. Twenty-two plugins have a hand-written `ui/view.js`;
+four more use the generated meters-only editor. Every editor is inlined by
 `bin/generate.js` after `ui/common.js` and `ui/common.css`, so the profile digest covers
 everything the page runs. The remaining editor gaps are tracked in `TODO.md`.
 
@@ -119,7 +119,9 @@ The `jig` object: `params`, `ports`, `set`, `begin`, `end`, `trigger`, `relay`, 
   a drag. `end()` with no symbols closes all open gestures, and losing focus does the same.
   Keyboard steps are discrete edits and are not bracketed.
 - `trigger(symbol)` presses a trigger port (contract 5.6).
-- `relay(payload)` sends an opaque payload to the processor.
+- `relay(payload)` sends an opaque payload to the processor. A plugin that declares
+  `messages: true` gets bytes (a `Uint8Array`) in its module's `message`; others ignore it.
+  The view draws the result from the readings the module sends back, as with parameters.
 - `ports` is the inlined `PORTS` table until `init` arrives, then the host's profile ports
   mapped into the same array and object. Views keep the reference they were given.
 - `reducedMotion()` and `onReducedMotion(fn)` expose `prefers-reduced-motion`; animated
@@ -144,20 +146,23 @@ further work.
 | `handle` | focusable, draggable point with keyboard map and gestures | exists; uses `freqGraph` | EQ bands, Comp crossovers, Filter, Duck and TapeStop points, Sampler markers |
 | `transferCurve` | input dB against output dB, unity line, live dot | exists | Comp, Glue, Gate. Distort draws a waveshaper, sample against sample, in its own view, from `curves.shaper` |
 | `gainHistory` | scrolling history of gain-reduction readings, with the deepest as text | exists; uses `figures` | Glue, Limit (both use it) |
-| `envelopeEditor` | breakpoints over a beat or time axis | to write | Duck, TapeStop |
-| `correlation`, `goniometer` | phase readings, and a scatter of samples | to write | Meter, Stereo |
-| `pitchDisplay` | note, cents, strobe | to write | Tuner, Tune |
+| `envelopeEditor` | breakpoints over a beat or time axis | to write. Duck draws 17 fixed points in its own view | TapeStop |
+| `goniometer` | a scatter of 64 recent sample pairs, with its shape in a sentence | exists; needs `dots` last in `readings` | Meter, Stereo (both use it) |
+| `pitchDisplay` | note, cents, strobe | in Tuner's own view; Tune draws a trace in its own | Tuner |
 | `waveform` | overview with markers and zones | to write | Sampler, IR |
-| `stepGrid` | one row of play/rest steps as buttons, with the resting steps in a sentence | exists, one lane; several lanes and the current step still to write | Arp (uses it); BeatGen, PMix, BassGen |
-| `keyboard`, `scaleChooser` | keys held or chosen, scale degrees | to write | Harmony, ChordGen, MelGen, Tune, Arp |
+| `stepGrid` | one row of play/rest steps as buttons, with the resting steps in a sentence | exists, one lane; several lanes and the current step still to write | Arp (uses it); PMix, BassGen. BeatGen's three-state grid (pattern, locked, forbidden), with lanes, a current step and arrow-key movement, is in its own view for now |
+| `keyboard` | notes marked on a piano keyboard; display only, and the view says them as text | exists | Harmony (uses it); ChordGen, MelGen, Arp |
+| `scaleChooser` | scale degrees | to write | ChordGen, MelGen, Tune |
 
 Components that draw a curve from parameters use **`ui/curves.js`** (exists): the analogue EQ
 prototypes from `eq.rs`, the `GainComputer` curve from `dynamics.rs`, JigDistort's shaper
-(`shaper`) and JigFilter's SVF and ladder responses (`filterGain`). They are pure: a caller
+(`shaper`), JigFilter's SVF and ladder responses (`filterGain`), the `jig_dsp::lfo` shapes
+(`lfoValue`, used by JigMod), JigVerb's decay time (`decayTime`) and JigDelay's repeats
+(`echoes`). They are pure: a caller
 passes the settings, so a test can evaluate them without a host. `jig.curves` exposes them to
 a view. `tests/curves.test.js` checks the EQ and dynamics constants against the Rust and the
-maths directly; JigEQ, JigComp and JigFilter hold their curves against their built modules,
-and the JigDistort and JigFilter tests check their own constants.
+maths directly; JigEQ, JigComp, JigFilter, JigVerb and JigDelay hold their curves against their built
+modules, and the JigDistort, JigFilter and JigVerb tests check their own constants.
 
 ## 6. Visual design
 
@@ -233,7 +238,8 @@ WCAG 2.2 AA is required for every editor and skin. These patterns make it routin
 
 ## 8. Testing editors
 
-Per plugin, in its Node test (`tests/jigeq.test.js` is the model):
+Per plugin, in its Node test (`tests/jigharmony.test.js` is a short model; `openEditor` in
+`tests/support.js` runs a generated page in a stub frame):
 
 - the editor's `PORTS` and `READINGS` equal the profile's and the Rust tables;
 - `ui/index.html` contains the current `view.js` (the generated file is up to date);

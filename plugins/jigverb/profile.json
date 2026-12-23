@@ -194,6 +194,17 @@
       "comment": "Gain after everything else.",
       "displayPriority": 40,
       "paramIndex": 12
+    },
+    {
+      "symbol": "shimmer",
+      "name": "Shimmer",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 75,
+      "comment": "Feeds the tail back in an octave higher, again and again, for a rising glow. 0 is off.",
+      "paramIndex": 13
     }
   ]
 }

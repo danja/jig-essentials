@@ -1,7 +1,7 @@
 // plugins/jigmod/plugin.js
 //
 // What JigMod is; bin/generate.js makes the profile, src/params.rs, the
-// processor and, from `meters`, the editor. design.md says what each port is
+// processor and, with ui/view.js, the editor. design.md says what each port is
 // for. Every control stays in every mode; a port that only some modes use says
 // so at the start of its comment.
 import { mix, output } from '../../bin/stages.js'
@@ -43,8 +43,6 @@ export default {
     mix({ default: 50, displayPriority: 90, comment: 'Blend with the unprocessed signal. Chorus, flanger and phaser; tremolo and auto-pan always act in full.' }),
     output({ displayPriority: 40 })
   ],
-  readings: ['position'],
-  meters: [
-    { label: 'LFO', reading: 'position', kind: 'text', unit: '', digits: 2 }
-  ]
+  // The editor is ui/view.js: the LFO's shape for both sides, with a playhead.
+  readings: ['position', 'phase']
 }

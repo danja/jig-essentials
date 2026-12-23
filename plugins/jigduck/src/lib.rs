@@ -28,6 +28,16 @@ const KEY_RELEASE_MS: f32 = 50.0;
 /// A sidechain re-arms once the key has fallen this far under the sensitivity.
 const REARM_DB: f32 = 6.0;
 
+/// The Shape that is drawn by hand, and how many levels it has, evenly spaced through the dip.
+const DRAWN: usize = 5;
+const POINTS: usize = 17;
+/// Editor messages: PAINT, the first point, then a level in percent for it and those after it;
+/// COPY and one of the other shapes, to start from.
+const PAINT: u8 = b'P';
+const COPY: u8 = b'S';
+/// How fast the sound follows an edit, so drawing while it plays does not click.
+const EDIT_MS: f32 = 5.0;
+
 #[derive(Clone, Copy, PartialEq)]
 enum Source {
     Beat,
@@ -61,6 +71,11 @@ struct JigDuck {
     output: Output,
     last_gain: f32,
     elapsed: f64,
+    /// The drawn curve in percent of Depth, and the levels in use, 0 to 1, on their way to it.
+    points: [u8; POINTS],
+    drawn: [f32; POINTS],
+    redrawing: bool,
+    edit_rate: f32,
 }
 
 /// How deep the dip is, 0 to 1, a fraction `p` of the way through it.
@@ -81,6 +96,13 @@ fn shape_at(shape: usize, p: f32, k: f32) -> f32 {
     }
 }
 
+/// The drawn curve: straight lines between its points.
+fn drawn_at(points: &[f32; POINTS], p: f32, k: f32) -> f32 {
+    let at = libm::powf(p.clamp(0.0, 1.0), k) * (POINTS - 1) as f32;
+    let i = (at as usize).min(POINTS - 2);
+    points[i] + (points[i + 1] - points[i]) * (at - i as f32)
+}
+
 /// 0 to 1 over `x` in 0 to 1, with no step in slope at either end.
 fn smoothstep(x: f32) -> f32 {
     let x = x.clamp(0.0, 1.0);
@@ -88,6 +110,27 @@ fn smoothstep(x: f32) -> f32 {
 }
 
 impl JigDuck {
+    fn copy_shape(&mut self, shape: usize) {
+        for (i, point) in self.points.iter_mut().enumerate() {
+            *point = libm::roundf(100.0 * shape_at(shape, i as f32 / (POINTS - 1) as f32, 1.0)) as u8;
+        }
+        self.redrawing = true;
+    }
+
+    /// Move the levels in use towards the drawn ones.
+    fn redraw(&mut self) {
+        self.redrawing = false;
+        for (level, &point) in self.drawn.iter_mut().zip(&self.points) {
+            let target = point as f32 / 100.0;
+            *level += (target - *level) * self.edit_rate;
+            if libm::fabsf(target - *level) < 1.0e-4 {
+                *level = target;
+            } else {
+                self.redrawing = true;
+            }
+        }
+    }
+
     fn source(&self) -> Source {
         match self.source_index {
             1 => Source::Sidechain,
@@ -117,7 +160,8 @@ impl JigDuck {
         }
         let edge = (EDGE_MS * 0.001 * self.rate) as f64;
         let k = libm::powf(4.0, -self.curve / 100.0);
-        let e = shape_at(self.shape, (at / length) as f32, k);
+        let p = (at / length) as f32;
+        let e = if self.shape == DRAWN { drawn_at(&self.drawn, p, k) } else { shape_at(self.shape, p, k) };
         e * smoothstep((at / edge) as f32) * smoothstep(((length - at) / edge) as f32)
     }
 
@@ -150,6 +194,9 @@ unsafe impl Plugin for JigDuck {
         self.elapsed = -1.0;
         self.since = i64::MAX / 2;
         self.armed = true;
+        self.edit_rate = 1.0 - libm::expf(-1.0 / (EDIT_MS * 0.001 * rate));
+        self.copy_shape(0);
+        self.drawn = self.points.map(|p| p as f32 / 100.0);
         self.key_decay = libm::expf(-1.0 / (KEY_RELEASE_MS * 0.001 * rate));
         self.mix.init(rate, params::PORTS[param::MIX as usize][0]);
         self.output.init(rate, params::PORTS[param::OUTPUT as usize][0]);
@@ -224,6 +271,9 @@ unsafe impl Plugin for JigDuck {
                 }
                 Source::Beat => {}
             }
+            if self.redrawing {
+                self.redraw();
+            }
             let dip = self.dip(n);
             if self.source() != Source::Beat && self.since < self.dip_frames {
                 self.since += 1;
@@ -262,6 +312,44 @@ unsafe impl Plugin for JigDuck {
         r[reading::DURATION_MS] = (duration * ms) as f32;
         r[reading::SPAN_MS] = (span * ms) as f32;
         r[reading::ELAPSED_MS] = (self.elapsed * ms) as f32;
+        for (slot, &point) in r[reading::POINT_0..].iter_mut().zip(&self.points) {
+            *slot = point as f32;
+        }
+    }
+
+    fn save_state(&mut self, out: &mut [u8]) -> usize {
+        match out.get_mut(..POINTS) {
+            Some(out) => {
+                out.copy_from_slice(&self.points);
+                POINTS
+            }
+            None => 0,
+        }
+    }
+
+    fn load_state(&mut self, bytes: &[u8]) -> bool {
+        match <[u8; POINTS]>::try_from(bytes) {
+            Ok(points) if points.iter().all(|p| *p <= 100) => {
+                self.points = points;
+                self.redrawing = true;
+                true
+            }
+            _ => false,
+        }
+    }
+
+    fn message(&mut self, bytes: &[u8]) {
+        match bytes {
+            [PAINT, first, levels @ ..] if levels.iter().all(|p| *p <= 100) => {
+                let first = *first as usize;
+                if let Some(points) = self.points.get_mut(first..first + levels.len()) {
+                    points.copy_from_slice(levels);
+                    self.redrawing = true;
+                }
+            }
+            [COPY, shape] if (*shape as usize) < DRAWN => self.copy_shape(*shape as usize),
+            _ => {}
+        }
     }
 }
 

@@ -53,20 +53,20 @@
     jig:location <jigtapestop.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-2ze7UOf/ljKiwjy8j6RwX98RNN7oerN9BX7ys2afi8ZndgnspAG84OJaLfasevds" .
+    jig:integrity "sha384-zqw91/s0O3yEhC+AJXhkkuHxkB/xPym7n5hvG8FGNlreans3gbvv8Wm9fYWUxXS3" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigtapestop-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigtapestop" ;
-    jig:integrity "sha384-B5gqJQYrEKkKhThTJAJTz02kDgOET1xpaeiqGE/zuxAeCf8XjBrskjcj5SO25C08" .
+    jig:integrity "sha384-TzJIrN5I28ER8+zVKuL/DXm/BAGC3/culD74N+yud06WDXh2urFFiudgJ7vZyo1n" .
 
 <#ui>
     a jig:UserInterface ;
     jig:location <ui/index.html> ;
     jig:mediaType "text/html" ;
-    jig:integrity "sha384-25X6SR2dk+syojUwOFCir/2JwDPh1Gwwz2kyfNeODjQkZ6oXY5rCo/APhSzGLxWw" .
+    jig:integrity "sha384-QYGJA1In8UCFLLPx13AUtsOA554DnZ/eiu1nra6M+8LY3yZIe5oKe9rKOz9Irlq6" .
 
 <#trigger_source>
     a lv2:InputPort , lv2:ControlPort ;

@@ -35,6 +35,9 @@ view.append(jig.el('h2', {}, 'Loudness'), figs.list,
     jig.el('label', { for: 'target' }, 'Target'), target,
     jig.el('button', { type: 'button', onclick: () => jig.trigger('reset') }, 'Reset')))
 
+view.append(jig.el('h2', {}, 'Stereo image'))
+jig.components.goniometer()
+
 jig.onParam.push(() => { target.value = String(Math.round(jig.params.target)) })
 
 jig.onReadings.push(() => {

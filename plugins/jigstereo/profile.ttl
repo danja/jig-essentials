@@ -51,20 +51,20 @@
     jig:location <jigstereo.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-ehvY+l6hBlub7EoM5KLQPoTT8mcwAMAI6z5CATB6EkY+x6MJyhb2njsuRZDq/hrc" .
+    jig:integrity "sha384-exKMD8YKENG9Y++r5QmCNFgTLCYjtcJZ6A4+xd3zGAI/riFVmupvQu23R/oPqXdb" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigstereo-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigstereo" ;
-    jig:integrity "sha384-tikAg9A1RVSeeJzBtWH8sWewBagq4HfYsLlSab0/XChLfcNXWoUE5FTziiX8VZJW" .
+    jig:integrity "sha384-GAJmvFwlaDRHTdEzJnj8KZqRbXEE1seuLHcw+cR1UR96wTWU1Na+XmguKYvx6uM6" .
 
 <#ui>
     a jig:UserInterface ;
     jig:location <ui/index.html> ;
     jig:mediaType "text/html" ;
-    jig:integrity "sha384-8P2GYGwS+FUuuthyw3oXvjF0OX3ad+CuNooM36CUM5u+hHplZJEGIZ7HlZiq6Idg" .
+    jig:integrity "sha384-2+hvLkmwYtdp5QsLpt4ffESWEa8uvt0rQmZjLdUyViNimRG7r9uzidlgZ8o013Zu" .
 
 <#width>
     a lv2:InputPort , lv2:ControlPort ;

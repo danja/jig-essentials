@@ -89,6 +89,10 @@ pub unsafe trait Plugin: 'static {
     fn load_state(&mut self, _bytes: &[u8]) -> bool {
         false
     }
+    /// A message from the plugin's own editor (messaging.md 2.4), as bytes. It arrives between
+    /// blocks, never inside `process`. It is untrusted: check every byte and ignore what does
+    /// not parse. A plugin that takes messages declares `messages: true` in plugin.js.
+    fn message(&mut self, _bytes: &[u8]) {}
 }
 
 pub struct Instance<P> {
@@ -564,6 +568,12 @@ macro_rules! export_plugin {
             extern "C" fn jig_state_load(bytes: u32) -> u32 {
                 let i = it();
                 i.plugin.load_state(&i.state[..(bytes as usize).min($crate::plugin::STATE_BYTES)]) as u32
+            }
+            // An editor's message is written where state is, which is free between blocks.
+            #[no_mangle]
+            extern "C" fn jig_message(bytes: u32) {
+                let i = it();
+                i.plugin.message(&i.state[..(bytes as usize).min($crate::plugin::STATE_BYTES)]);
             }
         }
     };

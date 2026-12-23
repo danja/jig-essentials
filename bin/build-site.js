@@ -2,7 +2,7 @@
 import { mkdir, readdir, readFile, writeFile, copyFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import jsonld from 'jsonld'
-import { documentation, manual } from './essentials-docs.js'
+import { guide, home, manual, outline } from './essentials-docs.js'
 import { shapeValidatorFromFile } from '../../jig-spec/src/validate/files.js'
 import { pluginDirs } from '../../jiggy/src/catalogue/PluginDirectories.js'
 import { listing } from '../../jiggy/src/catalogue/PluginDirectory.js'
@@ -16,6 +16,10 @@ await mkdir(out, { recursive: true })
 if ((await readdir(out)).length) throw Error('Choose an empty release directory')
 const validator = await shapeValidatorFromFile(resolve('../jig-spec/vocabs/shapes.ttl'))
 const entries = []
+const profiles = []
+// The specification's own look, taken from its source so the two sites cannot
+// drift apart.
+const BRAND = ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'jig-logo-dark.svg', 'jig-social-card.png']
 async function put (dir, file, bytes) {
   await mkdir(dir, { recursive: true })
   await readdir(dir)
@@ -43,12 +47,23 @@ for (const name of await pluginDirs(join(source, 'plugins'))) {
   }
   await put(to, 'profile.ttl', text)
   await put(to, 'profile.jsonld', JSON.stringify(await jsonld.fromRDF([...dataset])))
-  await put(to, 'index.html', await manual(from, profile))
+  profiles.push(profile)
   entries.push({ ...listing(profile, iri), digest: await digestOf(new TextEncoder().encode(text)) })
 }
 if (!entries.length) throw Error('No Essentials profiles found')
 await put(out, 'index.json', JSON.stringify(entries, null, 2) + '\n')
-await documentation(source, out, entries, put)
+const site = await outline(source, profiles)
+for (const { members } of site.groups) {
+  for (const { name, picture } of members) {
+    await put(join(out, 'plugins', name), 'index.html', manual(site, name))
+    if (picture) await put(join(out, 'images'), name + '.png', await readFile(join(source, 'docs/images/plugins', name + '.png')))
+  }
+}
+for (const page of site.guides) await put(join(out, 'docs', page.name), 'index.html', guide(site, page))
+await put(out, 'index.html', home(site))
+await copyFile(resolve('../jig-spec/bin/docs-site.css'), join(out, 'docs.css'))
 await copyFile('bin/essentials.css', join(out, 'site.css'))
+await copyFile('bin/site.js', join(out, 'site.js'))
+for (const file of BRAND) await copyFile(resolve('../jig-spec/docs/images/jigdaw-brand', file), join(out, file))
 await copyFile(join(source, 'LICENSE'), join(out, 'LICENSE'))
 console.log(entries.length, 'Essentials profiles built in', out)

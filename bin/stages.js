@@ -50,3 +50,10 @@ export const link = stage('link')
 
 /** Every stage port, by symbol, for checking profiles against. */
 export const definitions = structuredClone(DEFINITIONS)
+
+/**
+ * The readings of a goniometer: jig_dsp::scatter's pairs, left then right.
+ * Spread them last in `readings`; Rust writes them from `reading::DOT_L0` and
+ * the `goniometer` component draws them.
+ */
+export const dots = Array.from({ length: 64 }, (_, i) => [`dot_l${i}`, `dot_r${i}`]).flat()

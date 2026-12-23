@@ -53,20 +53,20 @@
     jig:location <jigarp.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-SS1lPkc9heyRrKIX6Pg0xiuldl988IyhFuyoFcwpz+MI1AoYnKGcdE74n50Furaq" .
+    jig:integrity "sha384-I1f434dB4b6tLh29uDwILoi9d/tKsmGrx4V8aIjrKvstJoKYZL2UyjNvb7/B2dhq" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigarp-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigarp" ;
-    jig:integrity "sha384-hRD4iCEsE3Ch+Tvne1eloJzrppXzXpN9+UJGkqhs0FFxWBBcDyyrRlpZCh/M/wRc" .
+    jig:integrity "sha384-Ry6W30cbhbmtZmgsATpuXUMi7Lv56bgapXLr5K1mUKDES4/mIHRqWNwJXaAXidY+" .
 
 <#ui>
     a jig:UserInterface ;
     jig:location <ui/index.html> ;
     jig:mediaType "text/html" ;
-    jig:integrity "sha384-vYeAH1j9u+Xtf9rofF0PTJu6htcauteJFu4BFiYoK/3LBpQFu2w82tLW3z7XPqr/" .
+    jig:integrity "sha384-0FL47Wu2qqa1SaV6C9CoWfvEzaxy+8xEgt9MLQFsWa4zjeW9N7bycrehxXrct0DQ" .
 
 <#pattern>
     a lv2:InputPort , lv2:ControlPort ;

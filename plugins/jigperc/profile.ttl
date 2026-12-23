@@ -51,14 +51,14 @@
     jig:location <jigperc.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-f/FvKpvrM+Az+x1Vlou+tO8B0PURDoJiiXXgAyQTyGAtUoelZaJulFce5qWXlz7q" .
+    jig:integrity "sha384-eBp7cR8394ylobYwn0ynQ6QL3SgSoRPWFQp0yIdsleIn8GYEQKZ/iFfV3kOLOlH1" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigperc-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigperc" ;
-    jig:integrity "sha384-pBsnnllZbKRJ7l0Z2i6C8qfr6x/M2VnO4URXZwiyYpcHJzcJ+vuJofEEw9LTl4xl" .
+    jig:integrity "sha384-X29PCU8kPHICTVqcek8rdzUloyiIMQDtPj0JklmHuqL63bMJdZ84ar8hj9JW3tJg" .
 
 <#object>
     a lv2:InputPort , lv2:ControlPort ;

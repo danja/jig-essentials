@@ -44,21 +44,21 @@
     jig:module <#module> ;
     jig:processor <#processor> ;
 
-    lv2:port <#key> , <#scale> , <#harmony> , <#low> , <#high> , <#density> , <#repetition> , <#leap> , <#phrase> , <#seed> , <#reroll> , <#channel> .
+    lv2:port <#key> , <#scale> , <#harmony> , <#low> , <#high> , <#density> , <#repetition> , <#leap> , <#phrase> , <#seed> , <#reroll> , <#channel> , <#contour> , <#answer> .
 
 <#module>
     a jig:Module ;
     jig:location <jigmelgen.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-rcvebvhNTaZryHmDS7WXGyjBVQ5lZ0XvxLm0rUVNeFblsZWyY0DDIvb8udqT1DrN" .
+    jig:integrity "sha384-TRV+zIgq2iTOH/EUFqW0hJwNDqaJw243PsH3scePItuDVwWk1GNoEBcbD+PUGonG" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigmelgen-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigmelgen" ;
-    jig:integrity "sha384-puR4P4ur3MfXi8Vz8CSQZ+LUIg9TLorLd2yrWX+WkzQMt18VPMyCeIwPqjqQ9V75" .
+    jig:integrity "sha384-ZoK2I2J4s6Gp6KJmrmmLKXXlpQiv6SgcvciKnzPolY/BD09toQl1NoRspu2Ojlw7" .
 
 <#key>
     a lv2:InputPort , lv2:ControlPort ;
@@ -237,3 +237,40 @@
     lv2:default 1 ; lv2:minimum 1 ; lv2:maximum 16 ;
     jig:paramIndex 11 ;
     pprops:displayPriority 45 .
+
+<#contour>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "contour" ; lv2:name "Contour" ;
+    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 5 ;
+    jig:paramIndex 12 ;
+    rdfs:comment "The shape each phrase follows. Free: it wanders about the middle of the range." ;
+    pprops:displayPriority 63 ;
+    lv2:portProperty lv2:enumeration ;
+    lv2:scalePoint
+        <#contour-0> ,
+        <#contour-1> ,
+        <#contour-2> ,
+        <#contour-3> ,
+        <#contour-4> ,
+        <#contour-5> .
+
+<#contour-0> rdfs:label "Free" ; rdf:value 0 .
+
+<#contour-1> rdfs:label "Rising" ; rdf:value 1 .
+
+<#contour-2> rdfs:label "Falling" ; rdf:value 2 .
+
+<#contour-3> rdfs:label "Arch" ; rdf:value 3 .
+
+<#contour-4> rdfs:label "Valley" ; rdf:value 4 .
+
+<#contour-5> rdfs:label "Wave" ; rdf:value 5 .
+
+<#answer>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "answer" ; lv2:name "Call and answer" ;
+    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+    jig:paramIndex 13 ;
+    rdfs:comment "Phrases come in pairs: the first ends open, on the second or fifth of the scale, and the next repeats it and ends on the tonic." ;
+    pprops:displayPriority 58 ;
+    lv2:portProperty lv2:toggled .

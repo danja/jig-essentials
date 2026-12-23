@@ -187,3 +187,78 @@ fn density_pairs_stop_and_reroll() {
         assert!(ons(&m).iter().all(|e| (60..=80).contains(&e.1)), "{per_bar}");
     }
 }
+
+#[test]
+fn a_contour_is_the_shape_of_the_phrase() {
+    // The mean pitch of each quarter of a four-bar phrase, over many phrases.
+    let quarters = |shape: f32| -> Vec<f64> {
+        let mut s = fresh();
+        s.set(param::PHRASE, 2.0);
+        s.set(param::DENSITY, 80.0);
+        s.set(param::LOW, 48.0);
+        s.set(param::HIGH, 84.0);
+        s.set(param::CONTOUR, shape);
+        let m = ons(&bars(&mut s, 0, 64));
+        assert!(m.iter().all(|e| (48..=84).contains(&e.1)));
+        (0..4)
+            .map(|q| {
+                let notes: Vec<f64> = m.iter().filter(|e| e.0 / BAR % 4 == q).map(|e| e.1 as f64).collect();
+                notes.iter().sum::<f64>() / notes.len() as f64
+            })
+            .collect()
+    };
+    let gap = 3.0;
+    let up = quarters(1.0);
+    assert!(up.windows(2).all(|w| w[1] > w[0] + gap), "rising {up:?}");
+    let down = quarters(2.0);
+    assert!(down.windows(2).all(|w| w[1] < w[0] - gap), "falling {down:?}");
+    let arch = quarters(3.0);
+    assert!(arch[1].min(arch[2]) > arch[0].max(arch[3]) + gap, "arch {arch:?}");
+    let valley = quarters(4.0);
+    assert!(valley[1].max(valley[2]) < valley[0].min(valley[3]) - gap, "valley {valley:?}");
+    let wave = quarters(5.0);
+    assert!(wave[0].min(wave[1]) > wave[2].max(wave[3]) + gap, "wave {wave:?}");
+    let free = quarters(0.0);
+    let spread = free.iter().cloned().fold(f64::MIN, f64::max) - free.iter().cloned().fold(f64::MAX, f64::min);
+    assert!(spread < up[3] - up[0] - gap, "free {free:?}");
+}
+
+#[test]
+fn an_answer_repeats_its_call_and_closes_it() {
+    for scale in 0..7usize {
+        for (phrase, contour) in [(0.0, 0.0), (1.0, 3.0), (2.0, 0.0), (3.0, 5.0)] {
+            let mut s = fresh();
+            // Harmony from a held chord, so both phrases have the same one under them.
+            s.set(param::HARMONY, 1.0);
+            for n in [50u8, 57, 62] {
+                s.plugin.midi(0x90, n, 100);
+            }
+            s.set(param::KEY, 2.0);
+            s.set(param::SCALE, scale as f32);
+            s.set(param::PHRASE, phrase);
+            s.set(param::CONTOUR, contour);
+            s.set(param::DENSITY, 70.0);
+            s.set(param::ANSWER, 1.0);
+            let len = PHRASE_BARS[phrase as usize] as usize;
+            let m = ons(&bars(&mut s, 0, 4 * len));
+            let part = |p: usize| -> Vec<(usize, u8)> { m.iter().filter(|e| e.0 / (len * BAR) == p).map(|e| (e.0 - p * len * BAR, e.1)).collect() };
+            for pair in 0..2 {
+                let (call, answer) = (part(2 * pair), part(2 * pair + 1));
+                let n = call.len();
+                assert_eq!(call[..n - 1], answer[..n - 1], "scale {scale}, phrase {phrase}");
+                assert_eq!(call[n - 1].0, answer[n - 1].0);
+                let interval = |e: (usize, u8)| (e.1 as i32 - 2).rem_euclid(12);
+                assert!([2, 7].contains(&interval(call[n - 1])), "scale {scale}: the call ends on {}", call[n - 1].1);
+                assert_eq!(interval(answer[n - 1]), 0, "scale {scale}: the answer ends on {}", answer[n - 1].1);
+            }
+            assert_ne!(part(0), part(2), "the next pair is new");
+        }
+    }
+    // A range with neither ending in it still plays inside itself.
+    let mut s = fresh();
+    s.set(param::ANSWER, 1.0);
+    s.set(param::LOW, 64.0);
+    s.set(param::HIGH, 65.0);
+    let m = ons(&bars(&mut s, 0, 8));
+    assert!(!m.is_empty() && m.iter().all(|e| (64..=65).contains(&e.1)));
+}

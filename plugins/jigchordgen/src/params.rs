@@ -17,7 +17,8 @@ pub mod param {
     pub const SEED: u32 = 10;
     pub const REROLL: u32 = 11;
     pub const CHANNEL: u32 = 12;
-    pub const COUNT: usize = 13;
+    pub const ROOTS: u32 = 13;
+    pub const COUNT: usize = 14;
 }
 
 /// Default, minimum and maximum of each port.
@@ -35,6 +36,7 @@ pub const PORTS: [[f32; 3]; param::COUNT] = [
     [1.0, 1.0, 65535.0],
     [0.0, 0.0, 1.0],
     [1.0, 1.0, 16.0],
+    [0.0, 0.0, 1.0],
 ];
 
 pub mod reading {

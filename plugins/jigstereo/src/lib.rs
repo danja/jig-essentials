@@ -13,7 +13,7 @@ mod params;
 #[cfg(test)]
 mod tests;
 
-use jig_dsp::{Biquad, Crossover, CrossfadeDelay, Io, Output, Plugin, Smoother, SMOOTH_MS};
+use jig_dsp::{Biquad, Crossover, CrossfadeDelay, Io, Output, Plugin, Scatter, Smoother, SCATTER, SMOOTH_MS};
 use params::{param, reading};
 
 const HAAS_MAX_MS: f32 = 20.0;
@@ -41,6 +41,7 @@ struct JigStereo {
     average: f64,
     squares: [f64; 2],
     product: f64,
+    scatter: Scatter,
 }
 
 impl JigStereo {
@@ -68,6 +69,7 @@ unsafe impl Plugin for JigStereo {
         self.delay.set_fade((0.005 * rate) as usize);
         self.delay.reset(0);
         self.average = libm::exp(-1.0 / (AVERAGE_SECONDS * rate as f64));
+        self.scatter.init(rate);
         self.output.init(rate, params::PORTS[param::OUTPUT as usize][0]);
         for i in 0..param::COUNT {
             self.set_param(i as u32, params::PORTS[i][0]);
@@ -148,6 +150,7 @@ unsafe impl Plugin for JigStereo {
             let (l, r) = (l as f32 * level, r as f32 * level);
             io.output[0][n] = l;
             io.output[1][n] = r;
+            self.scatter.track(l, r);
 
             let (l, r) = (l as f64, r as f64);
             let a = self.average;
@@ -158,6 +161,7 @@ unsafe impl Plugin for JigStereo {
     }
 
     fn read(&mut self, out: &mut [f32]) {
+        self.scatter.write(&mut out[reading::DOT_L0..reading::DOT_L0 + 2 * SCATTER]);
         let d = libm::sqrt(self.squares[0] * self.squares[1]);
         out[reading::CORRELATION] = if d > 1.0e-18 { (self.product / d).clamp(-1.0, 1.0) as f32 } else { 0.0 };
         out[reading::BALANCE] = if self.squares[0] > 1.0e-18 && self.squares[1] > 1.0e-18 {

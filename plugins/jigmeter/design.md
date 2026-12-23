@@ -7,7 +7,7 @@
 Measures what passes through without changing a single sample. It shows true peak per channel,
 EBU R128 loudness (momentary, short-term, integrated and range), RMS, and stereo correlation,
 so you can deliver to a loudness target and check mono compatibility. It is meant for the
-master bus and for checking individual tracks. A goniometer remains planned.
+master bus and for checking individual tracks.
 
 ## Quick start
 
@@ -53,7 +53,8 @@ there is too little signal to compare.
 True peak as two bars with text values, plus a text list of integrated, short-term, momentary
 and maximum momentary loudness, loudness range, maximum true and sample peak, RMS left/right
 and correlation. Each figure has a note when it is against its target, above the peak
-ceiling, out of phase or close to mono. No reading is carried by colour alone.
+ceiling, out of phase or close to mono. No reading is carried by colour alone. Below them is the goniometer
+that JigStereo has too, with a sentence that says its shape.
 
 ---
 
@@ -65,6 +66,7 @@ ceiling, out of phase or close to mono. No reading is carried by colour alone.
 |---|---|---|
 | 4x true-peak detector | `jig_dsp::TruePeak` | exists; ITU-R BS.1770 4x oversampled peak |
 | K-weighting and gated loudness | `jig_dsp::Loudness` | exists; fixed-memory histogram |
+| Sample pairs for the goniometer | `jig_dsp::Scatter`, `ui/components/goniometer.js` | exist; shared with JigStereo |
 | Shared `figures` component | `ui/components/figures.js` | exists; used by this view |
 
 The trigger port follows contract section 5.6: a rising edge is a press, the default first

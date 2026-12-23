@@ -4,11 +4,9 @@
 // and the strobe are decoration over the same figures. In tune (within 5
 // cents) is a tick and the words "In tune" as well as a colour. A polite live
 // region says the note when it changes, and not on every reading.
-const NOTES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B']
 const IN_TUNE_CENTS = 5
 const W = 320
 const H = 150
-const name = midi => `${NOTES[((midi % 12) + 12) % 12]}${Math.floor(midi / 12) - 1}`
 
 const big = jig.el('p', { id: 'note', style: 'font-size:4rem;margin:0;text-align:center' }, '—')
 const offset = jig.el('p', { id: 'offset', style: 'text-align:center;margin:0' }, 'No note')
@@ -51,7 +49,7 @@ function draw () {
     return
   }
   const inTune = Math.abs(cents) < IN_TUNE_CENTS
-  big.textContent = name(note)
+  big.textContent = jig.note(note)
   big.style.color = inTune ? '#7ad07a' : ''
   offset.textContent = inTune ? `✓ In tune, ${jig.fixed(cents, 'cents', 0)}` : `${cents > 0 ? 'Sharp' : 'Flat'}, ${jig.fixed(Math.abs(cents), 'cents', 0)}`
   hz.textContent = jig.fixed(jig.reading('hz'), 'Hz', 1)

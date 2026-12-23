@@ -17,6 +17,8 @@ as any instrument.
 3. In Progression mode, raise **Adventure** for more surprising progressions, or lower it
    for familiar ones built on I, IV and V.
 4. In Voice mode, play single notes and hear them as chords.
+5. To steer a progression, turn on **Incoming roots** and hold a key as a chord begins: that
+   chord is built on it. Let go and the progression carries on.
 
 ## Controls
 
@@ -35,10 +37,12 @@ as any instrument.
 | Seed | `seed` | 1 to 65535 | 1 | |
 | Reroll | `reroll` | trigger | | A new progression. The project saves how many times it was pressed |
 | Channel | `channel` | 1 to 16 | 1 | |
+| Incoming roots | `roots` | Off, On | Off | Progression only. A key held when a chord begins sets that chord, on the nearest degree of the scale to the lowest key held, for the whole of the chord. A key pressed during a chord takes effect at the next one. With nothing held, the chord is the progression's. A chord set this way is voiced from the chord played before it, and a phrase's first chord is still in root position |
 
 ## Inputs, outputs and latency
 
-- MIDI in (Voice mode only: Progression mode does not read it) and out. Uses the host transport
+- MIDI in (Voice mode, and Progression mode with Incoming roots on; otherwise Progression
+  mode does not read it) and out. Uses the host transport
   (required).
 - It has no audio, so `tests/generators.test.js` plays it, with a held chord.
 
@@ -75,13 +79,19 @@ The current and next chord names as text, with a keyboard showing the voicing.
 - Voice leading 100%: total voice movement between consecutive chords of a phrase is no greater than for any other inversion of the next chord, for each Spread and each Complexity; over 24 chords it is less on the whole than with Voice leading 0%, which plays root position with the bass at least at Low. Low is the lowest note at four settings and three Spreads.
 - Spread: Open and Drop 2 are wider than Close. Rhythm: 4, 16, 32 and 16 chords in four bars for Held, Quarters, Eighths and Stabs; Chord length 1/2 and 2 bars give 8 and 2 in four; Held ends just before the next chord; every note-on has an off, and a stop hangs nothing.
 - Voice mode: nothing held is silent; C held gives 48, 52, 55; D held gives D minor (50, 53, 57); a key off the scale plays a chord of the nearest degree; with Voice leading 100% C after F moves the notes by 5 or less.
+- Incoming roots: off, a held key changes nothing; on with nothing held, the progression is
+  note for note the same; D held gives D minor on every chord; a key pressed half way
+  through a chord takes effect at the next, and letting go returns the written chords,
+  voicing and all; with Voice leading 100% a set chord takes the inversion that moves least
+  from the chord before.
 - Adventure 0%: every phrase of four chords starts and ends on the tonic, for 19 seeds, and the chords that appear include I, IV and V. Reroll changes the progression and is saved.
 
 ### Reference
 
 - `~/github/downspout/plugins/harmonic-atlas`, for voice leading.
-- `cadence` in JigDAW.
+- `cadence` in Jiggy.
 - Built as planned, with these choices. A phrase is four chords. The first is always the tonic. Each next chord is a move from a weighted graph of common moves (I to IV, vi or V; IV to V, I or ii; and so on), unless Adventure sends it anywhere else; the fourth goes home to the tonic unless Adventure says to wander. The chord is chosen by a hash of the seed, phrase and place in the phrase, never by what was played, so a loop or a jump plays the same chords.
 - Voice mode uses the voice leading from the last chord it played, so it depends on what was played (a jump does not matter, because Voice mode is played).
 - The mode's Chord length, Adventure and Seed do nothing in Voice mode, and the rhythm's chord length is a bar.
-- Not built: root notes setting the progression's chords in Progression mode (the design's first idea), chromatic extensions, inversions the bass cannot reach within an octave of Low, and the editor.
+- Incoming roots (built 2026-12-22, the design's first idea) is a switch, off by default, so a project that sends MIDI to Progression mode sounds as it did. A set chord is decided at its first hit and kept for its length. Written chords keep the voicing worked out from the start of their phrase, so a loop or a jump with nothing held plays exactly what it did; a chord after a set one may therefore move further than Voice leading alone would choose.
+- Not built: chromatic extensions, inversions the bass cannot reach within an octave of Low, and the editor.

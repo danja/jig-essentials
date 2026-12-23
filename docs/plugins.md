@@ -11,9 +11,9 @@ flow, blocks, tests and open questions, written to become its manual. Build one 
 ## Principles
 
 - DSP is implemented in Rust compiled to WebAssembly. `cascade`, `drumkit` and `dynamix` in
-  `~/github/jigdaw/plugins/` are the Rust worked examples to copy.
+  `~/github/jiggy/plugins/` are the Rust worked examples to copy.
 - Priorities, in order: audio quality, then UI/UX, then performance.
-- Essentials are production tools, not demonstrations. Where JigDAW already ships a plugin in
+- Essentials are production tools, not demonstrations. Where Jiggy already ships a plugin in
   the same role, the essential either supersedes it (and says how) or is dropped from this
   list. Overlaps are noted per entry under **Existing**.
 - Ports of downspout plugins (`~/github/downspout/plugins/`) are rewritten against the Jig
@@ -49,7 +49,7 @@ fast release, FM) offers oversampling as a parameter (Off, 2x, 4x, 8x), defaulti
 lowest setting that is clean in the plugin's normal range. ADAA is the first line of defence
 for memoryless shapers and is not a substitute for oversampling where there is feedback or
 memory; use both where they combine. A plugin whose oversampling changes its latency reports
-the new latency so the host can compensate (see `lookahead` in JigDAW).
+the new latency so the host can compensate (see `lookahead` in Jiggy).
 
 **Accepted exceptions (decided 2026-12-21).** The four-way control is required where a
 nonlinearity runs at the audio rate and nothing else meets its aliasing target. These plugins
@@ -102,16 +102,16 @@ Each plugin has:
 - Unit tests of its DSP in Rust (`cargo test`), including the null test (unity settings
   pass audio bit-identically or within a stated tolerance) and a stability test (no NaN,
   no denormal stalls, bounded output under extreme settings and silence).
-- Offline integration tests using JigDAW's shared tools: `npm run validate` on the profile
+- Offline integration tests using Jiggy's shared tools: `npm run validate` on the profile
   and `npm run check-plugin` rendering sound.
 - Measured specifications where they apply: frequency response, THD, aliasing at 10 kHz
   input, gain-reduction curve, latency. These are checked against tolerances, not eyeballed.
 
 ### CI and documentation
 
-`.github/workflows/release.yml` runs on `v*` tags and on demand: it checks out `jigdaw`
-beside this repository, installs both sets of dependencies, builds, validates and tests every
-plugin, builds the site, and deploys it to GitHub Pages. Documentation is written alongside
+`.github/workflows/release.yml` runs on `v*` tags and on demand: it checks out `jiggy`
+and `jig-spec` beside this repository, installs the dependencies of all three, builds,
+validates and tests every plugin, builds the site, and deploys it to GitHub Pages. Documentation is written alongside
 each plugin in `design.md`; `bin/build-site.js` publishes the public part of that manual, or
 the profile's controls where there is no manual. Pages cover purpose, controls, I/O and
 latency where the manual has them; signal-flow diagrams exist only in manuals that include
@@ -123,12 +123,12 @@ them. Pages publishes a mirror at `danja.github.io/jig-essentials/`; publication
 Taken as defaults on 2026-12-14; revisit any of them by editing this section.
 
 - **IRIs.** Plugins are published under `https://strandz.it/jig-essentials/plugins/<name>/`,
-  alongside JigDAW's own `https://strandz.it/jigdaw/plugins/`.
+  alongside Jiggy's own `https://strandz.it/jigdaw/plugins/`.
 - **Licence.** MIT, matching `LICENSE`. Ports of downspout code keep the licence of what
   they port, recorded in their `profile.json`.
-- **Overlap with JigDAW.** The JigDAW plugins stay as worked examples of the format; the
+- **Overlap with Jiggy.** The plugins in Jiggy stay as worked examples of the format; the
   essentials are the user-facing set and are built to production quality. An essential does
-  not depend on a JigDAW plugin at run time.
+  not depend on a plugin from Jiggy at run time.
 - **easyeffects-presets.** Not on this machine and not needed to start. Its value is preset
   chains for voice and music cleanup; JigVoc and JigDenoise are where it applies, and it is
   revisited when those are built.
@@ -149,7 +149,7 @@ Taken as defaults on 2026-12-14; revisit any of them by editing this section.
 | Plugin | State |
 |---|---|
 | JigUtil | Built. Profile validates, renders in `check-plugin`, 8 Rust tests and a Node suite. |
-| JigMeter | Built, without the goniometer. Sample and true peak, RMS, momentary, short-term and integrated loudness, loudness range, correlation, four targets, in a `jig:ui` editor. Integrated loudness meets EBU Tech 3341 cases 1 to 4 to 0.1 LU; range meets Tech 3342 cases 1 and 2 to 1 LU. The goniometer needs sample data streamed to the editor, which no snapshot carries yet. |
+| JigMeter | Built. Sample and true peak, RMS, momentary, short-term and integrated loudness, loudness range, correlation, four targets, in a `jig:ui` editor. Integrated loudness meets EBU Tech 3341 cases 1 to 4 to 0.1 LU; range meets Tech 3342 cases 1 and 2 to 1 LU. A goniometer is drawn from 64 sample pairs in each snapshot. |
 | JigLimit | Built. Lookahead true-peak limiter (1 to 10 ms), fixed or program-dependent Auto release, soft or hard ADAA clipper at 1x, 2x or 4x, stereo link, TPDF dither with optional noise shaping for 16 and 24-bit, and a `jig:ui` (gain reduction, input, output true peak, held maxima, momentary and short-term loudness, and a 24-snapshot gain-reduction history with a text value). Holds noise driven 24 dB into a -6 dBTP ceiling to within 0.05 dB. Latency is padded to the clipper's worst case, so only Lookahead changes it: 140 frames at 48 kHz by default. |
 | JigEQ | Built. Eight bands (bell, shelves, cuts of 6 to 48 dB/oct, notch, band pass) of matched sections that follow the analogue curves to 20 kHz: bells and shelves within 1 dB, low cuts within 0.5 dB at any depth. Stereo, Left/Right or Mid/Side with per-band channel, a dynamic range per bell or shelf keyed from its own range of the input or the sidechain, and a linear-phase mode (2176 frames of latency, reported on change). A `jig:ui` editor draws the curve over a live spectrum, with draggable, keyboard-operable band handles; a Node test holds the drawn curve to what the module plays. Not yet: dynamic bands in linear phase, and an accurate linear-phase low cut below about 40 Hz (its 4096-tap kernel is too short). |
 | JigComp | Built. One to four bands on allpass-compensated LR4 crossovers that sum flat to 0.02 dB; per band threshold, ratio, knee, attack, release, makeup, and a lower stage that expands or compresses upwards; sidechain keying (split by its own crossover), stereo link, Mid/Side, and a mix whose dry path is the unprocessed band sum, so parallel compression stays in phase. A display-only `jig:ui` draws each band's transfer curve with its live level, and its gain. Ports are written once in `plugin.js` and generated into the profile, the processor, the module and the editor. Lookahead runs from 0 to 10 ms with reported latency. Optional high-pass and low-pass filters shape the detector input. |
@@ -157,18 +157,18 @@ Taken as defaults on 2026-12-14; revisit any of them by editing this section.
 | JigGlue | Built. Stereo-linked VCA-style bus compressor: threshold, ratios 2, 4 and 10:1, stepped attack (0.1 to 30 ms) and release (0.1 to 1.2 s) or Auto, a fixed 6 dB soft knee, a key high-pass (60 to 150 Hz), makeup, mix and output, and a sidechain input. Auto release blends a 40 ms and an 800 ms release by how long compression has lasted. Static curve within 0.25 dB of the soft-knee formula; attack and release within about 10%. A `jig:ui` editor shows the reduction and level meters plus a 24-snapshot gain-reduction history with a text value for its deepest cut. |
 | JigGate | Built. A gate and two expanders (2:1, 4:1) on one linked RMS detector, with hysteresis, hold, a key high-pass and low-pass with listen, lookahead to 10 ms (reported as latency) and a sidechain. Meters-only editor. Tests: Range 0 is bit-transparent, thresholds, hold and release times, no chatter in the hysteresis band, lookahead, external key, expander ratios. |
 | JigTrans | Built. Level-independent transient shaper: Attack ±15 dB, Sustain ±24 dB from a 3 ms and a 30 ms RMS reading, sensitivity, detection high-pass, an optional 4x Soft or Hard clipper with its latency reported and the dry path aligned, mix and output. Tests: bit-transparent at zero, same gain curve at −60, −20 and 0 dB within 0.1 dB, onset and tail each shaped on their own. |
-| JigDuck | Built. A dip of five shapes (Pump, Sharp, Smooth, Gate, Ramp) with depth to 60 dB, length, curve and offset, started by the host's beat (1/1 to 1/16), a sidechain onset or a MIDI note. The gain is a pure function of position in the dip, so it is the same in any block size and after a transport jump (tested at blocks of 128, 37 and 1). The editor shows the gain curve and live playhead. All five shapes match rendered gain within 0.1 dB in tests. Freehand curves remain planned. |
-| JigStereo | Built. Width 0 to 200%, bass mono 20 to 300 Hz (a fourth-order split of the side, with the mid kept in phase), balance, rotation to ±45°, Spread by allpass (the mono sum is kept exactly) or Haas to 20 ms, and correlation and balance meters. Defaults are bit-transparent. Not yet: a goniometer. |
-| JigDelay | Built. Stereo, ping-pong and mono echoes to 4 s, free or beat-synced to the host tempo (15 note values), independent right timing or offset, feedback to 110%, low and high cut and up to 8x oversampled tanh drive in the loop, wow, flutter, duck and freeze. Time changes glide like tape (at most a half-sample per sample) and never click. Mix defaults to 30%. Not yet: a looper, tap tempo. |
-| JigVerb | Built. An algorithmic reverb after Luff's design: pre-delay to 250 ms, a four-step Hadamard diffuser, an eight-line modulated feedback network with per-line decay and damping, early reflections, Room/Hall/Plate, size, early/late, modulation, width, cuts, freeze. Measured RT60 is within 15% of Decay at 0.5, 2 and 8 s; the channels correlate below 0.3; Freeze holds within 1.5 dB. Mix defaults to 25%. Not yet: shimmer and other effects, a decay plot. |
+| JigDuck | Built. A dip of five shapes (Pump, Sharp, Smooth, Gate, Ramp) or one drawn in the editor, with depth to 60 dB, length, curve and offset, started by the host's beat (1/1 to 1/16), a sidechain onset or a MIDI note. The gain is a pure function of position in the dip, so it is the same in any block size and after a transport jump (tested at blocks of 128, 37 and 1). The editor shows the gain curve and live playhead. Every shape matches rendered gain within 0.1 dB in tests. |
+| JigStereo | Built. Width 0 to 200%, bass mono 20 to 300 Hz (a fourth-order split of the side, with the mid kept in phase), balance, rotation to ±45°, Spread by allpass (the mono sum is kept exactly) or Haas to 20 ms, and an editor with a goniometer, correlation and balance. Defaults are bit-transparent. |
+| JigDelay | Built. Stereo, ping-pong and mono echoes to 4 s, free or beat-synced to the host tempo (15 note values), independent right timing or offset, feedback to 110%, low and high cut and up to 8x oversampled tanh drive in the loop, wow, flutter, duck and freeze. Time changes glide like tape (at most a half-sample per sample) and never click. Mix defaults to 30%. Its editor draws the repeats and has a Tap button. Not yet: a looper. |
+| JigVerb | Built. An algorithmic reverb after Luff's design: pre-delay to 250 ms, a four-step Hadamard diffuser, an eight-line modulated feedback network with per-line decay and damping, early reflections, Room/Hall/Plate, size, early/late, modulation, width, cuts, freeze. Measured RT60 is within 15% of Decay at 0.5, 2 and 8 s; the channels correlate below 0.3; Freeze holds within 1.5 dB. Shimmer feeds the tail back an octave up. Mix defaults to 25%. Its editor draws decay time against frequency, within 20% of the module's measured decay band by band. |
 | JigDistort | Built. Seven modes (Tape, Tube, Soft clip, Overdrive, Fuzz, Fold, Crush), drive to 48 dB, bias, pre cuts, tone (a tilt), auto-gain, 2x, 4x or 8x oversampling with first-order ADAA, and a constant 39-frame latency so the clean path stays aligned. Folded harmonics are more than 60 dB down at 4x. Its editor draws the transfer curve of the current mode, drive, bias and bits, with the input peak marked on it. |
 | JigFilter | Built. A zero-delay-feedback ladder (low-pass, rings from about 90%) and a state variable filter (low, high, band, notch; 12 or 24 dB/oct), with drive, an envelope follower and an LFO of six shapes (free or locked to the transport's beat) moving the cutoff, 1x, 2x, 4x or 8x oversampling, a constant 39-frame latency. Its editor draws the response curve, with a handle for Cutoff and Resonance and the moving cutoff dashed. |
-| JigMod | Built. Chorus (1 to 4 voices), flanger, phaser (2 to 12 stages), tremolo and auto-pan from one LFO of six shapes, free or locked to the transport's beat (the same in any block size and after a jump), with spread, feedback to ±95% and a delay of 0.5 to 30 ms. Mix defaults to 50%. Not yet: the LFO shape in the editor. |
+| JigMod | Built. Chorus (1 to 4 voices), flanger, phaser (2 to 12 stages), tremolo and auto-pan from one LFO of six shapes, free or locked to the transport's beat (the same in any block size and after a jump), with spread, feedback to ±95% and a delay of 0.5 to 30 ms. Mix defaults to 50%. Its editor draws one cycle of the LFO for each side, with a playhead. |
 | JigPitch | Built. Pitch shifting by −24 to +24 semitones and ±100 cents in two modes: Live (a two-tap sweeping delay, 480 frames of latency at 48 kHz) and Quality (an STFT phase vocoder with a cepstral envelope, 2047 frames), with formants held or shifted on their own in Quality. Both channels are processed identically and the dry path is aligned; switching mode dips briefly. Builds the shared Stft, LiveShifter and PhaseVocoder. |
-| JigHarmony | Built. Up to four voices, each a phase vocoder, at fixed intervals, diatonic intervals in one of six scales in any key (the singer's vibrato is kept), or the held MIDI notes; level, pan and delay per voice, formants, humanise, an aligned dry voice, 2047 frames of latency. A YIN pitch detector and a scale model are new shared blocks. Not yet: the keyboard editor. |
+| JigHarmony | Built. Up to four voices, each a phase vocoder, at fixed intervals, diatonic intervals in one of six scales in any key (the singer's vibrato is kept), or the held MIDI notes; level, pan and delay per voice, formants, humanise, an aligned dry voice, 2047 frames of latency. A YIN pitch detector and a scale model are new shared blocks. Its editor shows the note heard and each voice's on a keyboard. |
 | JigTapeStop | Built. A tape slowing to a standstill and spinning back up, triggered by a control, a held MIDI note or the host transport stopping; stop time 20 ms to 4 s, start time 0 to 4 s, a curve control, a reading of the tape speed. Bit-transparent when idle, and no latency. A change of mind mid-slowdown is smooth. |
 | JigVoc | Built. A vocal strip in signal order: rumble filter, plosive guard, gate, de-esser (Band or Wide, with Listen), leveller, a four-band voice EQ (mud, warmth, presence, air) and an antialiased saturation, each with its own switch and exactly transparent when off; meters for de-esser, gate, leveller and output. No latency. Not yet: a strip editor. |
-| JigTune | Built. Pitch correction to a key and scale (chromatic, six scales, blues) or to held MIDI notes: speed 0 to 400 ms, humanise, amount, three tracking ranges, an aligned mix, Live (480 frames at 48 kHz) or Preserve (formant-preserving phase vocoder, 2047 frames). The pitch heard also goes out as MIDI (the first effect with MIDI out, `midiOut: true`). The pitch-trace editor remains planned. |
+| JigTune | Built. Pitch correction to a key and scale (chromatic, six scales, blues) or to held MIDI notes: speed 0 to 400 ms, humanise, amount, three tracking ranges, an aligned mix, Live (480 frames at 48 kHz) or Preserve (formant-preserving phase vocoder, 2047 frames). The pitch heard also goes out as MIDI (the first effect with MIDI out, `midiOut: true`). Its editor draws the heard and corrected pitch over ten seconds. |
 | JigBass | Built. Bass harmonics (odd to even by Character, driven 0 to 24 dB) made from the low band through a 4x oversampled shaper, with a sub-octave and a Mono below filter (sixth order); an LR4 split at 40 to 250 Hz, aligned mix, 37 frames of latency. Aliasing 81 dB down. |
 | JigSpect | Built. A bit-transparent spectrum analyser: 128 log-spaced bands for the main signal and for the sidechain, four FFT sizes (2048 to 16384), averaging, slope about 1 kHz, three ranges, a channel choice (sum, left, right, mid, side) and peak hold; an editor draws it with a text reading of frequency, note and level that follows the pointer and the keyboard. Raises MAX_READINGS to 256. |
 | JigTuner | Built. A chromatic tuner: nearest note, cents (to half a cent from E1 to C7), Hz and confidence from two YIN detectors and a full-rate refiner; needle or strobe display with text for everything, a polite announcement when the note changes, a tick for in tune; Mute; Reference 415 to 466 Hz; a Low range down to 23 Hz. Bit-transparent, no latency. Adds `pitch::Refiner` and `Yin::init_for`. |
@@ -182,11 +182,11 @@ Taken as defaults on 2026-12-14; revisit any of them by editing this section.
 | JigKeys | Built. A tonewheel organ (nine drawbars in tonewheel tuning, percussion, scanner vibrato and chorus, key click) and three electric pianos (tine, reed, felt: modal voices through a pickup bend, tremolo, damper and pedal), with an ADAA amp overdrive and a rotary speaker with horn and drum inertia. Generated panel. |
 | JigSampler | Built. Plays one WAV across the keyboard (cubic Hermite, exact at the root) with forward and ping-pong loops snapped to zero crossings and cross-faded, or chops it by transients or grid onto keys from C3. Waveform and slice picture editor. |
 | JigGM | Built. All 128 General MIDI programs on 16 channels and the drum kit on channel 10: plays an SF2 SoundFont read in place (zones, envelopes, filter, loops, tuning, pan), with built-in synthesised sounds for each family and drum key when there is no bank. GM controllers, reverb and chorus sends. |
-| JigBeatGen | Built. Seven styles of drum pattern as MIDI on the song's sixteenth grid, each choice a pure function of seed, bar and step so loops, jumps and offline renders agree: Density, Variation, fills with a crash, Swing, Humanise and a saved Reroll. |
+| JigBeatGen | Built. Seven styles of drum pattern as MIDI on the song's sixteenth grid, each choice a pure function of seed, bar and step so loops, jumps and offline renders agree: Density, Variation, fills with a crash, Swing, Humanise and a saved Reroll. A grid editor shows the bar as played and locks or forbids any hit, saved with the project. |
 | JigArp | Built. Held notes played one by one on the song's grid: Up, Down, Up-down, Down-up, Order played, seeded Random and Chord over 1 to 4 octaves, Gate to 200%, Swing, Latch, As-played or fixed velocity, and a 16-step cycle of rests with a step-grid editor; it runs on its own at the last tempo while the transport is stopped. |
 | JigBassGen | Built. A bassline on the song's sixteenth grid following the chord held on MIDI in or a progression of the key: six styles (Root, Octaves, Walking, Funk, Acid with slides, Arpeggio), Density, Octave, Gate, Swing, seeded and rerollable, every note a root, chord tone or scale note. |
-| JigMelGen | Built. A melody in phrases on the song's sixteenth grid: a motif of rhythm and contour that returns and is sequenced (Repetition), steps and leaps in the scale and range, strong beats pulled to chord tones, a cadence on the tonic, third or fifth at each phrase end; seeded and rerollable. |
-| JigChordGen | Built. Chord progressions in a key (a four-chord phrase from a weighted graph of common moves, tonic at its start and end at Adventure 0%) or chords of the key on the key you hold, as triads, sevenths or ninths, voiced Close, Open or Drop 2 with the notes moving least; Held, Quarters, Eighths or Stabs. |
+| JigMelGen | Built. A melody in phrases on the song's sixteenth grid: a motif of rhythm and contour that returns and is sequenced (Repetition), steps and leaps in the scale and range, strong beats pulled to chord tones, a cadence on the tonic, third or fifth at each phrase end; five phrase contours, and phrases in call and answer pairs; seeded and rerollable. |
+| JigChordGen | Built. Chord progressions in a key (a four-chord phrase from a weighted graph of common moves, tonic at its start and end at Adventure 0%) or chords of the key on the key you hold, as triads, sevenths or ninths, voiced Close, Open or Drop 2 with the notes moving least; Held, Quarters, Eighths or Stabs. With Incoming roots on, a key held as a chord begins sets that chord of the progression. |
 | JigPMix | Built. A part that drops in and out by chance in time with the song: probability, a beat, bar, 2 or 4 bar unit, Hold, a linear Fade from the unit edge, and a Group and Rank for ordered dropouts when probability, timing, seed and rerolls match. Bit-transparent at 100%; seeded and rerollable. |
 
 The shared crate `crates/jig-dsp/` has smoothing, gain conversion, DC blocking, a crossfading
@@ -198,11 +198,11 @@ smoother, matched analogue-response EQ sections (after Vicanek), a radix-2 FFT, 
 partitioned FFT convolution with kernel crossfading, a display spectrum, and the `Plugin`
 trait with `export_plugin!`, which every module is written against. The crate also provides an SVF and a voice allocator. Second-order ADAA remains planned.
 
-`npm run validate` also runs JigDAW's `bin/check-realtime.js` on each processor.
+`npm run validate` also runs Jiggy's `bin/check-realtime.js` on each processor.
 
 ## References
 
-- `~/github/jigdaw/plugins/`: worked Jigs, by role.
+- `~/github/jiggy/plugins/`: worked Jigs, by role.
 - `~/github/downspout/plugins/`: DSP reference implementations, named per entry below.
 - `~/github/easyeffects-presets` (see Decisions).
 
@@ -218,7 +218,7 @@ Stereo parametric EQ for tracks and buses.
   linear-phase reports its latency.
 - Optional dynamic mode per band, keyed internally or from the sidechain.
 - `jig:ui`: draggable curve over a live spectrum.
-- Existing: `octet`, `parameq`, `jigeqa`/`b`/`c` in JigDAW. JigEQ adds Nyquist-correct
+- Existing: `octet`, `parameq`, `jigeqa`/`b`/`c` in Jiggy. JigEQ adds Nyquist-correct
   response, linear phase and dynamic bands.
 - Reference: `~/github/downspout/plugins/octet`.
 
@@ -549,5 +549,5 @@ Useful, but not essential for a first release:
   `~/github/downspout/plugins/spliff`. JigTrans covers its Designer mode.
 - Euclidean and cellular-automaton rhythm generator: `~/github/downspout/plugins/polymeter`.
   JigBeatGen covers styled patterns.
-- MIDI utilities (filter, transpose, velocity curve, channel split): JigDAW's `midifilter`
+- MIDI utilities (filter, transpose, velocity curve, channel split): Jiggy's `midifilter`
   already covers most of this.

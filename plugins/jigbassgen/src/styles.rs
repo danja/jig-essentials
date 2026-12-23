@@ -15,7 +15,7 @@ pub enum Role {
     /// This many steps up the scale from the root.
     Up(u8),
     Down(u8),
-    /// A scale step below the root, leading to it.
+    /// A scale step below the next bar's root, leading to it.
     Approach,
     /// Any of a few useful scale notes, at random.
     Any,

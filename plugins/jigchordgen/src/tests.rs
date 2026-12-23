@@ -280,3 +280,85 @@ fn reroll_is_saved_and_extremes_are_well_formed() {
         assert!(m.iter().all(|e| e.2 < 128) && m.iter().filter(|e| e.1 & 0xf0 == 0x90).count() > 0, "{per_bar}");
     }
 }
+
+#[test]
+fn incoming_roots_set_the_chord_only_when_on() {
+    let reference = |s: &mut Instance<JigChordGen>| {
+        s.set(param::ADVENTURE, 70.0);
+        song(s, 0, 8)
+    };
+    let want = reference(&mut fresh());
+    // Off, the default: Progression mode does not read MIDI.
+    let mut off = fresh();
+    off.plugin.midi(0x90, 38, 100);
+    assert_eq!(reference(&mut off), want);
+    // On, with nothing held: the progression, note for note.
+    let mut idle = fresh();
+    idle.set(param::ROOTS, 1.0);
+    assert_eq!(reference(&mut idle), want);
+    // On, with D held: D minor on every chord, from the first.
+    let mut held = fresh();
+    held.set(param::ROOTS, 1.0);
+    held.set(param::VOICE_LEADING, 0.0);
+    held.plugin.midi(0x90, 38, 100);
+    let got = sequence(&mut held, 4);
+    assert_eq!(got, vec![vec![50, 53, 57]; 4]);
+    assert_eq!(held.read()[reading::DEGREE], 1.0);
+    // A key off the scale takes the nearest degree, as in Voice mode.
+    let mut sharp = fresh();
+    sharp.set(param::ROOTS, 1.0);
+    sharp.set(param::VOICE_LEADING, 0.0);
+    sharp.plugin.midi(0x90, 30, 100);
+    let c = &sequence(&mut sharp, 1)[0];
+    assert!(c[0] % 12 == 5 || c[0] % 12 == 7, "F or G: {c:?}");
+}
+
+#[test]
+fn an_incoming_root_waits_for_the_next_chord_and_letting_go_returns_the_progression() {
+    let mut want = fresh();
+    want.set(param::RHYTHM, 1.0);
+    want.set(param::VOICE_LEADING, 0.0);
+    let want = chords(&song(&mut want, 0, 4));
+    let mut s = fresh();
+    s.set(param::ROOTS, 1.0);
+    s.set(param::RHYTHM, 1.0);
+    s.set(param::VOICE_LEADING, 0.0);
+    // Bar 0 to half way, then A pressed, then on to the end of bar 1.
+    let mut m = s.song(0.0, 120.0, 4.0, BAR / 2, 128, true);
+    s.plugin.midi(0x90, 45, 100);
+    m.extend(s.song(2.0, 120.0, 4.0, BAR + BAR / 2, 128, true).into_iter().map(|e| (e.0 + BAR / 2, e.1, e.2, e.3)));
+    // Let go: from bar 2 the progression is back, voicing and all.
+    s.plugin.midi(0x80, 45, 0);
+    m.extend(s.song(8.0, 120.0, 4.0, 2 * BAR, 128, true).into_iter().map(|e| (e.0 + 2 * BAR, e.1, e.2, e.3)));
+    let got = chords(&m);
+    for (frame, notes) in &got {
+        let bar = frame / BAR;
+        if bar == 1 {
+            // A minor on all four quarters of the bar after the press.
+            assert_eq!(notes, &vec![57, 60, 64], "bar 1 at {frame}");
+        } else {
+            // The rest of bar 0, where the press came mid-chord, and bars 2 and 3 are as written.
+            assert_eq!(Some(notes), want.get(frame), "bar {bar} at {frame}");
+        }
+    }
+    assert_eq!(got.len(), 16);
+}
+
+#[test]
+fn an_incoming_root_is_voiced_from_the_chord_before_it() {
+    let mut s = fresh();
+    s.set(param::ROOTS, 1.0);
+    s.set(param::VOICE_LEADING, 100.0);
+    let first = sequence(&mut s, 1)[0].clone();
+    // The second chord of the phrase, on A: the inversion that moves least from the first.
+    s.plugin.midi(0x90, 45, 100);
+    let mut m = s.song(4.0, 120.0, 4.0, BAR, 128, true);
+    let a = chords(&mut m).into_values().next().unwrap();
+    let pcs = [9, 0, 4];
+    let mut best = i32::MAX;
+    for r in 0..3 {
+        let v = voicing::build(&pcs, r, 48, 0);
+        best = best.min(movement(&first, &v.notes[..v.count].iter().map(|&n| n as u8).collect::<Vec<_>>()));
+    }
+    assert_eq!(movement(&first, &a), best, "{first:?} to {a:?}");
+}

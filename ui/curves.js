@@ -4,7 +4,9 @@
 // lives in Rust: bandGain follows eq.rs's analogue prototype (which the digital
 // bands are matched to), gainAt follows dynamics.rs's GainComputer, and shaper
 // follows JigDistort's Mode::curve and shaper.rs's soft Clipper, and
-// filterGain follows JigFilter's SVF and ladder prototypes. Keeping
+// filterGain follows JigFilter's SVF and ladder prototypes, and lfoValue
+// follows jig_dsp::lfo, decayTime JigVerb's network, and
+// echoes JigDelay's routing. Keeping
 // one copy here lets one test hold each against the module, rather than two
 // plugin tests carrying drifting copies.
 //
@@ -27,6 +29,12 @@ const curves = (() => {
   const SVF_Q_SPAN = 40
   // The deepest a filter curve is drawn, so a notch or the far stop band stays finite.
   const FILTER_FLOOR_DB = -120
+  // JigVerb's network. Mirrors plugins/jigverb/src/lib.rs.
+  const VERB_BASE_MS = [12, 38, 20]
+  const VERB_RATIOS = [1, 1.17, 1.31, 1.47, 1.63, 1.79, 1.93, 2.11]
+  const VERB_DAMP_MAX = 0.8
+  // Shape index -> name, in jig_dsp::lfo's order (the Shape ports' order too).
+  const LFO_SHAPES = ['sine', 'triangle', 'square', 'ramp up', 'ramp down', 'random']
   // Mode index -> name, in JigDistort's scale-point order.
   const SHAPER_MODES = ['tape', 'tube', 'soft', 'overdrive', 'fuzz', 'fold', 'crush']
 
@@ -150,7 +158,73 @@ const curves = (() => {
     return Math.max(10 * Math.log10(power), FILTER_FLOOR_DB)
   }
 
+  /**
+   * An LFO shape's value, -1 to 1, at `phase` (any real; it wraps). Random is
+   * a hash of the cycle number, which an editor does not know, so it gives
+   * NaN and the view draws the held value it reads instead.
+   */
+  function lfoValue (shape, phase) {
+    const p = phase - Math.floor(phase)
+    switch (LFO_SHAPES[Math.round(shape)]) {
+      case 'sine': return Math.sin(2 * Math.PI * p)
+      case 'triangle': return 4 * (0.5 - Math.abs(p - 0.5)) - 1
+      case 'square': return p < 0.5 ? 1 : -1
+      case 'ramp up': return 2 * p - 1
+      case 'ramp down': return 1 - 2 * p
+      default: return NaN
+    }
+  }
+
+  /**
+   * JigVerb's decay time in seconds at `hz`: how long the tail takes to fall by
+   * 60 dB. Each line loses 60 dB in `decay` seconds, and its one-pole damping
+   * loses more at each pass, which the mixing shares over the lines: so the
+   * extra loss each second is the filter's, over the mean line. `rate` is the
+   * sample rate the filter runs at. Shimmer, which lengthens it, is left out.
+   */
+  function decayTime (hz, { character, size, decay, damping, rate }) {
+    const a = VERB_DAMP_MAX * damping / 100
+    const mean = VERB_RATIOS.reduce((sum, r) => sum + r, 0) / VERB_RATIOS.length
+    const pass = VERB_BASE_MS[Math.round(character)] * 0.001 * (0.5 + size / 100) * mean
+    const w = 2 * Math.PI * hz / rate
+    const lost = -10 * Math.log10((1 - a) ** 2 / (1 + a * a - 2 * a * Math.cos(w)))
+    return 60 / (60 / decay + lost / pass)
+  }
+
+  /**
+   * When JigDelay's repeats of one impulse come back: a list of { side, at, gain },
+   * side 0 left and 1 right, `at` in ms and gain linear, until `until` ms or
+   * `floor` (linear). Mirrors the routing in plugins/jigdelay/src/lib.rs. The
+   * cuts, Drive, Duck and wander, which change each repeat, are left out.
+   */
+  function echoes ({ mode, left, right, feedback }, until, floor = 10 ** (-48 / 20), most = 300) {
+    const fb = feedback / 100
+    const list = []
+    const run = (sides, scale, step) => {
+      let [at, gain] = [step(0), scale]
+      for (let n = 1; n <= most && at <= until && gain >= floor; n++) {
+        for (const side of sides(n - 1)) list.push({ side, at, gain })
+        at += step(n)
+        gain *= fb
+      }
+    }
+    if (mode === 1) run(n => [n % 2], 1, n => n % 2 ? right : left)
+    else if (mode === 2) for (const time of [left, right]) run(() => [0, 1], 0.5, () => time)
+    else [left, right].forEach((time, side) => run(() => [side], 1, () => time))
+    // Mono's two lines land together when their times agree: one repeat, at full level.
+    const merged = []
+    for (const e of list.sort((a, b) => a.side - b.side || a.at - b.at)) {
+      const last = merged.at(-1)
+      if (last && last.side === e.side && Math.abs(last.at - e.at) < 0.05) last.gain += e.gain
+      else merged.push(e)
+    }
+    return merged
+  }
+
   return {
+    echoes,
+    VERB_BASE_MS, VERB_RATIOS, VERB_DAMP_MAX, decayTime,
+    LFO_SHAPES, lfoValue,
     ORDERS, MAX_BOOST_DB, MAX_CUT_DB, FUZZ_GAIN, TUBE_SOFTEN, BIAS_RANGE, OVERDRIVE_THRESHOLD,
     SHAPER_MODES, LADDER_K_MAX, SVF_Q_MIN, SVF_Q_SPAN, FILTER_FLOOR_DB, bandGain, gainAt, shaper, filterGain
   }

@@ -51,14 +51,14 @@
     jig:location <jigpmix.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-HbivycVVg5642XfX3hd96VJeMrcVTYzq4I2VGxCJX5z8GwjeVqxq+K7PIlHgs/Kz" .
+    jig:integrity "sha384-+nwIJYSx30rJCeC3NppcA6/dBAZpeMnXux+WGNQz4M/sIknV0GgE4xHNH9cy379w" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigpmix-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigpmix" ;
-    jig:integrity "sha384-VDvFK2ZNpRfighoHlxp7mRdJ7a8uqaB+BwgEEUJi5LFeFsIpONiAorgOR2QyNeSH" .
+    jig:integrity "sha384-zXIlKoBP4maB55QxUI3SPl9s+mvuz7Gj4bVnC2XHShb5hCYD6Fv6GFFF/QGg+F70" .
 
 <#probability>
     a lv2:InputPort , lv2:ControlPort ;

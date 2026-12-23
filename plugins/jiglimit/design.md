@@ -115,4 +115,4 @@ In `plugins/jiglimit/src/tests.rs` and `tests/jiglimit.test.js`:
 ### Reference
 
 - `~/github/downspout/plugins/guardian`, for the limiter and clipper stages.
-- `docs/latency.md` section 2 in JigDAW, for padding the clipper's worst-case latency.
+- `docs/latency.md` section 2 in Jiggy, for padding the clipper's worst-case latency.

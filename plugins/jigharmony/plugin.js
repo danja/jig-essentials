@@ -1,7 +1,7 @@
 // plugins/jigharmony/plugin.js
 //
 // What JigHarmony is; bin/generate.js makes the profile, src/params.rs, the
-// processor and the generated panel. The four voices share one set of ports
+// processor and, with ui/view.js, the editor. The four voices share one set of ports
 // made by `voice(n)`, named v1_ to v4_. design.md says what each is for.
 import { output } from '../../bin/stages.js'
 
@@ -49,8 +49,6 @@ export default {
     ...[1, 2, 3, 4].flatMap(voice),
     output({ displayPriority: 20 })
   ],
-  readings: ['detected'],
-  meters: [
-    { label: 'Detected pitch', reading: 'detected', kind: 'text', unit: 'Hz', digits: 0 }
-  ]
+  // The editor is ui/view.js: the note heard and each voice's note on a keyboard.
+  readings: ['detected', 'note_1', 'note_2', 'note_3', 'note_4']
 }

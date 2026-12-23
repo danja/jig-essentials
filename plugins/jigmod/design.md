@@ -51,7 +51,16 @@ in L/R → the chosen path → mix → output → out L/R
 
 ## Editor
 
-Meters only: the LFO's value now. Not yet: its shape with a playhead.
+One cycle of the LFO's shape, with a dot at the point the module is at now. In every mode
+but Auto-pan, and when Spread is above 0, the right side's copy is drawn dashed, offset by
+Spread, with its own dot. Auto-pan has one curve, because it does not use Spread. Random has
+no fixed shape (a new level each cycle), so it is drawn as the level it holds now.
+
+A sentence gives the shape, the rate (in Hz, or the length of a cycle when locked to the
+beat), what the LFO moves in the current mode and by how much, and how far ahead the right
+side runs. Below it, Cycle (how far through, in %) and Value (−1 to 1) are text. The curve
+is decoration for them. When the system asks for reduced motion the dots are hidden and the
+figures carry the position. Every control stays in the host's panel.
 
 ---
 
@@ -78,13 +87,18 @@ Meters only: the LFO's value now. Not yet: its shape with a playhead.
 - Feedback at ±95% stays bounded for 10 s of noise, in the flanger and the phaser.
 - Tremolo at Depth 100% reaches silence at the trough, and auto-pan empties each side in turn.
 - A synced LFO is the same in blocks of 128 and 64 and after a jump of the transport.
+- The `phase` reading is where the LFO is in its cycle, taken at the same sample as
+  `position`: 1.25 beats into a 1/4 LFO it is 0.25.
+- `tests/jigmod.test.js` holds `ui/curves.js`'s `lfoValue` to `jig_dsp::lfo`, checks that
+  the module's value is the drawn shape at the phase it reports, and runs the generated
+  editor in a stub frame.
 
 ### Reference
 
 - `~/github/downspout/plugins/chorale`, for chorus voicings (including the Juno modes),
   flanger and phaser.
 - `~/github/downspout/plugins/infra`, for a beat-locked tremolo.
-- `tremolo` in JigDAW.
+- `tremolo` in Jiggy.
 
 ### Decisions (provisional, 2026-12-20)
 

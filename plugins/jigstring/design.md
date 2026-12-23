@@ -74,7 +74,7 @@ None at first: the generated panel.
 
 ### Reference
 
-`monochord` in JigDAW (a waveguide string).
+`monochord` in Jiggy (a waveguide string).
 
 ### Decisions (2026-12-20)
 

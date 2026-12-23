@@ -1,0 +1,9 @@
+/* plugins/jigharmony/ui/view.css: the keyboard's keys and marks, after ui/common.css. */
+.key { fill:#c9d0d8; stroke:var(--well); stroke-width:1; }
+.key.black { fill:#20262e; }
+.keyboard .octave { fill:#3a434e; font-size:9px; }
+.mark circle { fill:#1f4f96; stroke:#fff; stroke-width:1; }
+.mark text { fill:#fff; font-weight:600; }
+.mark.heard circle { fill:var(--cut); stroke:#0e1116; }
+.mark.heard text { fill:#0e1116; }
+.mark.off { display:none; }

@@ -1,0 +1,5 @@
+/* plugins/jigmeter/ui/view.css: the goniometer, after ui/common.css. */
+.goniometer { max-width:260px; margin:0 auto; }
+.dots { fill:none; stroke:var(--accent); stroke-width:3; stroke-linecap:round; }
+.dots.age1 { opacity:.5; }
+.dots.age2 { opacity:.25; }

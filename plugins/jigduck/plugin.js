@@ -5,6 +5,9 @@
 // for.
 import { mix, output } from '../../bin/stages.js'
 
+// The drawn curve's levels, evenly spaced through the dip. Mirrors POINTS in src/lib.rs.
+const POINTS = 17
+
 const choices = labels => labels.map((label, value) => ({ label, value }))
 
 export default {
@@ -14,6 +17,9 @@ export default {
   sidechain: true,
   midi: true,
   transport: true,
+  // The drawn curve: the editor sends it as messages and the module saves it.
+  state: true,
+  messages: true,
   ports: [
     { symbol: 'trigger_source', name: 'Trigger', default: 0, minimum: 0, maximum: 2, displayPriority: 100,
       scalePoints: choices(['Beat', 'Sidechain', 'MIDI']),
@@ -23,9 +29,9 @@ export default {
       comment: 'Beat trigger: how often. 1/4 is every beat.' },
     { symbol: 'sensitivity', name: 'Sensitivity', default: -24, minimum: -60, maximum: 0, unit: 'db', displayPriority: 85,
       comment: 'Sidechain trigger: the key level that starts a dip.' },
-    { symbol: 'shape', name: 'Shape', default: 0, minimum: 0, maximum: 4, displayPriority: 95,
-      scalePoints: choices(['Pump', 'Sharp', 'Smooth', 'Gate', 'Ramp']),
-      comment: 'The curve of the dip and its recovery.' },
+    { symbol: 'shape', name: 'Shape', default: 0, minimum: 0, maximum: 5, displayPriority: 95,
+      scalePoints: choices(['Pump', 'Sharp', 'Smooth', 'Gate', 'Ramp', 'Drawn']),
+      comment: 'The curve of the dip and its recovery. Drawn is the one you draw in the editor.' },
     { symbol: 'depth', name: 'Depth', default: 12, minimum: 0, maximum: 60, unit: 'db', displayPriority: 94,
       comment: 'How far the volume dips.' },
     { symbol: 'length', name: 'Length', default: 50, minimum: 5, maximum: 100, unit: 'pc', displayPriority: 92,
@@ -37,5 +43,5 @@ export default {
     mix({ displayPriority: 50, comment: 'Blend with the unducked signal.' }),
     output({ displayPriority: 40 })
   ],
-  readings: ['gain', 'duration_ms', 'span_ms', 'elapsed_ms']
+  readings: ['gain', 'duration_ms', 'span_ms', 'elapsed_ms', ...Array.from({ length: POINTS }, (_, i) => `point_${i}`)]
 }

@@ -82,7 +82,7 @@ The buffer for the largest file is preallocated. Kernel rebuilding happens outsi
 
 - Gardner (1995), "Efficient convolution without input-output delay", for the zero-latency
   partitioning. `~/github/downspout/plugins/nam` has one implementation.
-- The IR stage of `ferrite` in JigDAW.
+- The IR stage of `ferrite` in Jiggy.
 
 ### Decisions (provisional, 2026-12-20)
 

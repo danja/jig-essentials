@@ -51,8 +51,12 @@ test('views never change a parameter or post a message directly', async () => {
 test('every pointer drag is bracketed by a gesture', async () => {
   for (const { name, source } of await views()) {
     if (!/onpointerdown/.test(source)) continue
+    // A view that sets no parameter, and only sends its module messages, has no gesture to open.
+    if (/jig\.relay\s*\(/.test(source) && !/jig\.set\s*\(/.test(source)) continue
     assert.ok(/jig\.begin\s*\(/.test(source), `${name}: a drag opens no gesture`)
     assert.ok(/jig\.end\s*\(/.test(source), `${name}: a drag closes no gesture`)
+    // A press that follows no movement, such as a tap, ends where it began.
+    if (!/onpointermove/.test(source)) continue
     assert.ok(/onpointerup|onpointercancel/.test(source), `${name}: no gesture is closed on release`)
   }
 })

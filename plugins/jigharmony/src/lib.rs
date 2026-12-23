@@ -61,6 +61,8 @@ struct JigHarmony {
     held: [bool; 128],
     pitch: f32,
     detected: f32,
+    /// The pitch each voice sings, as a MIDI note with its deviation, or -1 for none.
+    sings: [f32; VOICES],
     yin: Yin,
     vocoder: [Vocoder; VOICES],
     voice_delay: [CrossfadeDelay<8192>; VOICES],
@@ -119,6 +121,7 @@ impl JigHarmony {
             self.shift[v].set_target(shift + self.drift[v].target() / 100.0);
             let gain = if active && self.level_db[v] > -59.9 { db_to_gain(self.level_db[v]) } else { 0.0 };
             self.level[v].set_target(gain);
+            self.sings[v] = if gain > 0.0 && self.pitch > 0.0 { self.pitch + shift } else { -1.0 };
             let ms = self.delay_ms[v] + self.scatter[v] * self.humanise;
             self.voice_delay[v].set_delay((ms * 0.001 * self.rate) as usize);
         }
@@ -275,6 +278,7 @@ unsafe impl Plugin for JigHarmony {
 
     fn read(&mut self, r: &mut [f32]) {
         r[reading::DETECTED] = self.detected;
+        r[reading::NOTE_1..reading::NOTE_1 + VOICES].copy_from_slice(&self.sings);
     }
 }
 

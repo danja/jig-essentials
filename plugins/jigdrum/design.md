@@ -91,7 +91,7 @@ The host's generated panel. A pad grid that plays on click needs the editor to s
 ### Reference
 
 `~/github/downspout/plugins/thumper` (kick), `snatch` (snare), `tops` (hats and cymbals) and
-`clatter` (other percussion), plus `drumkit` in JigDAW.
+`clatter` (other percussion), plus `drumkit` in Jiggy.
 
 ### Decisions (provisional, 2026-12-20)
 

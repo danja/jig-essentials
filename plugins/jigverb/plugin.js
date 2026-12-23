@@ -1,7 +1,7 @@
 // plugins/jigverb/plugin.js
 //
 // What JigVerb is; bin/generate.js makes the profile, src/params.rs, the
-// processor and, from `meters`, the editor. design.md says what each port is
+// processor and, with ui/view.js, the editor. design.md says what each port is
 // for.
 import { mix, output } from '../../bin/stages.js'
 
@@ -37,10 +37,11 @@ export default {
     { symbol: 'freeze', name: 'Freeze', default: 0, minimum: 0, maximum: 1, toggled: true, displayPriority: 50,
       comment: 'Holds the tail indefinitely and takes no new input.' },
     mix({ default: 25, displayPriority: 92, comment: 'Blend of the reverb with the dry signal. Use 100% on a send.' }),
-    output({ displayPriority: 40 })
+    output({ displayPriority: 40 }),
+    // Last, so the ports before it keep their indices.
+    { symbol: 'shimmer', name: 'Shimmer', default: 0, minimum: 0, maximum: 100, unit: 'pc', displayPriority: 75,
+      comment: 'Feeds the tail back in an octave higher, again and again, for a rising glow. 0 is off.' }
   ],
-  readings: ['level'],
-  meters: [
-    { label: 'Reverb level', reading: 'level', kind: 'level', unit: 'dBFS' }
-  ]
+  // The editor is ui/view.js: decay time against frequency, which Damping makes depend on the rate.
+  readings: ['level', 'sample_rate']
 }

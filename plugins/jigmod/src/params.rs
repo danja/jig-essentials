@@ -39,4 +39,5 @@ pub const PORTS: [[f32; 3]; param::COUNT] = [
 
 pub mod reading {
     pub const POSITION: usize = 0;
+    pub const PHASE: usize = 1;
 }

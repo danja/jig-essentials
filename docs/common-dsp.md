@@ -225,6 +225,7 @@ a port wherever there is a nonlinearity. Section 5.5 is the stage that packages 
 | LFO shapes as functions of phase (free or locked to the transport) | `lfo` | exists | Mod, Filter, Delay, Verb, Synth, Duck |
 | Transport clock (`steps`: the frame of each step of a grid, with swing, by stream position; `Follow`: starts, stops and jumps; `Notes`: owed note-offs, sent in frame order; `Driver`: all of it around a generator) | `clock` | exists | every generator; synced effects may use `steps` |
 | Counter-based randomness (`hash(seed, a, b)`, so bar 12 is the same however it is reached) | `random` | exists | every generator, PMix |
+| Sample pairs for a goniometer, unevenly spaced over the last tenth of a second | `scatter::Scatter` | exists; `dots` in `bin/stages.js` names its readings | Meter, Stereo |
 | ADSR (decay and release are times to fall 60 dB; a retrigger continues from the level) | `envelope::Adsr` | exists; breakpoint envelope still to write | Synth, Duck (drawn), TapeStop curve, Sampler |
 
 ### 4.8 Instruments and MIDI

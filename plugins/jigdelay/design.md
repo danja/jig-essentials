@@ -72,7 +72,14 @@ the fixed buffer limits each line to about 2.73 seconds.
 
 ## Editor
 
-Meters show the current left and right times in milliseconds. Later, a tap-tempo button and a view of the repeats.
+The repeats in time, the left channel's above the line and the right's below, each as tall as it
+is loud over 48 dB, with a sentence and the two times as text. The times are those the module is
+using, so a beat time follows the host's tempo. What changes each repeat (the cuts, Drive, Duck,
+Wow and Flutter) is not drawn.
+
+**Tap** sets the time from two or more taps, by pointer, Enter or Space: it averages the last
+eight, starts again after a gap of over 4 seconds or one that is out of time with the rest, and
+sets Sync to Free and Time (ms). A right channel with its own timing is left alone.
 
 ---
 
@@ -101,6 +108,8 @@ Meters show the current left and right times in milliseconds. Later, a tap-tempo
 - Changing Time during playback produces no sample step larger than the signal's own.
 - Freeze holds the buffer's RMS within 20% for 2 s, and takes no new input. The longer
   figure of the plan was not run.
+- The repeats the editor draws are the module's impulse response, in time within 0.05 ms and in
+  level within 0.01, in all three modes (`tests/jigdelay.test.js`).
 - Right offset, the feedback filters, Duck, Wow and Flutter each do what they say. The same
   output in blocks of 1, 37, 100 and 7 as in 128.
 
@@ -113,4 +122,6 @@ the Deferred list in `docs/plugins.md`.
 
 Best guesses, to revisit. Each was an open question.
 
+- Tap (2026-12-22) lives in the editor and sets the port, so what was tapped is saved and shown
+  like any other setting. There is no tap port: a module cannot change its own parameters.
 - Two time ports, `time_beats` and `time_ms`, with `sync` choosing between them. This is the pattern the Sync stage will define for every synced plugin: `sync`, then a beats port and a free port.

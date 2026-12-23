@@ -43,6 +43,7 @@
 
     jig:module <#module> ;
     jig:processor <#processor> ;
+    jig:ui <#ui> ;
 
     lv2:port <#style> , <#density> , <#variation> , <#fill> , <#swing> , <#humanise> , <#seed> , <#reroll> , <#channel> .
 
@@ -51,14 +52,20 @@
     jig:location <jigbeatgen.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-kJjcsfpmM/YOmYlBmtJgOWptNAjVeVtujc4B5OziHffs/7VcZ5TnsYqXMoG+PmOd" .
+    jig:integrity "sha384-Otl2YducywM6fJLjUFSEmXUtPbRBLYnK+zF/IdVx4SDsVUg+coqO1n731DbIQZZn" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigbeatgen-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigbeatgen" ;
-    jig:integrity "sha384-7gwIBxNGMmAOskBpNIvGkbCBGA/qXHNEJH/pU4w8w/Tp15p1C7rrrMPcXKiQ6ert" .
+    jig:integrity "sha384-UcOC1Nd+nJUoB11LgreoBbQMaZ9hyXq831/Oopmmsnba6lbtYHGiKI4403CSnkq1" .
+
+<#ui>
+    a jig:UserInterface ;
+    jig:location <ui/index.html> ;
+    jig:mediaType "text/html" ;
+    jig:integrity "sha384-BbOetCGpVQr94/TIkmU7rfXqEW2AOV8qYJi1jKZj3BiX7FGjd0IaynU/ZqByObQc" .
 
 <#style>
     a lv2:InputPort , lv2:ControlPort ;

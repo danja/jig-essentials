@@ -31,8 +31,7 @@
     "audioOutputs": 1,
     "outputChannels": 2,
     "renderQuantum": 128,
-    "latencyFrames": 0,
-    "stateless": true
+    "latencyFrames": 0
   },
   "resources": {
     "module": "jigduck.wasm",
@@ -113,7 +112,7 @@
       "name": "Shape",
       "default": 0,
       "minimum": 0,
-      "maximum": 4,
+      "maximum": 5,
       "displayPriority": 95,
       "scalePoints": [
         {
@@ -135,9 +134,13 @@
         {
           "label": "Ramp",
           "value": 4
+        },
+        {
+          "label": "Drawn",
+          "value": 5
         }
       ],
-      "comment": "The curve of the dip and its recovery.",
+      "comment": "The curve of the dip and its recovery. Drawn is the one you draw in the editor.",
       "paramIndex": 3
     },
     {

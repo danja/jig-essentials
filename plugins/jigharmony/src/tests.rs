@@ -151,3 +151,31 @@ fn noise_and_extremes_stay_finite_and_a_chord_is_not_followed() {
     let y = s.run(96000, |n| if n % 700 == 0 { [f32::NAN, 0.0, 0.0, 0.0] } else { [x(n), -x(n), 0.0, 0.0] });
     assert!(y[0].iter().chain(&y[1]).all(|v| v.is_finite()) && peak(&y[0]) < 20.0);
 }
+
+#[test]
+fn the_readings_say_what_each_voice_sings() {
+    let mut s = instance::<JigHarmony>();
+    s.set(param::MODE, 1.0);
+    s.set(param::V1_ON + 5, 1.0);
+    s.set(param::V1_ON + 10, 1.0);
+    s.set(param::V1_LEVEL + 10, -60.0);
+    let read = |s: &mut Instance<JigHarmony>| {
+        let mut r = [0.0f32; 5];
+        s.plugin.read(&mut r);
+        r
+    };
+    s.run(128, |_| [0.0; 4]);
+    assert_eq!(read(&mut s)[reading::NOTE_1..], [-1.0; 4], "nothing heard yet");
+    // D4 in C major: a third above is F, a third below is B; voice 3 is turned down and 4 is off.
+    let x = sine(0.5, 293.66);
+    s.run(48000, |n| [x(n), x(n), 0.0, 0.0]);
+    let r = read(&mut s);
+    assert!((r[reading::NOTE_1] - 65.0).abs() < 0.1 && (r[reading::NOTE_2] - 59.0).abs() < 0.1, "{r:?}");
+    assert_eq!(r[reading::NOTE_3..], [-1.0; 2]);
+    // By MIDI, the first voice has the one key held and the second has none.
+    s.set(param::MODE, 2.0);
+    s.plugin.midi(0x90, 67, 100);
+    s.run(4800, |n| [x(n), x(n), 0.0, 0.0]);
+    let r = read(&mut s);
+    assert!((r[reading::NOTE_1] - 67.0).abs() < 1.0e-3 && r[reading::NOTE_2] == -1.0, "{r:?}");
+}

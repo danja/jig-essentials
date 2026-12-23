@@ -21,8 +21,8 @@ documents in the same pass.
 ## 1. Release gates and documentation truth
 
 - [x] **Decide CI/ publication.** `.github/workflows/release.yml` runs on `v*` tags and on
-      demand: it checks out `jigdaw` beside this repo, installs both, builds, validates and
-      tests every plugin, builds the site and deploys it to GitHub Pages. `docs/plugins.md`
+      demand: it checks out `jiggy` and `jig-spec` beside this repo, installs all three, builds,
+      validates and tests every plugin, builds the site and deploys it to GitHub Pages. `docs/plugins.md`
       and `README.md` state that Pages is a mirror; `strandz.it` remains a manual release.
 - [x] **Refresh stale docs.** `docs/common-dsp.md`, `docs/common-ui.md` and
       `docs/implementation-review.md` now describe the 40-plugin repo, mark the state /
@@ -86,33 +86,43 @@ not per plugin. `crates/jig-dsp/src/plugin.rs` currently offers `instance`, `run
 
 These are deliberate scope gaps, not hidden code defects. Work them one plugin at a time.
 
-- [ ] JigMeter and JigStereo: goniometer, which needs sample data streamed to the editor.
+- [x] JigMeter and JigStereo: goniometer, from 64 sample pairs in the readings
+      (`jig_dsp::Scatter`, the `goniometer` component); no format change was needed.
 - [x] JigLimit: program-dependent Auto release in `jig_dsp::LookaheadGain`, and a 24-snapshot
       gain-reduction history drawn by `gainHistory`.
 - [ ] JigEQ: dynamic bands in linear phase; accurate linear-phase low cut below ~40 Hz.
 - [x] JigComp: lookahead and sidechain filter.
 - [x] JigGlue: gain-reduction history — 24 snapshots of reduction in the readings, drawn by
       the new `gainHistory` component with a text value for the deepest cut.
-- [ ] JigDelay: looper and tap tempo.
-- [ ] JigVerb: shimmer and other effects; decay plot.
+- [x] JigDelay: tap tempo, and a view of the repeats from `curves.echoes`, held against the module.
+- [ ] JigDelay: looper.
+- [x] JigVerb: decay plot, from `curves.decayTime`, measured against the module band by band;
+      Shimmer, an octave up, off by default. Swell, ducking and gating are left to JigGate and
+      JigDuck after it.
 - [x] JigDistort: transfer-curve editor. `curves.shaper` mirrors the module's curves, a new
       `input_peak` reading marks the live level, and `tests/jigdistort.test.js` covers it.
 - [x] JigFilter: response-curve editor, from `curves.filterGain`, held against the module;
       fixed the 24 dB/oct band-pass, which lost level as Resonance rose.
-- [ ] JigMod: LFO shape display.
-- [ ] JigHarmony: keyboard display.
+- [x] JigMod: LFO shape display, both sides with playheads, from `curves.lfoValue` and a
+      new `phase` reading; tested against the module.
+- [x] JigHarmony: keyboard display, with the new shared `keyboard` component and a reading per voice.
 - [ ] JigVoc: strip editor.
-- [ ] JigTune: pitch-trace editor.
+- [x] JigTune: pitch-trace editor, ten seconds of the heard and corrected pitch, and a `target` reading.
 - [ ] JigSynth: dedicated synth layout.
 - [ ] JigDrum: pad editor, per-voice controls and outputs (needs multi-output support).
 - [ ] JigSampler: multi-zone sample mapping.
 - [ ] JigGM: redistributable GM bank; the built-in fallback is not 128 distinct timbres.
-- [ ] JigBeatGen: grid editing and hit locks.
+- [x] JigBeatGen: grid editing and hit locks, through a new shared editor message path
+      (`messages: true`, `Plugin::message`); Rust and Node tests.
 - [x] JigArp: per-step rests, a 16-step cycle drawn by `stepGrid`; tested in Rust and Node.
-- [ ] JigBassGen: next-chord lookahead for walking bass.
-- [ ] JigMelGen: contour selection and call/response phrases.
-- [ ] JigChordGen: incoming roots in progression mode.
-- [ ] JigDuck: freehand curves.
+- [x] JigBassGen: next-chord lookahead for walking bass: the approach leads into the next
+      bar's root over the key's progression; a Rust test covers four keys and scales.
+- [x] JigMelGen: five phrase contours, and call and answer pairs (open ending, then the tonic);
+      both off by default, with two Rust tests.
+- [x] JigChordGen: incoming roots in progression mode, behind an `Incoming roots` switch
+      (off by default); three Rust tests.
+- [x] JigDuck: a drawn shape of 17 points, by drag or keyboard, sent as editor messages and saved
+      in state; matched against the rendered gain.
 
 ## 6. Documentation per plugin
 

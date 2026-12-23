@@ -150,3 +150,19 @@ fn chorus_voices_and_spread_widen_and_everything_stays_clean() {
         assert!(y[0].iter().chain(&y[1]).all(|v| v.is_finite()), "mode {mode}");
     }
 }
+
+#[test]
+fn the_phase_reading_follows_the_beat() {
+    let bpf = 2.0 / RATE as f64;
+    let mut s = fresh(3.0);
+    s.set(param::SYNC, 1.0);
+    s.set(param::RATE_BEATS, 5.0);
+    s.set(param::SHAPE, 3.0);
+    // A 1/4 LFO, a beat long: 1.25 beats in, the last sample is a quarter of the way through.
+    s.plugin.set_transport(&Transport { playing: true, beat: 1.25 - 127.0 * bpf, beats_per_frame: bpf, beats_per_bar: 4.0 });
+    s.run(128, |_| [0.0; 4]);
+    let r = s.read();
+    assert!((r[reading::PHASE] - 0.25).abs() < 1.0e-4, "{}", r[reading::PHASE]);
+    // A ramp up at a quarter of its cycle is half way from -1 to 0.
+    assert!((r[reading::POSITION] + 0.5).abs() < 1.0e-3, "{}", r[reading::POSITION]);
+}

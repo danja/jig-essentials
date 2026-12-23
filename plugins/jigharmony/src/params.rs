@@ -67,4 +67,8 @@ pub const PORTS: [[f32; 3]; param::COUNT] = [
 
 pub mod reading {
     pub const DETECTED: usize = 0;
+    pub const NOTE_1: usize = 1;
+    pub const NOTE_2: usize = 2;
+    pub const NOTE_3: usize = 3;
+    pub const NOTE_4: usize = 4;
 }

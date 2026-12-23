@@ -28,7 +28,13 @@ export default {
     { symbol: 'seed', name: 'Seed', default: 1, minimum: 1, maximum: 65535, displayPriority: 55 },
     { symbol: 'reroll', name: 'Reroll', default: 0, minimum: 0, maximum: 1, trigger: true, displayPriority: 50,
       comment: 'Picks a new melody. The project remembers how many times you did.' },
-    { symbol: 'channel', name: 'Channel', default: 1, minimum: 1, maximum: 16, displayPriority: 45 }
+    { symbol: 'channel', name: 'Channel', default: 1, minimum: 1, maximum: 16, displayPriority: 45 },
+    // Last, so the ports before them keep their indices.
+    { symbol: 'contour', name: 'Contour', default: 0, minimum: 0, maximum: 5, displayPriority: 63,
+      scalePoints: choices(['Free', 'Rising', 'Falling', 'Arch', 'Valley', 'Wave']),
+      comment: 'The shape each phrase follows. Free: it wanders about the middle of the range.' },
+    { symbol: 'answer', name: 'Call and answer', default: 0, minimum: 0, maximum: 1, toggled: true, displayPriority: 58,
+      comment: 'Phrases come in pairs: the first ends open, on the second or fifth of the scale, and the next repeats it and ends on the tonic.' }
   ],
   readings: ['phrase', 'bar']
 }

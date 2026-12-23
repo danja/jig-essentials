@@ -77,7 +77,7 @@ JigHarmony and JigTune. Keep the engine a crate module rather than code inside t
 - `~/github/downspout/plugins/keyframe`, extrema-sampling time stretch.
 - `~/github/downspout/plugins/quefrency`, cepstral formant and harmonic shift. Its notes on
   latency handling are worth reading first.
-- `keyframe` and `quefrency` in JigDAW.
+- `keyframe` and `quefrency` in Jiggy.
 - The Live shifter is a two-tap delay, not PSOLA: no pitch detector, so it cannot fail on a
   chord or noise, but the two taps comb against each other unless the sound's period divides
   their offset. The test uses 200 Hz, whose period divides the 10 ms offset. Quality is the

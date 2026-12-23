@@ -1,0 +1,4 @@
+/* plugins/jigdelay/ui/view.css: the repeats, after ui/common.css. */
+.echo { fill:none; stroke:var(--accent); stroke-width:3; }
+.echo.right { stroke:var(--cut); }
+button { touch-action:manipulation; }

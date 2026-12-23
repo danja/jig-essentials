@@ -15,6 +15,7 @@ from bar to bar. The variations are seeded, so the same project always plays the
 2. Choose a **Style** and press play.
 3. Raise **Density** for a busier pattern, and **Variation** for more change between bars.
 4. Press **Reroll** for a new seed when you want a different pattern.
+5. In the editor's grid, lock a hit you always want (+) or forbid one you never want (×).
 
 ## Controls
 
@@ -49,7 +50,20 @@ rendering offline plays exactly the same notes.
 
 ## Editor
 
-None yet: the generated panel. The readings `bar` and `step` say where it is. A grid of the current bar, and clicking a cell to lock or forbid a hit, are not built.
+A grid of eight lanes by sixteen steps, each lane named by its drum (Kick, Snare, Closed hat
+and so on, from the style). A filled cell plays in the current bar, and the current step is
+outlined, except when the system asks for reduced motion. A sentence below says the bar and
+step.
+
+Each cell is left to the pattern, **locked on** (+: it plays in every bar, at full strength,
+at any Density above 0) or **forbidden** (×: it never plays). Click a cell, or press Space or
+Enter on it, to move it on: pattern, locked, forbidden, pattern. **Clear all locks** puts
+every cell back to the pattern. The grid is one Tab stop: the arrow keys move between cells,
+and Home and End go to the ends of a lane. Every cell has a name that says its drum, step,
+state and whether it plays this bar.
+
+The cells are kept in the plugin's state and saved with the project. The last beat of a fill
+is not changed by them. Every other control is in the host's panel.
 
 ---
 
@@ -71,11 +85,15 @@ None yet: the generated panel. The readings `bar` and `step` say where it is. A 
 - Every note-on has a note-off and no note is on twice. Stopping the transport in the middle of a bar sends note-offs for everything held; nothing plays while stopped. Odd bar lengths (0 to 7 beats) and tempos from 1 to 960 BPM send well-formed messages and hang nothing.
 - Density 0 produces no notes, and Density 100% produces every core hit of every style, in every bar, even at Variation 100%.
 - With Variation 0 every bar is the same; with 100 they differ. More density is more notes. Humanise 0 gives the same strength to each core hit; 100 varies it by 10 or more. A fill replaces the last beat of the last bar of the phrase with a roll on the snare and toms (the hats stop) and puts a crash on the next bar's first step; Fill Off has no crash. Reroll changes the pattern, and the count survives `save_state` and `load_state`.
+- A locked cell plays in every bar at low Density and high Variation, and a forbidden one never does; every other hit is as the pattern plays it, and Clear all gives the pattern back exactly. Density 0 is silent, locks or not. The fill's last beat is the same with locked cells.
+- Editor messages that do not parse (a lane past 8, a step past 16, a value past forbidden, the wrong length) change nothing. The cells survive `save_state` and `load_state`; state saved before the grid (four bytes) still loads, with every cell to the pattern, and cells that do not parse are dropped.
+- For every style, the `hits_n` readings are the notes the module played in that bar, lane by lane; `locks_n`, `forbids_n` and `note_n` are the cells and the lane's note.
+- `tests/jigbeatgen.test.js` checks the message bytes against `src/lib.rs`, drives cells through the built processor and its state, and runs the generated editor in a stub frame.
 
 ### Reference
 
 - `~/github/downspout/plugins/drumgen`, genres and styles.
-- `drumgen` in JigDAW.
+- `drumgen` in Jiggy.
 
 ### Decisions (provisional, 2026-12-20)
 
@@ -87,4 +105,5 @@ Best guesses, to revisit. Each was an open question.
 - Swing delays each odd sixteenth by Swing × half a step (so 66% is the triplet feel).
 - Humanise varies velocity only: moving a hit in time would need it to be sent after the block it belongs to, and the shared clock does not do that yet. Weaker (optional) hits are 22% quieter than core hits.
 - Latin changes the kit: a side stick plays the 3-2 son clave, the toms are congas, and the ride is a shaker.
-- Not built: the grid editor, locking or forbidding a hit, Euclidean patterns (on the Deferred list), swing amounts other than the sixteenth grid.
+- The grid (added 2026-12-22): a cell's state is one byte, kept in the plugin's state after the reroll count, as `L` and 128 bytes, lane by lane. The editor sends `C`, lane, step, value to set a cell and `X` to clear them all, through the shared editor message path (`Plugin::message`). The module reads back the current bar's hits, the locks, the forbids and each lane's note, each lane a 16-bit mask, and the editor draws only those. A locked hit plays at the core's velocity, humanised. A lock on a step past the end of a short bar does nothing.
+- Not built: Euclidean patterns (on the Deferred list), swing amounts other than the sixteenth grid.

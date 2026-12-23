@@ -22,7 +22,9 @@ const PARAMS = [
   { name: 'phrase', defaultValue: 2, minValue: 0, maxValue: 3 },
   { name: 'seed', defaultValue: 1, minValue: 1, maxValue: 65535 },
   { name: 'reroll', defaultValue: 0, minValue: 0, maxValue: 1 },
-  { name: 'channel', defaultValue: 1, minValue: 1, maxValue: 16 }
+  { name: 'channel', defaultValue: 1, minValue: 1, maxValue: 16 },
+  { name: 'contour', defaultValue: 0, minValue: 0, maxValue: 5 },
+  { name: 'answer', defaultValue: 0, minValue: 0, maxValue: 1 }
 ]
 const NAMES = PARAMS.map(p => p.name)
 const OPTIONS = {"audioIn":false,"sidechain":false,"midi":true,"midiOut":true,"transport":true,"readings":2,"asset":null,"state":true,"tailFrames":0}
@@ -74,6 +76,10 @@ class Processor extends AudioWorkletProcessor {
         return
       case 'stateRequest':
         this.port.postMessage({ type: 'state', token: message.token, state: OPTIONS.state ? { ...this.assets, state: this.saveState() } : this.assets })
+        return
+      case 'plugin':
+        // The editor's own message (messaging.md 2.4); only a plugin that declares messages takes one.
+        if (OPTIONS.messages && this.ready) this.message(message.payload)
         return
       case 'dispose': this.ready = false
     }
@@ -173,6 +179,15 @@ class Processor extends AudioWorkletProcessor {
     if (data.length > 8192) return false
     new Uint8Array(this.exports.memory.buffer, this.exports.jig_state_ptr(), data.length).set(data)
     return this.exports.jig_state_load(data.length) !== 0
+  }
+
+  /** An editor's bytes into the module, which checks them. Anything else is ignored. */
+  message (payload) {
+    if (!(payload instanceof Uint8Array || payload instanceof ArrayBuffer) || !this.exports.jig_message) return
+    const data = new Uint8Array(payload)
+    if (data.length === 0 || data.length > 8192) return
+    new Uint8Array(this.exports.memory.buffer, this.exports.jig_state_ptr(), data.length).set(data)
+    this.exports.jig_message(data.length)
   }
 
   /** Into the preallocated queue, kept in frame order; a full queue refuses. */

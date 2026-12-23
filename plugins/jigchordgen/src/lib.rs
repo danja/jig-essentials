@@ -5,7 +5,8 @@
 // walks a graph of common moves, wandering by Adventure. In Voice mode the chord is the one built on
 // the lowest key held. Voicings are the inversions of the chord stacked from the Low note; the one
 // that moves the voices least from the chord before is chosen with the chance Voice leading, and
-// otherwise root position. design.md is the plan.
+// otherwise root position. With Incoming roots on, a key held as a progression chord begins sets that
+// chord instead, voiced from the chord played before it. design.md is the plan.
 
 #![cfg_attr(target_arch = "wasm32", no_std)]
 
@@ -112,6 +113,11 @@ impl Song {
         best.1
     }
 
+    /// The degree of the scale nearest the lowest key in `held`, which is not empty.
+    fn rooted(&self, held: u128) -> i32 {
+        scale::nearest(self.scale, self.key, held.trailing_zeros() as f32).rem_euclid(7)
+    }
+
     /// The voicing of chord `n` of the progression, from the start of its phrase.
     fn progression(&self, n: i64) -> (i32, Voicing) {
         let first = n - n.rem_euclid(PHRASE);
@@ -132,8 +138,11 @@ struct JigChordGen {
     driver: Driver,
     held: u128,
     rerolls: u32,
-    /// The last chord played in Voice mode, for the voice leading.
+    /// The last chord played in Voice mode or with Incoming roots, for the voice leading.
     last: Option<Voicing>,
+    /// With Incoming roots: the chord number decided, its degree and voicing, so every hit of
+    /// a chord plays what its first hit chose.
+    chosen: Option<(i64, i32, Voicing)>,
     degree: f32,
     chord: f32,
 }
@@ -159,6 +168,7 @@ unsafe impl Plugin for JigChordGen {
         self.held = 0;
         self.rerolls = 0;
         self.last = None;
+        self.chosen = None;
         for i in 0..param::COUNT {
             self.p[i] = PORTS[i][0];
         }
@@ -197,6 +207,7 @@ unsafe impl Plugin for JigChordGen {
             let per_bar = ((self.driver.beats_per_bar() / STEP + 0.5) as i64).max(1);
             let song = self.song();
             let voice_mode = self.p[param::MODE as usize] >= 0.5;
+            let roots = self.p[param::ROOTS as usize] >= 0.5;
             let chord_steps = match self.p[param::LENGTH as usize] as usize {
                 0 => (per_bar / 2).max(1),
                 2 => per_bar * 2,
@@ -206,6 +217,7 @@ unsafe impl Plugin for JigChordGen {
             let channel = self.p[param::CHANNEL as usize] as u8 - 1;
             let held = self.held;
             let mut last = self.last;
+            let mut chosen = self.chosen;
             let (mut degree_now, mut chord_now) = (self.degree, self.chord);
             let notes = &mut self.driver.notes;
             steps(t.beat, t.beats_per_frame, frames, STEP, 0.0, |k, frame| {
@@ -226,10 +238,28 @@ unsafe impl Plugin for JigChordGen {
                     if held == 0 {
                         return;
                     }
-                    // The degree of the scale nearest the lowest key held.
-                    let lowest = held.trailing_zeros() as f32;
-                    let degree = scale::nearest(song.scale, song.key, lowest).rem_euclid(7);
+                    let degree = song.rooted(held);
                     let v = song.voice(degree, last.as_ref(), n as u32);
+                    last = Some(v);
+                    degree_now = degree as f32;
+                    v
+                } else if roots {
+                    // Decided once per chord, at its first hit: the key held then, or the progression.
+                    let (degree, v) = match chosen {
+                        Some((m, d, v)) if m == n => (d, v),
+                        _ => {
+                            let (d, v) = if held != 0 {
+                                let d = song.rooted(held);
+                                // A phrase still starts in root position.
+                                let prev = if n.rem_euclid(PHRASE) == 0 { None } else { last.as_ref() };
+                                (d, song.voice(d, prev, n as u32))
+                            } else {
+                                song.progression(n)
+                            };
+                            chosen = Some((n, d, v));
+                            (d, v)
+                        }
+                    };
                     last = Some(v);
                     degree_now = degree as f32;
                     v
@@ -245,6 +275,7 @@ unsafe impl Plugin for JigChordGen {
                 }
             });
             self.last = last;
+            self.chosen = chosen;
             self.degree = degree_now;
             self.chord = chord_now;
         }

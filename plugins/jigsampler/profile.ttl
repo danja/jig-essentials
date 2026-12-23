@@ -53,20 +53,20 @@
     jig:location <jigsampler.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-G8Br4Er/6xR2HpidHdEn1Blze3ilk26p7ndlyATJSV+K1L52C/OghGSw2Ywcoeol" .
+    jig:integrity "sha384-ohLteLLP6jBYmsHvySA1X0/rH/5YtQpr2LZ3R1xNHbTFRSm0Cg2LjykTiMssB/zk" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigsampler-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigsampler" ;
-    jig:integrity "sha384-zxhBFNe9ocLi1J+nQrbH66XlORdGF+4PrMiXJNbzwpwVDPuFrVVneDTA/NSTnV5r" .
+    jig:integrity "sha384-rLz2s+dskKRIdoydp5c6KtzYUvXB6iOeiz6TyyztRcJf5MNFn4K+9lWpQDDqq5iM" .
 
 <#ui>
     a jig:UserInterface ;
     jig:location <ui/index.html> ;
     jig:mediaType "text/html" ;
-    jig:integrity "sha384-mWZ9zXz3IpfqNOXSr65A/gcK65zEN+rBgPMGptCgohNCdOlw/v18uKvMblA46bjy" .
+    jig:integrity "sha384-BBkFyj8v0ogRPdICcEseo6uaZjV9MLe6skswvJOoc5PVgOzJVH3QQeLiJpkE0nE8" .
 
 <#sample>
     a jig:Resource ;

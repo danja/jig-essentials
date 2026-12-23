@@ -51,14 +51,14 @@
     jig:location <jigbassgen.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-f3ZkWRDuSa34askzKxVQsykyJraB1oYoS7zgOjMkGm38yaFFFYQBh80mko/RpTld" .
+    jig:integrity "sha384-6lBrbKCBCTrb5eX9ZEzELXlYnaGYFc8nAou3ncv8t/WP9+zTKk1DVeaEr6ZuYYWp" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigbassgen-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigbassgen" ;
-    jig:integrity "sha384-nvt1aSx7WdJ9TUDaBQDDykGMFKApQdNyCzKfD69v5eVYVRJnY2taJl6BSVRCtgav" .
+    jig:integrity "sha384-g/VnWpDKDqZEHmDanuV0z8WT55qb/0OzaSdZ+W7mcL4xvglPuMV3sSyapxxemruX" .
 
 <#style>
     a lv2:InputPort , lv2:ControlPort ;

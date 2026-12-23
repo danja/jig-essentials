@@ -59,6 +59,8 @@ struct JigMod {
     mix: Mix,
     output: Output,
     shown: f32,
+    // Where in the cycle `shown` was taken, 0 to 1, for the editor's playhead.
+    shown_phase: f32,
 }
 
 impl JigMod {
@@ -156,6 +158,7 @@ unsafe impl Plugin for JigMod {
             let (depth, centre_ms, feedback) = (self.depth.next() as f64, self.delay_ms.next() as f64, self.feedback.next() as f64);
             let position = self.position(n);
             self.shown = self.lfo(position, 0.0) as f32;
+            self.shown_phase = lfo::at(position).0 as f32;
             let (mix, level) = (self.mix.next(), self.output.next() as f64);
             let mut y = [0.0f64; 2];
             match self.mode {
@@ -212,6 +215,7 @@ unsafe impl Plugin for JigMod {
 
     fn read(&mut self, r: &mut [f32]) {
         r[reading::POSITION] = self.shown;
+        r[reading::PHASE] = self.shown_phase;
     }
 }
 

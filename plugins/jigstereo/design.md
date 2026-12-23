@@ -43,8 +43,11 @@ in L/R → spread (allpass pair or Haas) → M/S → width → bass mono (LR4 sp
 
 ## Editor
 
-Meters only: correlation (−1 to +1) and balance (right minus left, in dB), each as a text
-value. A goniometer comes later, when the format can stream audio to an editor.
+A goniometer of what leaves the plugin: mono is a vertical line, a wide sound fills the diamond,
+and one out of phase lies flat. It is sized to fit, so it shows shape and not level. A sentence
+below it says the shape. Correlation (−1 to +1) and balance (which side is louder, in dB) follow
+as text, with a warning when the correlation is negative. Under reduced motion the picture is
+hidden and the words stay.
 
 ---
 
@@ -83,7 +86,7 @@ value. A goniometer comes later, when the format can stream audio to an editor.
 
 Best guesses, to revisit. Each was an open question.
 
-- The first version has a correlation meter and a left/right balance meter, both from readings. The goniometer waits for a way to stream audio to an editor, which is a format decision for `~/github/jigdaw` and shared with JigMeter.
+- The first version has a correlation meter and a left/right balance meter, both from readings. The goniometer (added 2026-12-22, shared with JigMeter) needed no change to the format: 64 sample pairs from the last tenth of a second travel in the readings, which is enough for a shape.
 - Spread (Allpass) adds a filtered copy of the mid to the side, so L + R is always exactly
   what it was: the mono sum is kept by construction, not by measurement. It works on a
   stereo source too, as extra width.

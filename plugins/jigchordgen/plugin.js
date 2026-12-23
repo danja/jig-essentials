@@ -1,7 +1,7 @@
 // plugins/jigchordgen/plugin.js
 //
 // What JigChordGen is; bin/generate.js makes the profile, src/params.rs and the processor from it.
-// design.md says what each port is for. MIDI in (Voice mode) and out, no audio.
+// design.md says what each port is for. MIDI in (Voice mode, and Incoming roots) and out, no audio.
 const choices = labels => labels.map((label, value) => ({ label, value }))
 
 export default {
@@ -31,7 +31,10 @@ export default {
     { symbol: 'seed', name: 'Seed', default: 1, minimum: 1, maximum: 65535, displayPriority: 50 },
     { symbol: 'reroll', name: 'Reroll', default: 0, minimum: 0, maximum: 1, trigger: true, displayPriority: 45,
       comment: 'Picks a new progression. The project remembers how many times you did.' },
-    { symbol: 'channel', name: 'Channel', default: 1, minimum: 1, maximum: 16, displayPriority: 40 }
+    { symbol: 'channel', name: 'Channel', default: 1, minimum: 1, maximum: 16, displayPriority: 40 },
+    // Last, so the ports before it keep their indices.
+    { symbol: 'roots', name: 'Incoming roots', default: 0, minimum: 0, maximum: 1, displayPriority: 98, scalePoints: choices(['Off', 'On']),
+      comment: 'Progression only: a key held as a chord begins sets that chord, on the nearest degree of the scale. With nothing held, the progression plays on.' }
   ],
   readings: ['degree', 'chord']
 }

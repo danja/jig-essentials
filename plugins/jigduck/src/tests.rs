@@ -154,3 +154,67 @@ fn bad_input_is_silence() {
     let y = s.run(480, |n| if n % 3 == 0 { [f32::NAN, f32::INFINITY, 0.0, 0.0] } else { [0.3, 0.3, 0.0, 0.0] });
     assert!(y[0].iter().all(|v| v.is_finite()));
 }
+
+fn draw(s: &mut Instance<JigDuck>, levels: &[u8; POINTS]) {
+    let mut bytes = vec![PAINT, 0];
+    bytes.extend_from_slice(levels);
+    s.plugin.message(&bytes);
+}
+
+#[test]
+fn a_drawn_curve_is_the_gain_and_is_saved() {
+    let levels: [u8; POINTS] = core::array::from_fn(|i| if i % 4 < 2 { 100 } else { 20 });
+    let mut s = fresh();
+    s.set(param::SHAPE, DRAWN as f32);
+    s.set(param::LENGTH, 100.0);
+    s.set(param::DEPTH, 20.0);
+    draw(&mut s, &levels);
+    s.run(4800, |_| [0.0; 4]);
+    let g = gains(&mut s, 24000, 0.0, 128);
+    for (i, level) in levels.iter().enumerate().take(POINTS - 1).skip(1) {
+        let want = -20.0 * *level as f32 / 100.0;
+        assert!((g[i * 24000 / 16] - want).abs() < 0.1, "point {i}: {} against {want}", g[i * 1500]);
+    }
+    let mut saved = [0u8; 64];
+    let n = s.plugin.save_state(&mut saved);
+    let mut b = fresh();
+    b.set(param::SHAPE, DRAWN as f32);
+    b.set(param::LENGTH, 100.0);
+    b.set(param::DEPTH, 20.0);
+    assert!(b.plugin.load_state(&saved[..n]));
+    b.run(4800, |_| [0.0; 4]);
+    assert_eq!(gains(&mut b, 24000, 0.0, 37), g, "the same after a reload, in another block size");
+    assert_eq!(s.plugin.save_state(&mut [0u8; 4]), 0, "too small a buffer");
+    assert!(!b.plugin.load_state(&[101; POINTS]) && !b.plugin.load_state(&[0; 3]));
+}
+
+#[test]
+fn a_bad_message_changes_nothing_and_a_copied_shape_is_that_shape() {
+    let mut s = fresh();
+    s.plugin.message(&[COPY, 4]);
+    let ramp = s.plugin.points;
+    assert_eq!((ramp[0], ramp[8], ramp[16]), (100, 50, 0));
+    for bad in [&[][..], &[PAINT], &[PAINT, 17, 0], &[PAINT, 16, 0, 0], &[PAINT, 255, 1], &[PAINT, 0, 101], &[COPY], &[COPY, 5], &[COPY, 0, 0], b"?"] {
+        s.plugin.message(bad);
+        assert_eq!(s.plugin.points, ramp, "{bad:?}");
+    }
+    s.plugin.message(&[PAINT, 16, 7]);
+    assert_eq!(s.plugin.points[16], 7);
+}
+
+#[test]
+fn drawing_while_it_plays_does_not_click() {
+    let mut s = fresh();
+    s.set(param::SHAPE, DRAWN as f32);
+    s.set(param::LENGTH, 100.0);
+    s.set(param::DEPTH, 60.0);
+    draw(&mut s, &[0; POINTS]);
+    s.run(4800, |_| [0.0; 4]);
+    let quiet = gains(&mut s, 12000, 0.0, 128);
+    assert!(quiet.iter().all(|g| g.abs() < 1.0e-3));
+    draw(&mut s, &[100; POINTS]);
+    let g = gains(&mut s, 6000, 0.5, 128);
+    let step = g.windows(2).map(|w| (w[1] - w[0]).abs()).fold(0.0, f32::max);
+    assert!(step < 0.3, "{step} dB in one sample");
+    assert!(g[5999] < -59.0);
+}

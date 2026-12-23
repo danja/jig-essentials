@@ -53,8 +53,10 @@ in → mono sum → pitch detector → per voice: target pitch (fixed, diatonic 
 
 ## Editor
 
-Meters only: the detected pitch in Hz. Not yet: a keyboard showing the detected note and each
-voice's note.
+A five-octave keyboard with H on the note heard and 1 to 4 on the note each voice sings, and the
+same as text, with cents. A voice that is not singing says why: it is off, its level is off, it is
+waiting for a note, or no key is held for it. The voices' notes leave out Humanise's drift. The
+last note heard stays shown through a breath, as the voices hold it too.
 
 ---
 

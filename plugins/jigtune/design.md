@@ -48,8 +48,12 @@ Unvoiced sound (breaths, consonants) passes through unshifted.
 
 ## Editor
 
-Meters only: the pitch heard in Hz and the correction in cents. Not yet: a scrolling trace
-of the heard and the corrected pitch over a note grid.
+A trace of the last ten seconds over a grid of fourteen semitones: a thin line for the pitch
+heard and a thick one for where it is moved to. The line breaks where no pitch is clear, the grid
+moves when the voice leaves it, and the rows of the chosen scale are lighter (not with Target on
+MIDI, which has no scale). Below it, as text: the note heard with its Hz and cents, the note it is
+pulled to, and the correction in cents. Under reduced motion the trace does not scroll: two level
+lines show the newest pitches.
 
 ---
 

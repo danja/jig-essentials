@@ -264,6 +264,53 @@
       "maximum": 16,
       "displayPriority": 45,
       "paramIndex": 11
+    },
+    {
+      "symbol": "contour",
+      "name": "Contour",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 5,
+      "displayPriority": 63,
+      "scalePoints": [
+        {
+          "label": "Free",
+          "value": 0
+        },
+        {
+          "label": "Rising",
+          "value": 1
+        },
+        {
+          "label": "Falling",
+          "value": 2
+        },
+        {
+          "label": "Arch",
+          "value": 3
+        },
+        {
+          "label": "Valley",
+          "value": 4
+        },
+        {
+          "label": "Wave",
+          "value": 5
+        }
+      ],
+      "comment": "The shape each phrase follows. Free: it wanders about the middle of the range.",
+      "paramIndex": 12
+    },
+    {
+      "symbol": "answer",
+      "name": "Call and answer",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "toggled": true,
+      "displayPriority": 58,
+      "comment": "Phrases come in pairs: the first ends open, on the second or fifth of the scale, and the next repeats it and ends on the tonic.",
+      "paramIndex": 13
     }
   ]
 }

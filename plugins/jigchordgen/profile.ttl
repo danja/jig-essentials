@@ -44,21 +44,21 @@
     jig:module <#module> ;
     jig:processor <#processor> ;
 
-    lv2:port <#mode> , <#key> , <#scale> , <#length> , <#adventure> , <#complexity> , <#voice_leading> , <#spread> , <#low> , <#rhythm> , <#seed> , <#reroll> , <#channel> .
+    lv2:port <#mode> , <#key> , <#scale> , <#length> , <#adventure> , <#complexity> , <#voice_leading> , <#spread> , <#low> , <#rhythm> , <#seed> , <#reroll> , <#channel> , <#roots> .
 
 <#module>
     a jig:Module ;
     jig:location <jigchordgen.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-+Bt3pvuZbrK6r0MUNfWZmbg707ehn2m+/X+mSPtMJ+jUt2oF9nXkRws7+vtd4oJd" .
+    jig:integrity "sha384-iagkGdf4APcl1iYkvEf1fZJKjzXklBkmluJLwxtkLgHcoxT4rpYhW/PnQnrnJ8rS" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigchordgen-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigchordgen" ;
-    jig:integrity "sha384-NMIZjyVfu2ClNOl/MmQEETYD1oCIi626xwrmr77VIF5lzXFgfdmGcuD7sl6jCQHg" .
+    jig:integrity "sha384-afCM2gqHkwklDQlevL2l57Z25Olf+48S4T0YjT3Sy6elC5ivf67k39GIlzEkCwMc" .
 
 <#mode>
     a lv2:InputPort , lv2:ControlPort ;
@@ -269,3 +269,19 @@
     lv2:default 1 ; lv2:minimum 1 ; lv2:maximum 16 ;
     jig:paramIndex 12 ;
     pprops:displayPriority 40 .
+
+<#roots>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "roots" ; lv2:name "Incoming roots" ;
+    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+    jig:paramIndex 13 ;
+    rdfs:comment "Progression only: a key held as a chord begins sets that chord, on the nearest degree of the scale. With nothing held, the progression plays on." ;
+    pprops:displayPriority 98 ;
+    lv2:portProperty lv2:enumeration ;
+    lv2:scalePoint
+        <#roots-0> ,
+        <#roots-1> .
+
+<#roots-0> rdfs:label "Off" ; rdf:value 0 .
+
+<#roots-1> rdfs:label "On" ; rdf:value 1 .

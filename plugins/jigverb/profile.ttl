@@ -45,27 +45,27 @@
     jig:processor <#processor> ;
     jig:ui <#ui> ;
 
-    lv2:port <#character> , <#size> , <#decay> , <#damping> , <#predelay> , <#early_late> , <#modulation> , <#width> , <#low_cut> , <#high_cut> , <#freeze> , <#mix> , <#output> .
+    lv2:port <#character> , <#size> , <#decay> , <#damping> , <#predelay> , <#early_late> , <#modulation> , <#width> , <#low_cut> , <#high_cut> , <#freeze> , <#mix> , <#output> , <#shimmer> .
 
 <#module>
     a jig:Module ;
     jig:location <jigverb.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-Qwv8JSpWdv10GTeqfnrRA3CsP10w+AMca9Blh1F5bbGFCxrIx/9SP+qM8jLzBAYa" .
+    jig:integrity "sha384-/YHUH+4+SQx5yo0ft3qyx5za1iLKY93+p3ZolouBUpOqnx4Bt2Mc+o8L3QNlbTC4" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigverb-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigverb" ;
-    jig:integrity "sha384-pzHLAPg9Mj/s3XkiFPCpbetcEXVOQUEWBWuEmr1Z8B393Rh2mAe9UoElgHJ0FJ+O" .
+    jig:integrity "sha384-n5EJoiVbjGJibfaGhMYYGJ/GYJdcos1SYyPQeejisP4xJWQeyrkSQOw2OaPgMhIR" .
 
 <#ui>
     a jig:UserInterface ;
     jig:location <ui/index.html> ;
     jig:mediaType "text/html" ;
-    jig:integrity "sha384-kWduwb3LZpn1Ucz6QbKfk09TDH8xtsiPZHRORSHCoA0EQAPZS9EpB96iDaiWPqiL" .
+    jig:integrity "sha384-1Gfj8gdSPq1paZa8wgHAqFEqq0Kurfq/c61wYq2sDiJGDqlpm/MI2DGCve8KJ4fL" .
 
 <#character>
     a lv2:InputPort , lv2:ControlPort ;
@@ -196,3 +196,12 @@
     rdfs:comment "Gain after everything else." ;
     pprops:displayPriority 40 ;
     units:unit units:db .
+
+<#shimmer>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "shimmer" ; lv2:name "Shimmer" ;
+    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 100 ;
+    jig:paramIndex 13 ;
+    rdfs:comment "Feeds the tail back in an octave higher, again and again, for a rising glow. 0 is off." ;
+    pprops:displayPriority 75 ;
+    units:unit units:pc .

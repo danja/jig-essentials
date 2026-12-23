@@ -83,7 +83,7 @@ The bank's memory is preallocated for the largest bank the plugin accepts. Parsi
 ### Reference
 
 - `~/github/downspout/plugins/fontana`, an SF2/SF3 player.
-- `mop` in JigDAW, OPL3 FM General MIDI.
+- `mop` in Jiggy, OPL3 FM General MIDI.
 
 ### Decisions (provisional, 2026-12-20)
 

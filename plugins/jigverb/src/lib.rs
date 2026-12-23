@@ -6,7 +6,8 @@
 // flips each, then into a feedback delay network of eight modulated lines
 // mixed by a Householder matrix, with a gain per line that sets the decay
 // time and a one-pole low-pass per line that makes the highs die faster. Early
-// reflections are taps of the diffused-free input. design.md is the plan.
+// reflections are taps of the diffused-free input. Shimmer feeds the tail, an
+// octave up, back into the diffuser. design.md is the plan.
 
 #![cfg_attr(target_arch = "wasm32", no_std)]
 
@@ -14,7 +15,7 @@ mod params;
 #[cfg(test)]
 mod tests;
 
-use jig_dsp::{Biquad, FractionalDelay, Io, Mix, Output, Peak, Plugin, Smoother, SMOOTH_MS};
+use jig_dsp::{Biquad, FractionalDelay, Io, LiveShifter, Mix, Output, Peak, Plugin, Smoother, SMOOTH_MS};
 use params::{param, reading};
 
 const N: usize = 8;
@@ -25,9 +26,9 @@ const EARLY: usize = 16384;
 const DIFFUSER: usize = 8192;
 const LINE: usize = 32768;
 /// FDN delay of each line relative to the character's base.
-const RATIOS: [f64; N] = [1.0, 1.17, 1.31, 1.47, 1.63, 1.79, 1.93, 2.11];
+pub const RATIOS: [f64; N] = [1.0, 1.17, 1.31, 1.47, 1.63, 1.79, 1.93, 2.11];
 /// Base FDN delay in ms per character: Room, Hall, Plate.
-const BASE_MS: [f64; 3] = [12.0, 38.0, 20.0];
+pub const BASE_MS: [f64; 3] = [12.0, 38.0, 20.0];
 /// Diffuser range in ms of the first step (each next is twice as long).
 const DIFFUSION_MS: [f64; 3] = [2.0, 5.0, 3.0];
 /// Early reflection tap times in ms, for the left and the right, and how much of them each
@@ -38,6 +39,21 @@ const EARLY_AMOUNT: [f64; 3] = [1.0, 1.0, 0.25];
 /// Modulation: the most a line's delay moves, in ms, and each line's rate in Hz.
 const MOD_MS: f64 = 1.2;
 const MOD_HZ: [f64; N] = [0.31, 0.43, 0.53, 0.67, 0.79, 0.89, 1.03, 1.13];
+/// Damping at 100% is this much of the last sample in each line's one-pole low-pass.
+pub const DAMP_MAX: f64 = 0.8;
+/// Shimmer: how much of the tail goes round again at 100%. The network passes steady sound at
+/// about its own level, so below 1 the round trip loses level as well as climbing an octave.
+const SHIMMER_MAX: f64 = 0.6;
+/// The shifter's window: long, since the diffuser hides its delay but not fast splices.
+const SHIMMER_WINDOW_MS: f32 = 60.0;
+/// Cut above this, steeply, before the shift. Reading at double speed folds what is above a
+/// quarter of the sample rate back down, and a third of the rate (16 kHz at 48) folds onto
+/// itself: left in, a long decay ran away there. It also takes the fizz off the octaves.
+const SHIMMER_TOP_HZ: f64 = 6000.0;
+/// The Qs of a fourth-order Butterworth.
+const SHIMMER_TOP_Q: [f64; 2] = [0.5411961, 1.3065630];
+/// An octave above 0 Hz is 0 Hz: the lows would go round without ever climbing out, so they are cut.
+const SHIMMER_BOTTOM_HZ: f64 = 150.0;
 const ENERGY: f64 = 0.35355339059327373; // 1 / sqrt(8)
 
 fn hadamard(v: &mut [f64; N]) {
@@ -84,6 +100,14 @@ struct JigVerb {
     damp_state: [f64; N],
     damp_coeff: f64,
     input_scale: f64,
+    shimmer: Smoother,
+    shimmer_scale: f64,
+    shimmer_on: bool,
+    shifter: [LiveShifter<8192>; 2],
+    shimmer_top: [[Biquad; 2]; 2],
+    shimmer_bottom: [Biquad; 2],
+    /// The tail of the sample before, for Shimmer.
+    tail: [f64; 2],
     phase: [f64; N],
     mix: Mix,
     output: Output,
@@ -113,9 +137,13 @@ impl JigVerb {
         // input, so the input is scaled to keep a long decay from being much louder than
         // a short one.
         let mean = self.gain.iter().sum::<f64>() / N as f64;
-        self.input_scale = libm::sqrt((1.0 - mean * mean).max(0.01));
+        let lost = 1.0 - mean * mean;
+        self.input_scale = libm::sqrt(lost.max(0.01));
+        // Where that floor holds, the network does pass steady sound louder than it went in:
+        // Shimmer's return is turned down by as much, or its loop would run away.
+        self.shimmer_scale = SHIMMER_MAX * libm::sqrt(lost.max(1.0e-9)) / self.input_scale;
         // Damping as a one-pole low-pass in every line.
-        self.damp_coeff = 0.8 * self.damping / 100.0;
+        self.damp_coeff = DAMP_MAX * self.damping / 100.0;
     }
 
     fn cuts(&mut self) {
@@ -136,7 +164,16 @@ unsafe impl Plugin for JigVerb {
         self.low = [Biquad::identity(); 2];
         self.high = [Biquad::identity(); 2];
         self.decay = 2.0;
-        for s in [&mut self.modulation, &mut self.width, &mut self.freeze, &mut self.pre_samples] {
+        for c in 0..2 {
+            self.shifter[c].init_window(rate, SHIMMER_WINDOW_MS);
+            self.shimmer_bottom[c] = Biquad::identity();
+            self.shimmer_bottom[c].set_highpass(rate as f64, SHIMMER_BOTTOM_HZ, core::f64::consts::FRAC_1_SQRT_2);
+            for (filter, q) in self.shimmer_top[c].iter_mut().zip(SHIMMER_TOP_Q) {
+                *filter = Biquad::identity();
+                filter.set_lowpass(rate as f64, SHIMMER_TOP_HZ.min(0.125 * rate as f64), q);
+            }
+        }
+        for s in [&mut self.modulation, &mut self.width, &mut self.freeze, &mut self.pre_samples, &mut self.shimmer] {
             s.set_time(rate, SMOOTH_MS);
         }
         for (i, p) in self.phase.iter_mut().enumerate() {
@@ -147,7 +184,7 @@ unsafe impl Plugin for JigVerb {
         for i in 0..param::COUNT {
             self.set_param(i as u32, params::PORTS[i][0]);
         }
-        for s in [&mut self.modulation, &mut self.width, &mut self.freeze, &mut self.pre_samples] {
+        for s in [&mut self.modulation, &mut self.width, &mut self.freeze, &mut self.pre_samples, &mut self.shimmer] {
             s.reset(s.target());
         }
     }
@@ -190,6 +227,7 @@ unsafe impl Plugin for JigVerb {
             param::FREEZE => self.freeze.set_target(value),
             param::MIX => self.mix.set(value),
             param::OUTPUT => self.output.set(value),
+            param::SHIMMER => self.shimmer.set_target(value / 100.0),
             _ => {}
         }
     }
@@ -232,6 +270,32 @@ unsafe impl Plugin for JigVerb {
             for (i, slot) in v.iter_mut().enumerate() {
                 *slot = heard[i % 2];
             }
+            // Shimmer: the tail, an octave up, goes round again. A frozen tail takes nothing in.
+            let shimmer = self.shimmer.next() as f64;
+            if shimmer > 0.0 {
+                self.shimmer_on = true;
+                for c in 0..2 {
+                    let mut from = self.shimmer_bottom[c].process(self.tail[c]);
+                    for filter in &mut self.shimmer_top[c] {
+                        from = filter.process(from);
+                    }
+                    // Bounded, whatever the settings: a stable network fed a bounded signal is bounded.
+                    let up = self.shifter[c].process(libm::tanh(from) as f32, 2.0) as f64 * self.shimmer_scale * shimmer * (1.0 - freeze);
+                    for slot in v.iter_mut().skip(c).step_by(2) {
+                        *slot += up;
+                    }
+                }
+            } else if self.shimmer_on {
+                // Turned off: forget the tail it held, so it does not sound when turned on again.
+                self.shimmer_on = false;
+                for c in 0..2 {
+                    self.shifter[c].reset();
+                    for filter in &mut self.shimmer_top[c] {
+                        filter.reset();
+                    }
+                    self.shimmer_bottom[c].reset();
+                }
+            }
             for s in 0..STEPS {
                 for i in 0..N {
                     self.diffuser[s][i].push(v[i] as f32);
@@ -268,6 +332,7 @@ unsafe impl Plugin for JigVerb {
             for i in 0..N {
                 if i % 2 == 0 { left += out[i] } else { right += out[i] }
             }
+            self.tail = [left * 0.5, right * 0.5];
             let (left, right) = (left * 0.5 * late_gain + early[0] * 0.5 * er_gain, right * 0.5 * late_gain + early[1] * 0.5 * er_gain);
 
             // Width, then the cuts, on the reverb alone.
@@ -292,6 +357,7 @@ unsafe impl Plugin for JigVerb {
 
     fn read(&mut self, r: &mut [f32]) {
         r[reading::LEVEL] = self.level.take();
+        r[reading::SAMPLE_RATE] = self.rate;
     }
 }
 

@@ -228,3 +228,47 @@ fn every_note_on_has_an_off_and_stopping_hangs_nothing_and_reroll_is_saved() {
     b.set(param::CHANNEL, 5.0);
     assert!(bars(&mut b, 0.0, 1).iter().all(|e| e.1 & 15 == 4));
 }
+
+#[test]
+fn walking_approaches_the_next_bars_root() {
+    for (key, scale) in [(0.0, 0.0), (7.0, 1.0), (2.0, 2.0), (9.0, 4.0)] {
+        for seed in [1.0, 5.0, 9.0] {
+            let mut s = fresh();
+            s.set(param::STYLE, 2.0);
+            s.set(param::HARMONY, 1.0);
+            s.set(param::KEY, key);
+            s.set(param::SCALE, scale);
+            s.set(param::SEED, seed);
+            s.set(param::DENSITY, 50.0);
+            let m = ons(&bars(&mut s, 0.0, 9));
+            let at = |frame: usize| m.iter().find(|e| e.0 == frame).map(|e| e.1);
+            let sc = SCALE_OF[scale as usize];
+            for bar in 0..8 {
+                let approach = at(bar * BAR + 12 * STEP).expect("the fourth beat plays");
+                let next = at((bar + 1) * BAR).expect("the next bar starts on its root");
+                // A scale step below the root that follows: one or two semitones, for these scales.
+                let gap = next as i32 - approach as i32;
+                assert!((1..=3).contains(&gap), "key {key} scale {scale} seed {seed} bar {bar}: {approach} to {next}");
+                assert_eq!(approach as i32 + scale::shift(sc, key as i32, approach as f32, 1), next as i32, "bar {bar}");
+            }
+        }
+    }
+    // The progression changes chord every bar, so this differs from leading to its own root.
+    let mut s = fresh();
+    s.set(param::STYLE, 2.0);
+    s.set(param::HARMONY, 1.0);
+    s.set(param::KEY, 0.0);
+    s.set(param::SCALE, 0.0);
+    s.set(param::DENSITY, 50.0);
+    let m = ons(&bars(&mut s, 0.0, 2));
+    // C major, bar 0 is C and bar 1 is A minor: the approach is G, below A, not B below C.
+    assert_eq!(m.iter().find(|e| e.0 == 12 * STEP).map(|e| e.1), Some(31));
+    // From MIDI in the next chord is not known, so it leads to the held root: B below C in C major.
+    let mut h = fresh();
+    h.set(param::STYLE, 2.0);
+    h.set(param::SCALE, 0.0);
+    h.set(param::DENSITY, 50.0);
+    hold(&mut h, &[C, E, G]);
+    let m = ons(&bars(&mut h, 0.0, 1));
+    assert_eq!(m.iter().find(|e| e.0 == 12 * STEP).map(|e| e.1), Some(23));
+}

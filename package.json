@@ -10,11 +10,13 @@
   },
   "scripts": {
     "site": "node bin/build-site.js",
+    "screenshots": "node bin/screenshots.js",
     "build": "bash bin/build-all.sh",
     "test": "cargo test --workspace && node --test tests/",
     "validate": "bash bin/validate-all.sh"
   },
   "devDependencies": {
+    "highlight.js": "^11.13.0",
     "jsonld": "^9.0.0",
     "marked": "^18.0.13"
   }

@@ -22,7 +22,7 @@ const PARAMS = [
   { name: 'channel', defaultValue: 10, minValue: 1, maxValue: 16 }
 ]
 const NAMES = PARAMS.map(p => p.name)
-const OPTIONS = {"audioIn":false,"sidechain":false,"midi":true,"midiOut":true,"transport":true,"readings":2,"asset":null,"state":true,"tailFrames":0}
+const OPTIONS = {"audioIn":false,"sidechain":false,"midi":true,"midiOut":true,"transport":true,"readings":34,"asset":null,"state":true,"messages":true,"tailFrames":0}
 const REQUIRED_EXPORTS = ['memory', 'jig_init', 'jig_max_frames', 'jig_input_ptr', 'jig_output_ptr', 'jig_set_param',
   'jig_process', 'jig_latency', 'jig_set_sidechain_active', 'jig_transport', 'jig_midi', 'jig_midi_out_count',
   'jig_midi_out_ptr', 'jig_take_readings', 'jig_readings_ptr', 'jig_asset_ptr', 'jig_asset_loaded',
@@ -71,6 +71,10 @@ class Processor extends AudioWorkletProcessor {
         return
       case 'stateRequest':
         this.port.postMessage({ type: 'state', token: message.token, state: OPTIONS.state ? { ...this.assets, state: this.saveState() } : this.assets })
+        return
+      case 'plugin':
+        // The editor's own message (messaging.md 2.4); only a plugin that declares messages takes one.
+        if (OPTIONS.messages && this.ready) this.message(message.payload)
         return
       case 'dispose': this.ready = false
     }
@@ -170,6 +174,15 @@ class Processor extends AudioWorkletProcessor {
     if (data.length > 8192) return false
     new Uint8Array(this.exports.memory.buffer, this.exports.jig_state_ptr(), data.length).set(data)
     return this.exports.jig_state_load(data.length) !== 0
+  }
+
+  /** An editor's bytes into the module, which checks them. Anything else is ignored. */
+  message (payload) {
+    if (!(payload instanceof Uint8Array || payload instanceof ArrayBuffer) || !this.exports.jig_message) return
+    const data = new Uint8Array(payload)
+    if (data.length === 0 || data.length > 8192) return
+    new Uint8Array(this.exports.memory.buffer, this.exports.jig_state_ptr(), data.length).set(data)
+    this.exports.jig_message(data.length)
   }
 
   /** Into the preallocated queue, kept in frame order; a full queue refuses. */

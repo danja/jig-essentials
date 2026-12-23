@@ -1,9 +1,9 @@
 // plugins/jigstereo/plugin.js
 //
 // What JigStereo is; bin/generate.js makes the profile, src/params.rs, the
-// processor and, from `meters`, the editor. design.md says what each port is
+// processor and, with ui/view.js, the editor. design.md says what each port is
 // for.
-import { output } from '../../bin/stages.js'
+import { dots, output } from '../../bin/stages.js'
 
 const choices = labels => labels.map((label, value) => ({ label, value }))
 
@@ -27,9 +27,6 @@ export default {
       comment: 'Haas delays the right side by up to 20 ms. It is wider, but not safe in mono.' },
     output({ displayPriority: 40 })
   ],
-  readings: ['correlation', 'balance'],
-  meters: [
-    { label: 'Correlation', reading: 'correlation', kind: 'text', unit: '', digits: 2 },
-    { label: 'Balance (R−L)', reading: 'balance', kind: 'text', unit: 'dB', digits: 1 }
-  ]
+  // The editor is ui/view.js: a goniometer over the two figures.
+  readings: ['correlation', 'balance', ...dots]
 }

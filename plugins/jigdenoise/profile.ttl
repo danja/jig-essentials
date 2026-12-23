@@ -51,20 +51,20 @@
     jig:location <jigdenoise.wasm> ;
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
-    jig:integrity "sha384-OgEEpFuRKsC5kh0d6IV2Rlg5s1Bj+xeDBNflVqaTIhRekcuw4P8a9HC+N38qHwIz" .
+    jig:integrity "sha384-7Vbh7nUbqhkkY/jGgEOW3ApwBZJBwq+93z5vcjyaVbwZNyk9SILcrTAXR6BqJfn2" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jigdenoise-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigdenoise" ;
-    jig:integrity "sha384-QMgrPjON4nvjYu4IwDrjdy145gUEb9+Uy6Fd8cmKCjobRn5w+wCvI4OqNwmjRwFm" .
+    jig:integrity "sha384-qAiUG/TDySctXTWJa8gw2uXRoiqLu5PRWXMq2tp58Ty6Nm7ExRi5y58lxRFO6/g9" .
 
 <#ui>
     a jig:UserInterface ;
     jig:location <ui/index.html> ;
     jig:mediaType "text/html" ;
-    jig:integrity "sha384-Blob93I8HLERMKOJMHazlOEkalbjSdWvJf8tqYbbz9E29ol9eokUKvKrEcP2v7xC" .
+    jig:integrity "sha384-lKX+Lrms5351CNpFF3GhGy4hBJAq1tA+F4mgFvM1y8snIcdU95ALNh/kNFO6Fn9W" .
 
 <#learn>
     a lv2:InputPort , lv2:ControlPort ;

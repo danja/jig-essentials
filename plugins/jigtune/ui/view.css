@@ -1,0 +1,5 @@
+/* plugins/jigtune/ui/view.css: the pitch trace, after ui/common.css. */
+.row-band { fill:var(--well); stroke:var(--grid); stroke-width:.5; }
+.row-band.in { fill:#232b36; }
+.heard { fill:none; stroke:var(--cut); stroke-width:1.5; }
+.curve { stroke-width:3; }

@@ -87,7 +87,7 @@ The generated panel works at first, but with 50 ports a laid-out editor is wante
 
 - `~/github/downspout/plugins/floozy`, a polyphonic synth.
 - `~/github/downspout/plugins/strata`, a band-limited wavetable synth.
-- `pulse` in JigDAW, a minimal synth.
+- `pulse` in Jiggy, a minimal synth.
 
 ### Decisions (2026-12-20)
 

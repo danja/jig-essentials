@@ -22,7 +22,7 @@ pub const PORTS: [[f32; 3]; param::COUNT] = [
     [0.0, 0.0, 2.0],
     [2.0, 0.0, 4.0],
     [-24.0, -60.0, 0.0],
-    [0.0, 0.0, 4.0],
+    [0.0, 0.0, 5.0],
     [12.0, 0.0, 60.0],
     [50.0, 5.0, 100.0],
     [0.0, -100.0, 100.0],
@@ -36,4 +36,21 @@ pub mod reading {
     pub const DURATION_MS: usize = 1;
     pub const SPAN_MS: usize = 2;
     pub const ELAPSED_MS: usize = 3;
+    pub const POINT_0: usize = 4;
+    pub const POINT_1: usize = 5;
+    pub const POINT_2: usize = 6;
+    pub const POINT_3: usize = 7;
+    pub const POINT_4: usize = 8;
+    pub const POINT_5: usize = 9;
+    pub const POINT_6: usize = 10;
+    pub const POINT_7: usize = 11;
+    pub const POINT_8: usize = 12;
+    pub const POINT_9: usize = 13;
+    pub const POINT_10: usize = 14;
+    pub const POINT_11: usize = 15;
+    pub const POINT_12: usize = 16;
+    pub const POINT_13: usize = 17;
+    pub const POINT_14: usize = 18;
+    pub const POINT_15: usize = 19;
+    pub const POINT_16: usize = 20;
 }

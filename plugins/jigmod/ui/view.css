@@ -1,0 +1,5 @@
+/* plugins/jigmod/ui/view.css: the LFO cycle, after ui/common.css. */
+.lfo { max-width:480px; display:block; margin-bottom:6px; }
+.right { fill:none; stroke:var(--lift); stroke-width:1.5; stroke-dasharray:5 4; }
+.dot { fill:var(--fg); }
+.right-dot { fill:var(--lift); }
