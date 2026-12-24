@@ -130,6 +130,9 @@ These are deliberate scope gaps, not hidden code defects. Work them one plugin a
 
 - [x] JigSkream, the 42nd: Downspout's Skream ported (2026-12-24). Its levels and spectra were
       compared with the original's; nobody has listened to it yet.
+- [x] JigChop, the 43rd: a beat chopper with live markers, steered by its controls or by text (2026-12-24). Driven in Jiggy
+      by hand and through an agent's tools, and used for Jiggy's Drummer Boy, built over MCP.
+- [ ] Publish JigChop and JigSkream to `strandz.it`. Until then Jiggy's `web/songs/drummer-boy` carries copies of both.
 
 ## 5a. Checked in the real host (2026-12-23)
 

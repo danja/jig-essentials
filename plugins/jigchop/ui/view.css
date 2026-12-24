@@ -1,0 +1,24 @@
+/* plugins/jigchop/ui/view.css: the break, the bar and the markers, after ui/common.css. */
+.break { height:150px; touch-action:pan-y; cursor:pointer; }
+.break text { fill:var(--fg); font-size:12px; }
+.wave { fill:#8fa3bd; opacity:.75; }
+.break line { stroke-width:1.5; }
+.sounding { fill:var(--fg); }
+.coming { fill:none; stroke:var(--fg); stroke-width:2; stroke-dasharray:4 3; }
+.break .playhead { stroke:#fff; stroke-width:2.5; }
+.mark { cursor:ew-resize; }
+.mark line { stroke:var(--fg); }
+.mark path { fill:var(--fg); }
+.mark:focus-visible path { fill:#7fb3ff; }
+.now { margin:8px 0; min-height:1.4em; }
+.bar { display:grid; grid-template-columns:repeat(16, minmax(0, 1fr)); gap:4px; margin:0; padding:0; list-style:none; }
+.bar li { min-height:44px; padding:2px 0; border-top:4px solid var(--line); border-radius:4px; background:var(--well); text-align:center; overflow:hidden; }
+.bar li:nth-child(4n+1) { background:#1c222b; }
+.bar li.here { outline:2px solid var(--fg); }
+.bar b { display:block; font:600 14px ui-monospace, monospace; }
+.bar span { font-size:11px; color:var(--dim); }
+.bar li[hidden], .control[hidden] { display:none; }
+.row .text { margin:0; color:var(--dim); font-size:14px; }
+.text code { color:var(--fg); overflow-wrap:anywhere; user-select:all; }
+.row .kind { display:flex; gap:8px; align-items:center; color:var(--dim); }
+@media (max-width: 560px) { .bar { grid-template-columns:repeat(8, minmax(0, 1fr)); } }

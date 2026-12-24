@@ -33,7 +33,7 @@ export const GROUPS = [
     id: 'instruments',
     title: 'Instruments',
     blurb: 'Play these from MIDI: synths, drums, samples and models of real instruments.',
-    members: ['jigsynth', 'jigkeys', 'jigstring', 'jigwind', 'jigperc', 'jigdrum', 'jigsampler', 'jiggm']
+    members: ['jigsynth', 'jigkeys', 'jigstring', 'jigwind', 'jigperc', 'jigdrum', 'jigchop', 'jigsampler', 'jiggm']
   },
   {
     id: 'generators',

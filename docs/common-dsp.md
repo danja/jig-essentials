@@ -11,7 +11,7 @@ its own.
 
 ## 1. Where things stand
 
-All 42 plugins are built the same way: each is a `plugin.js` and a `src/lib.rs`
+All 43 plugins are built the same way: each is a `plugin.js` and a `src/lib.rs`
 implementing `jig_dsp::Plugin`, and `bin/generate.js` makes the profile, the Rust tables,
 the processor and the editor. `tests/generated.test.js` fails if any generated file is
 stale, and `tests/site.test.js` checks the digests in each profile against the built files.
@@ -224,7 +224,7 @@ a port wherever there is a nonlinearity. Section 5.5 is the stage that packages 
 | `PhaseVocoder` with cepstral envelope | `shift` | exists | Pitch, Harmony, Tune Preserve |
 | `Spectrum` (display bands, log-spaced) | `spectrum` | exists | EQ, Spect, Denoise |
 | Pitch detector (`Yin`, about 12 kHz, parabolic) | `pitch` | exists | Tuner, Tune, Harmony, Sampler (root) |
-| Onset and transient detector | `onset` | not shared: JigSampler's `slices.rs` and JigTrans's detector do different jobs (slice points from hop loudness; a transient shaper's envelope split) and have not been merged | Trans, Sampler chop |
+| Slices of a recording (transients, grid, by hand) | `slice::Cut` | exists. JigTrans's detector is not shared: it splits an envelope for a transient shaper, which is another job | Sampler chop, Chop |
 
 ### 4.7 Modulation, clock and randomness
 

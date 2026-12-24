@@ -46,7 +46,7 @@ for (const edge of [64, 64.25]) {
   })
 }
 
-for (const [name, key] of [['jiggm', 'bank'], ['jigsampler', 'sample'], ['jigir', 'ir']]) {
+for (const [name, key] of [['jiggm', 'bank'], ['jigsampler', 'sample'], ['jigchop', 'break'], ['jigir', 'ir']]) {
   test(name + ' reports a rejected restore and saves the shipped fallback', async () => {
     const shipped = Uint8Array.from(readFileSync(file(name, key === 'bank' ? 'default.sf2' : 'default.wav'))).buffer
     const { p, posted } = await start(name, { assets: { [key]: shipped }, state: { [key]: new ArrayBuffer(4) } })

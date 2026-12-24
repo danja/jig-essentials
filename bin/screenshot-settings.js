@@ -9,6 +9,7 @@
 export const SETTINGS = {
   jigarp: { params: { rest_4: 1, rest_7: 1, rest_12: 1 }, sound: 'chord' },
   jigbeatgen: { params: { style: 1, density: 70 } },
+  jigchop: { params: { backbeat: 1, density: 70, stutter: 25 } },
   jigcomp: { params: { bands: 3, b1_threshold: -30, b2_threshold: -34, b3_threshold: -40, b3_ratio: 2 } },
   jigdelay: { params: { mode: 1, feedback: 60 } },
   jigdistort: { params: { mode: 5, drive: 18 } },

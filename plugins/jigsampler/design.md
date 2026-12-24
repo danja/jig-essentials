@@ -73,7 +73,7 @@ chosen in the host's panel.
 | WAV parser and resampler | `wav` | exists (shared with JigIR) |
 | Sample playback, loop crossfade | in the plugin | cubic Hermite read, exact at whole frames; forward loops blend the last part of the loop into what precedes the loop start; ping-pong has no join to blend |
 | Zero-crossing snap | in the plugin | the nearest rising crossing within 50 ms |
-| Onset detector | `slices.rs` in the plugin | 128-frame hop loudness; an attack is a hop 4 to 18 dB above the louder of the two before; JigTrans has its own detector, not shared yet |
+| Onset detector | `slice::Cut` in the crate, shared with JigChop | 128-frame hop loudness; an attack is a hop 4 to 18 dB above the louder of the two before; JigTrans has its own detector, not shared yet |
 | Voice allocator, MIDI state | `voice` | exists |
 | ADSR | `envelope` | exists |
 | Output | `Output` | exists |

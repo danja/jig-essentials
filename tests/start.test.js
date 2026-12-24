@@ -51,7 +51,7 @@ for (const plugin of withPort('output')) {
     assert.ok(heard.every(Number.isFinite))
     const loud = peak(heard)
     // Silent until it is given a sample, so it has no level to compare.
-    if (plugin.name === 'jigsampler') return
+    if (['jigsampler', 'jigchop'].includes(plugin.name)) return
     assert.ok(loud > 1e-4, 'nothing was heard')
     const gain = 10 ** (-24 / 20)
     const worst = peak(quiet.map((value, i) => value - heard[i] * gain))

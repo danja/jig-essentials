@@ -42,6 +42,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "jigchop"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
 name = "jigchordgen"
 version = "0.1.0"
 dependencies = [

@@ -29,7 +29,7 @@ pub enum Change {
 }
 
 /// Valid as zeros: not playing, nothing expected.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Default)]
 pub struct Follow {
     expected: f64,
     playing: bool,

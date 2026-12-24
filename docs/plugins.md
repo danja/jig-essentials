@@ -188,6 +188,7 @@ Taken as defaults on 2026-12-14; revisit any of them by editing this section.
 | JigWind | Built. Waveguide wind instruments: clarinet and saxophone (a reed table on a cylindrical bore), trumpet (a driven lip on a bore one period long) and flute (an air jet), tuned from the loop's phase delays with a trim loop, breath from velocity, CC 2, the mod wheel or pressure, vibrato, mono legato. The saxophone's bore is not conical yet. |
 | JigKeys | Built. A tonewheel organ (nine drawbars in tonewheel tuning, percussion, scanner vibrato and chorus, key click) and three electric pianos (tine, reed, felt: modal voices through a pickup bend, tremolo, damper and pedal), with an ADAA amp overdrive and a rotary speaker with horn and drum inertia. Generated panel. |
 | JigSampler | Built. Plays up to eight WAVs across the keyboard, each over the notes nearest its root (cubic Hermite, exact at the root), with forward and ping-pong loops snapped to zero crossings and cross-faded, or chops it by transients or grid onto keys from C3. An editor with the waveform, draggable play and loop points, the slices and the sample map. |
+| JigChop | Built. Cuts a drum break into slices, names them as kicks, snares, ghosts and hats, and re-orders them on the song's sixteenths: by style (Backbeat, Density, Shuffle, Stutter, Gaps, Reverse, fills), each choice a pure function of seed and place, or from a pattern written as text. Changes wait for the bar line. An editor with a moving marker, what is coming, and slices that can be moved, split, joined and named, saved with the project. Adds `slice` to the shared crate, which JigSampler uses too. |
 | JigGM | Built. All 128 General MIDI programs on 16 channels and the drum kit on channel 10: plays an SF2 SoundFont read in place (zones, envelopes, filter, loops, tuning, pan), with a built-in synthesised sound for each of the 128 programs and each drum key when there is no bank. GM controllers, reverb and chorus sends. |
 | JigBeatGen | Built. Seven styles of drum pattern as MIDI on the song's sixteenth grid, each choice a pure function of seed, bar and step so loops, jumps and offline renders agree: Density, Variation, fills with a crash, Swing, Humanise and a saved Reroll. A grid editor shows the bar as played and locks or forbids any hit, saved with the project. |
 | JigArp | Built. Held notes played one by one on the song's grid: Up, Down, Up-down, Down-up, Order played, seeded Random and Chord over 1 to 4 octaves, Gate to 200%, Swing, Latch, As-played or fixed velocity, and a 16-step cycle of rests with a step-grid editor; it runs on its own at the last tempo while the transport is stopped. |
@@ -483,6 +484,13 @@ Multi-zone sampler with loop points snapped to zero crossings and crossfade loop
 mode slices a loop by transient or grid onto keys, for drum-loop chopping.
 
 - Reference: `~/github/downspout/plugins/campione`, `~/github/downspout/plugins/mosaic`.
+
+### JigChop : Beat Chopper
+
+Re-orders a drum break in time with the song, by a style made of ordinary controls, so that a person, an envelope or an agent
+in the host can steer it as it plays, with live markers for where it is and what comes next.
+
+- Reference: `~/github/downspout/plugins/campione`.
 
 ### JigPerc : Physical Modelling Percussion Synth
 

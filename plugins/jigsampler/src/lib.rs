@@ -7,14 +7,13 @@
 #![cfg_attr(target_arch = "wasm32", no_std)]
 
 mod params;
-mod slices;
 #[cfg(test)]
 mod tests;
 
+use jig_dsp::slice::{hop, Cut};
 use jig_dsp::voice::{Event, Midi, Voices};
 use jig_dsp::{Adsr, Io, Output, Plugin, Wav};
 use params::{param, reading};
-use slices::Cut;
 
 /// All the samples together, in frames: 60 s at 48 kHz.
 const MAX: usize = 2_880_000;
@@ -24,6 +23,7 @@ const EMPTY: usize = 44;
 /// The file's own bytes, at most.
 const ASSET_BYTES: usize = 12_000_000;
 const V: usize = 32;
+const MAX_SLICES: usize = 64;
 const BANDS: usize = 128;
 /// The note of the first slice.
 const FIRST_SLICE: u8 = 48;
@@ -71,7 +71,7 @@ struct JigSampler {
     /// Which sample the host is about to load.
     loading: usize,
     asset: [u8; ASSET_BYTES],
-    cut: Cut,
+    cut: Cut<MAX_SLICES>,
     voice: [Voice; V],
     voices: Voices<V>,
     midi: Midi,
@@ -184,7 +184,7 @@ impl JigSampler {
             let sensitivity = self.p[param::SLICE_SENSITIVITY as usize] as f64 / 100.0;
             // The first sample is always first in the store.
             let (data, frames) = (&self.data, self.zone[0].frames);
-            self.cut.transients(start, end, sensitivity, |i| 0.5 * (data[0][i.min(frames - 1)] + data[1][i.min(frames - 1)]));
+            self.cut.transients(start, end, sensitivity, hop(self.rate), |i| 0.5 * (data[0][i.min(frames - 1)] + data[1][i.min(frames - 1)]));
         }
     }
 
@@ -405,7 +405,7 @@ unsafe impl Plugin for JigSampler {
         }
         let first = self.zone[0];
         let f = first.frames.max(1) as f32;
-        for k in 0..slices::MAX_SLICES {
+        for k in 0..MAX_SLICES {
             r[reading::SLICE0 + k] = if k < self.cut.count() { self.cut.start(k) as f32 / f } else { -1.0 };
         }
         r[reading::LENGTH] = first.frames as f32 / self.rate as f32;

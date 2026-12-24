@@ -39,6 +39,7 @@ pub mod scale;
 pub mod scatter;
 pub mod shaper;
 pub mod shift;
+pub mod slice;
 pub mod plugin;
 pub mod smooth;
 pub mod spectrum;
