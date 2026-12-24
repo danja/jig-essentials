@@ -162,11 +162,11 @@ Components that draw a curve from parameters use **`ui/curves.js`** (exists): th
 prototypes from `eq.rs`, the `GainComputer` curve from `dynamics.rs`, JigDistort's shaper
 (`shaper`), JigFilter's SVF and ladder responses (`filterGain`), the `jig_dsp::lfo` shapes
 (`lfoValue`, used by JigMod), JigVoc's strip (`voiceGain`), JigSynth's filter and waves
-(`synthFilter`, `oscValue`), JigVerb's decay time (`decayTime`) and JigDelay's repeats
+(`synthFilter`, `oscValue`), JigSkream's mouth (`talkValue`), JigVerb's decay time (`decayTime`) and JigDelay's repeats
 (`echoes`). They are pure: a caller
 passes the settings, so a test can evaluate them without a host. `jig.curves` exposes them to
 a view. `tests/curves.test.js` checks the EQ and dynamics constants against the Rust and the
-maths directly; JigEQ, JigComp, JigFilter, JigVerb and JigDelay hold their curves against their built
+maths directly; JigEQ, JigComp, JigFilter, JigVerb, JigDelay and JigSkream hold their curves against their built
 modules, and the JigDistort, JigFilter and JigVerb tests check their own constants.
 
 ## 6. Visual design

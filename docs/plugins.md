@@ -61,6 +61,7 @@ exception here with a measurement.
 | JigLimit | clipper offers 1x / 2x / 4x, where 1x means Off; 8x adds no measurable benefit at its ceiling |
 | JigFilter | labels the base rate 1x rather than Off, with 2x / 4x / 8x above it |
 | JigDistort | offers 2x / 4x / 8x, with no base-rate mode; its shaper is ADAA-protected |
+| JigSkream | offers 2x / 4x, with no base-rate mode: at 2x its aliasing is 7 to 12 dB below Skream's, and 8x is not offered because 4x gained at most 5 dB more |
 | JigBass | first-order ADAA holds shaper aliasing below −70 dB at the tested drive; no control |
 | JigTrans, JigVoc | fixed internal factor / ADAA drive; exposing it would change the model's timing or formant path |
 | JigDistort crush and feedback paths | run at base rate by design: quantisation noise is broadband, not fold-back harmonics |
@@ -72,7 +73,7 @@ reported, never hidden, and a zero-latency mode is offered where the algorithm a
 **Accepted exceptions (decided 2026-12-21):** JigEQ offers Zero latency and Linear phase;
 JigGate and JigComp offer 0 ms lookahead. JigLimit's lookahead is 1–10 ms because a ceiling limiter
 needs it. JigDenoise, JigHarmony and JigPitch report a fixed 2047-frame analysis latency and
-JigTune 480; JigBass reports a fixed 37-frame shaper delay and JigDistort / JigFilter 39 from
+JigTune 480; JigBass and JigSkream report a fixed 37-frame shaper delay and JigDistort / JigFilter 39 from
 their oversampling defaults. None of these can offer zero latency without changing the
 algorithm, so reporting and host compensation are what the contract requires of them.
 
@@ -168,6 +169,7 @@ Taken as defaults on 2026-12-14; revisit any of them by editing this section.
 | JigVerb | Built. An algorithmic reverb after Luff's design: pre-delay to 250 ms, a four-step Hadamard diffuser, an eight-line modulated feedback network with per-line decay and damping, early reflections, Room/Hall/Plate, size, early/late, modulation, width, cuts, freeze. Measured RT60 is within 15% of Decay at 0.5, 2 and 8 s; the channels correlate below 0.3; Freeze holds within 1.5 dB. Shimmer feeds the tail back an octave up. Mix defaults to 25%. Its editor draws decay time against frequency, within 20% of the module's measured decay band by band. |
 | JigDistort | Built. Seven modes (Tape, Tube, Soft clip, Overdrive, Fuzz, Fold, Crush), drive to 48 dB, bias, pre cuts, tone (a tilt), auto-gain, 2x, 4x or 8x oversampling with first-order ADAA, and a constant 39-frame latency so the clean path stays aligned. Folded harmonics are more than 60 dB down at 4x. Its editor draws the transfer curve of the current mode, drive, bias and bits, with the input peak marked on it. |
 | JigFilter | Built. A zero-delay-feedback ladder (low-pass, rings from about 90%) and a state variable filter (low, high, band, notch; 12 or 24 dB/oct), with drive, an envelope follower and an LFO of six shapes (free or locked to the transport's beat) moving the cutoff, 1x, 2x, 4x or 8x oversampling, a constant 39-frame latency. Its editor draws the response curve, with a handle for Cutoff and Resonance and the moving cutoff dashed. |
+| JigSkream | Built. A port of Downspout's Skream: a saturated, self-feeding scream filter into a talking stage with five moving formants, throat FM and rattle, squeeze and a clean sub. The mouth moves between two vowels in tempo, starting with each note (heard or MIDI) or locked to the song. 2x or 4x oversampling, a constant 37-frame latency. Its editor has Skream's 16 presets and draws one movement with a handle for the vowel at each end. |
 | JigMod | Built. Chorus (1 to 4 voices), flanger, phaser (2 to 12 stages), tremolo and auto-pan from one LFO of six shapes, free or locked to the transport's beat (the same in any block size and after a jump), with spread, feedback to ±95% and a delay of 0.5 to 30 ms. Mix defaults to 50%. Its editor draws one cycle of the LFO for each side, with a playhead. |
 | JigPitch | Built. Pitch shifting by −24 to +24 semitones and ±100 cents in two modes: Live (a two-tap sweeping delay, 480 frames of latency at 48 kHz) and Quality (an STFT phase vocoder with a cepstral envelope, 2047 frames), with formants held or shifted on their own in Quality. Both channels are processed identically and the dry path is aligned; switching mode dips briefly. Builds the shared Stft, LiveShifter and PhaseVocoder. |
 | JigHarmony | Built. Up to four voices, each a phase vocoder, at fixed intervals, diatonic intervals in one of six scales in any key (the singer's vibrato is kept), or the held MIDI notes; level, pan and delay per voice, formants, humanise, an aligned dry voice, 2047 frames of latency. A YIN pitch detector and a scale model are new shared blocks. Its editor shows the note heard and each voice's on a keyboard. |
@@ -365,6 +367,13 @@ follower and LFO modulation, tempo sync. Covers auto-wah.
 - Existing: `squelch`.
 - Reference: `~/github/downspout/plugins/ladder`, `~/github/downspout/plugins/zmorph`,
   `~/github/downspout/plugins/helterskelter`.
+
+### JigSkream : Growl and Scream Filter
+
+A dubstep growl for a bass: a screaming, saturated feedback filter, then a mouth that moves
+between vowels in time. With Growl at 0 it is the filter alone. Added 2026-12-24.
+
+- Reference: `~/github/downspout/plugins/skream`, whose filter follows Cure Audio's Scream.
 
 ### JigPitch : Pitch Shifter
 

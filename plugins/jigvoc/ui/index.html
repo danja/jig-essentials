@@ -549,8 +549,21 @@ const curves = (() => {
     return merged
   }
 
+  /**
+   * How far JigSkream's mouth has gone from From (0) to To (1) at `phase`, 0 to 1,
+   * of a movement: its Sine, Open, Close, Snap and Gate shapes, 0 to 4. Random,
+   * 5, has no curve: it holds a new place each time.
+   */
+  function talkValue (shape, phase) {
+    if (shape === 1) return phase
+    if (shape === 2) return 1 - phase
+    if (shape === 3) return phase < 0.15 ? phase / 0.15 : (1 - (phase - 0.15) / 0.85) ** 2
+    if (shape === 4) return phase < 0.5 ? 1 : 0
+    return 0.5 - 0.5 * Math.cos(2 * Math.PI * phase)
+  }
+
   return {
-    echoes,
+    echoes, talkValue,
     VOICE_BANDS, VOICE_ESS_Q, voiceGain, SYNTH_K_MAX, SYNTH_Q_MIN, SYNTH_Q_SPAN, synthFilter, OSC_WAVES, oscValue,
     VERB_BASE_MS, VERB_RATIOS, VERB_DAMP_MAX, decayTime,
     LFO_SHAPES, lfoValue,

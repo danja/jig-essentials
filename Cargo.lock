@@ -234,6 +234,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "jigskream"
+version = "0.1.0"
+dependencies = [
+ "jig-dsp",
+ "libm",
+]
+
+[[package]]
 name = "jigspect"
 version = "0.1.0"
 dependencies = [

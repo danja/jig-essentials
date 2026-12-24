@@ -9,7 +9,7 @@ export const GROUPS = [
     id: 'tone',
     title: 'EQ, Filters & Tone',
     blurb: 'Change the balance or character of a sound: EQ, tilt, filters, saturation and bass weight.',
-    members: ['jigeq', 'jigtilt', 'jigfilter', 'jigdistort', 'jigbass']
+    members: ['jigeq', 'jigtilt', 'jigfilter', 'jigdistort', 'jigskream', 'jigbass']
   },
   {
     id: 'dynamics',

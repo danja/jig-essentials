@@ -62,7 +62,9 @@ for (const plugin of withPort('output')) {
 // With none of the effect in the mix, what is left is the input.
 for (const plugin of withPort('mix')) {
   test(`${plugin.name} starts at its Mix`, async () => {
-    const { heard, given, latency } = await start(plugin, { mix: 0 })
+    // Output is a level of its own, and not every plugin starts it at 0 dB.
+    const level = plugin.ports.some(port => port.symbol === 'output') ? { output: 0 } : {}
+    const { heard, given, latency } = await start(plugin, { mix: 0, ...level })
     const worst = peak(heard.slice(latency).map((value, i) => value - given[i]))
     assert.ok(worst < 0.05 * 0.01, `differs from the input by ${worst.toFixed(4)}, with ${latency} frames of latency`)
   })

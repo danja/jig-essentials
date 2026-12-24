@@ -11,7 +11,7 @@ its own.
 
 ## 1. Where things stand
 
-All 41 plugins are built the same way: each is a `plugin.js` and a `src/lib.rs`
+All 42 plugins are built the same way: each is a `plugin.js` and a `src/lib.rs`
 implementing `jig_dsp::Plugin`, and `bin/generate.js` makes the profile, the Rust tables,
 the processor and the editor. `tests/generated.test.js` fails if any generated file is
 stale, and `tests/site.test.js` checks the digests in each profile against the built files.
@@ -195,7 +195,8 @@ key select → key filter → detector → gain computer → gain smoother → (
 | `Oversampler` 1x, 2x, 4x half-band | `oversample` | exists | Limit, Trans, Bass, Filter, Distort, Delay |
 | 8x stage | `oversample` | exists | Distort, Filter, Delay drive |
 | `Clipper` with first-order ADAA (soft, hard) | `shaper` | exists | Limit, Trans output clipper |
-| Second-order ADAA; tanh, asymmetric (tube), fold | `shaper` | to write | Distort, Delay and Voc saturation, Bass harmonics, Synth drive |
+| `Tanh` with first-order ADAA | `shaper` | exists | Skream |
+| Second-order ADAA; asymmetric (tube), fold | `shaper` | to write | Distort, Delay and Voc saturation, Bass harmonics, Synth drive |
 | Bitcrush and sample-rate reduction (decimation with hold) | `shaper` | to write | Distort |
 
 Rule (from `docs/plugins.md`): ADAA on every memoryless shaper, and oversampling offered as

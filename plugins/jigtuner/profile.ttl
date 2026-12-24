@@ -65,7 +65,7 @@
     a jig:UserInterface ;
     jig:location <ui/index.html> ;
     jig:mediaType "text/html" ;
-    jig:integrity "sha384-1DHS/nl+kciTMmrc36gcHvOLy3HQMQexRbxaIuGnekOFUC5RHur6gk5sw1QD3S4G" .
+    jig:integrity "sha384-YlwOnODioXlkCHj3eCnbA2pSJ+4mc5AE15XVnPnWe1zKkFDkmfG/0He7P9NYr6bw" .
 
 <#reference>
     a lv2:InputPort , lv2:ControlPort ;

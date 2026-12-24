@@ -99,6 +99,33 @@ impl Default for Clipper {
     }
 }
 
+/// tanh with first-order ADAA, for a drive that never quite clips: unity slope at zero, approaching 1.
+/// Half a sample of delay, as `Clipper`. Valid as zeros.
+#[derive(Clone, Copy, Default)]
+pub struct Tanh {
+    previous: f64,
+    previous_f: f64,
+}
+
+/// Wider than `EPSILON`: ln(cosh) is a difference of near equals close to zero, and loses digits sooner.
+const TANH_EPSILON: f64 = 1.0e-5;
+
+impl Tanh {
+    pub fn reset(&mut self) {
+        *self = Self::default();
+    }
+
+    #[inline]
+    pub fn process(&mut self, x: f64) -> f64 {
+        let f = log_cosh(libm::fabs(x));
+        let dx = x - self.previous;
+        let y = if libm::fabs(dx) < TANH_EPSILON { libm::tanh(0.5 * (x + self.previous)) } else { (f - self.previous_f) / dx };
+        self.previous = x;
+        self.previous_f = f;
+        y
+    }
+}
+
 /// ln(cosh(z)) for z >= 0 without overflow at large z.
 fn log_cosh(z: f64) -> f64 {
     z + libm::log1p(libm::exp(-2.0 * z)) - core::f64::consts::LN_2
@@ -147,6 +174,29 @@ mod tests {
             assert!((y - 0.5 * (x + previous)).abs() < 1.0e-12, "{x}");
             previous = x;
         }
+    }
+
+    #[test]
+    fn tanh_is_the_mean_of_the_curve_between_two_samples() {
+        let mut t = Tanh::default();
+        let mut previous = 0.0;
+        for n in 1..4000 {
+            let x = 12.0 * (n as f64 * 0.017).sin() * (n as f64 * 0.31).sin();
+            let y = t.process(x);
+            // Simpson's rule over the line between them, finely.
+            let steps = 200;
+            let mean = (0..=steps).map(|i| {
+                let w = if i == 0 || i == steps { 1.0 } else if i % 2 == 1 { 4.0 } else { 2.0 };
+                w * (previous + (x - previous) * i as f64 / steps as f64).tanh()
+            }).sum::<f64>() / (3.0 * steps as f64);
+            assert!((y - mean).abs() < 1.0e-6, "{n}: {y} {mean}");
+            previous = x;
+        }
+        for x in [0.0, 1.0e-9, -1.0e-7, 1.0e6, -1.0e6] {
+            assert!(t.process(x).abs() <= 1.0 + 1.0e-9);
+        }
+        t.process(0.7);
+        assert!((t.process(0.7) - 0.7f64.tanh()).abs() < 1.0e-12);
     }
 
     #[test]

@@ -2,6 +2,17 @@
 
 Newest first. What happened, root cause, prevention.
 
+## 2026-12-24: JigSkream howled at 10 kHz where Skream does not
+
+The first port matched Skream on most presets and rang as loud as full scale, or louder, on the ones
+with a high Cutoff. Skream saturates with second-order ADAA at 48 kHz, which delays its feedback loop by
+two samples and averages it over several. The delay had been carried over and the averaging had not:
+it is a loss of 6 dB at 15 kHz inside the loop, and without it the loop feeds back. Calculating the
+loop's gain on paper did not settle it, since the filters saturate; comparing with the original did.
+The loss is now part of the loop, in seconds rather than samples, and a Rust test looks for a howl.
+Prevention: when a port replaces an antialiasing method, list what the old one did besides, and compare
+with the original's output over all of its presets before writing anything else.
+
 ## 2026-12-23: Most editors showed a scrollbar in Jiggy with nothing to scroll
 
 `ui/common.js` measured its height beside whatever scrollbar the frame had at the time. A graph is

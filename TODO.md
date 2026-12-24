@@ -128,6 +128,9 @@ These are deliberate scope gaps, not hidden code defects. Work them one plugin a
 - [x] JigDuck: a drawn shape of 17 points, by drag or keyboard, sent as editor messages and saved
       in state; matched against the rendered gain.
 
+- [x] JigSkream, the 42nd: Downspout's Skream ported (2026-12-24). Its levels and spectra were
+      compared with the original's; nobody has listened to it yet.
+
 ## 5a. Checked in the real host (2026-12-23)
 
 - [x] In Jiggy, in headless Chrome, from a local build of the site: all 41 plugins load without an

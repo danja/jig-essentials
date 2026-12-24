@@ -6,7 +6,7 @@
 
 /// State variable filter. `set(g, damping)` takes `g = tan(pi fc / fs)` and the
 /// damping `r = 1 / (2 Q)`.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Default)]
 pub struct Svf {
     g: f64,
     r: f64,
@@ -31,6 +31,15 @@ impl Svf {
     pub fn reset(&mut self) {
         self.s1 = 0.0;
         self.s2 = 0.0;
+    }
+
+    /// Round what is left of an old sound to zero, for a filter in a loop or after silence: denormals are slow.
+    pub fn flush(&mut self) {
+        for s in [&mut self.s1, &mut self.s2] {
+            if libm::fabs(*s) < 1.0e-15 {
+                *s = 0.0;
+            }
+        }
     }
 
     #[inline]

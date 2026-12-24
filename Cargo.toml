@@ -52,6 +52,7 @@ members = [
   "plugins/jigchordgen",
   "plugins/jigpmix",
   "plugins/jigloop",
+  "plugins/jigskream",
 ]
 
 [workspace.package]

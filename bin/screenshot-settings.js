@@ -27,6 +27,13 @@ export const SETTINGS = {
   jigloop: { params: { record: 1, length: 2 } },
   jigmod: { params: { mode: 2, depth: 80, feedback: 50 } },
   jigsampler: { params: { loop: 1 }, sound: 'chord' },
+  // Its Talking Bass preset.
+  jigskream: {
+    params: {
+      vowel_from: 8, vowel_to: 72, talk_length: 3, talk_shape: 3, throat: 25, smash: 60, sub: 85,
+      cutoff: 5020, scream: 40, resonance: 80
+    }
+  },
   jigspect: { params: { averaging: 70 } },
   jigstereo: { params: { width: 140, bass_mono: 120 } },
   jigtilt: { params: { tilt: 3, low_cut: 2 } },
