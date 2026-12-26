@@ -59,7 +59,7 @@
     jig:location <jigdistort-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigdistort" ;
-    jig:integrity "sha384-ThznIehK8aj5nVdPquPqXzzzC/QyZT3xZ70G2bgzlXBgbn2Lxgr1uBCbXaPqh5uF" .
+    jig:integrity "sha384-6FXY/BkyoNoPKGJlk7EpDukSxaTc1hxdfZvwTWsMMz58ufXoD32i9JPViN6ttHhv" .
 
 <#ui>
     a jig:UserInterface ;

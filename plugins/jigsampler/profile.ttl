@@ -60,7 +60,7 @@
     jig:location <jigsampler-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigsampler" ;
-    jig:integrity "sha384-LH7EWFKW0ps1A/CnRgzI4h41nimhzSsmUcMeh0aoJ+ffGd3Qcb3jo8UWOLdovy6o" .
+    jig:integrity "sha384-QIw4SaaFmXY6n+i7ykjuj5/GslCzDOmnHQe0SkTKzXs9RMaK4KHbvZxmz1gWrS5X" .
 
 <#ui>
     a jig:UserInterface ;

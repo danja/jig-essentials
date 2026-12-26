@@ -59,7 +59,7 @@
     jig:location <jigtilt-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigtilt" ;
-    jig:integrity "sha384-uBrv4vmvOObdyHkKKAGx7xKZwe1l31UwQTDuA0NL7HAQzXsRxlVfLWkFy7xxke4q" .
+    jig:integrity "sha384-gjA/YWOdKOFPMReTWtJ/05uBRgQaxKHAb10NpCSuYQU6m6BZKN4TszIDvvktF371" .
 
 <#ui>
     a jig:UserInterface ;

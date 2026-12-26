@@ -59,7 +59,7 @@
     jig:location <jiggm-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jiggm" ;
-    jig:integrity "sha384-ugq5ygNYjsYIyF37wXmHnlJmMbpjbFfmq4o/cWnDa8yuA79R46/DH5L9I4N+J2XL" .
+    jig:integrity "sha384-d6ECo/Bp6nRjMO+kpDr+5qXS2X+hTiaGpcYVT79gOKNjL5QCPVOEw45bWy9H6IbT" .
 
 <#bank>
     a jig:Resource ;

@@ -58,7 +58,7 @@
     jig:location <jigstereo-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigstereo" ;
-    jig:integrity "sha384-Gexwfgpf+6cYfg9y38n3fnH56SOy6ri3Kbe0ZRqDIfu5giJ4OJCPDKWGDk39HSpm" .
+    jig:integrity "sha384-3EQNr8OdOq4AmZFu3GCfzmAJ0yaKgF5ISdkFOZ3V+RU4kB3B5QaUnPWFzNbKYuIn" .
 
 <#ui>
     a jig:UserInterface ;

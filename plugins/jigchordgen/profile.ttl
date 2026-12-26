@@ -58,7 +58,7 @@
     jig:location <jigchordgen-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigchordgen" ;
-    jig:integrity "sha384-bMkBqHE8BKTrlqMT2BvmA8gM/vda2Zz7tJgrWQOYfnQGrw+saDUzQKqa+upZIBVr" .
+    jig:integrity "sha384-GY3bgHaOK1KxHRGUdWJNiK+zSJEAbpdLTfkoXC4PJWYd+uE252ULx6CH0AhhGbzP" .
 
 <#mode>
     a lv2:InputPort , lv2:ControlPort ;

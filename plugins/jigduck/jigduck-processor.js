@@ -77,8 +77,19 @@ class Processor extends AudioWorkletProcessor {
         // The editor's own message (messaging.md 2.4); only a plugin that declares messages takes one.
         if (OPTIONS.messages && this.ready) this.message(message.payload)
         return
-      case 'dispose': this.ready = false
+      case 'dispose': this.release()
     }
+  }
+
+  /** Taken out for good. A browser page has room for few WebAssembly memories, so nothing here may keep this one. */
+  release () {
+    this.ready = false
+    this.exports = null
+    this.inputViews = []
+    this.outputViews = []
+    this.readingsView = null
+    this.midiOutView = null
+    this.assets = {}
   }
 
   init (message) {

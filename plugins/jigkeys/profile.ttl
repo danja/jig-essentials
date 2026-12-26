@@ -58,7 +58,7 @@
     jig:location <jigkeys-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigkeys" ;
-    jig:integrity "sha384-A+szJzAQDIXP59eIiMj/94jnUgnNIK+1oaPUYzabmy2P0ONhxEZzm4vzSjTw3P1T" .
+    jig:integrity "sha384-WsOf7FaiENVt/KJixi+EerkAvC/i6BIKMMioO/O9TvpOx3lqy4FVCVVVOmbTUsuA" .
 
 <#instrument>
     a lv2:InputPort , lv2:ControlPort ;

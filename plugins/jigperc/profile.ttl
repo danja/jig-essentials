@@ -58,7 +58,7 @@
     jig:location <jigperc-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigperc" ;
-    jig:integrity "sha384-6Bx00Wsi2trXNtpdF2E3lMFOacxXHwDutHaE16ssipWjLafeuK+C+dLlVQIETHe5" .
+    jig:integrity "sha384-+MYq0tpDS9tYddzDYWNLWijChvytkc1q8hKaZQzjHJ/KhXIr8FTIZEwbzl6s7sJ9" .
 
 <#object>
     a lv2:InputPort , lv2:ControlPort ;

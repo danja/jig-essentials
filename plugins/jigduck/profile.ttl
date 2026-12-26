@@ -60,7 +60,7 @@
     jig:location <jigduck-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigduck" ;
-    jig:integrity "sha384-CaVqiWoMwfIF6gIfOFun4wqWd0hwsFH+ef1Iwijqb/p6svMPoJOtJ3/CqocpS5kf" .
+    jig:integrity "sha384-Wt4jVv2nwXMz+fKXLppMPjNfZ+/dtLQO5iI5q4gm/PfGvlZU996DlvmXfBUX2HDG" .
 
 <#ui>
     a jig:UserInterface ;

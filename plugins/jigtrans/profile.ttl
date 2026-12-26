@@ -59,7 +59,7 @@
     jig:location <jigtrans-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigtrans" ;
-    jig:integrity "sha384-/9pcH+UTHpCkvjHluTzy7vPsDZkew0ROKVc5KW7KazERAQsrxJorn36NzSYheJUG" .
+    jig:integrity "sha384-5ZaZgrekXz9GIsnkSp4Z2qqbsMGbf2NayrTbu/IShdJWdWZfQhXCBOMM5KmoE/6G" .
 
 <#ui>
     a jig:UserInterface ;

@@ -60,7 +60,7 @@
     jig:location <jiggate-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jiggate" ;
-    jig:integrity "sha384-p1vn8lKuDASE2Mx9wlir+ZpoLepHN8V/HwPLm2B/KxAic2R78uLJyi4aYMFjrbXl" .
+    jig:integrity "sha384-ZwRDqdMlDYBQIR8kiJQ9NEzp2A75Ylu5Cghwnpg/4AazhUBncgJXu7AQJHvJ9nRw" .
 
 <#ui>
     a jig:UserInterface ;

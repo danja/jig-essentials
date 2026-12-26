@@ -60,7 +60,7 @@
     jig:location <jigarp-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigarp" ;
-    jig:integrity "sha384-A/1qJtkPtxRqcbLH/smSHZGpSJRHLMZhe+jIuCusLXP8UkzkOnGm6uAQB9o9SRof" .
+    jig:integrity "sha384-Y1R1Q54hISqJViK5dv5YKVLxzVtucXNhiVtDCuGejH4tVjSNSt+yC3Q66kWNB2Vb" .
 
 <#ui>
     a jig:UserInterface ;

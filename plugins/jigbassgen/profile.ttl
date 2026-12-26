@@ -58,7 +58,7 @@
     jig:location <jigbassgen-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigbassgen" ;
-    jig:integrity "sha384-cQDE9dDJuPuTxfQCB88LpcTXtmNjvwzAHm+YfeqZC0g+DF/RVuXV0AzrqpUrttf/" .
+    jig:integrity "sha384-dRkF2k/haZapfWhsdElqiRaFSSnhh6Mn1fA5WdWgkfuuGtoFlwAlKTxkCiUDdrWK" .
 
 <#style>
     a lv2:InputPort , lv2:ControlPort ;

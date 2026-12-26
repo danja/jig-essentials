@@ -59,7 +59,7 @@
     jig:location <jigbeatgen-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigbeatgen" ;
-    jig:integrity "sha384-8Xbxvp8n2Csodma4dGOg4nzFX7MJI4I5L+Bcak0ejmj0JHTsBiUfS/ep7HCjaPC/" .
+    jig:integrity "sha384-E4el70StVcBdjD3M2Pkzk581vNixZlZy3qlISSBafnaAWh0xIKtvyIjva3o3NzJM" .
 
 <#ui>
     a jig:UserInterface ;

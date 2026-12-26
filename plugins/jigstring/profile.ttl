@@ -58,7 +58,7 @@
     jig:location <jigstring-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigstring" ;
-    jig:integrity "sha384-lGKl3wUtbo0PNAeTvxHf2usIFPVI0lUNxTU1qmqW4gaqR0PU0wP+tFV2/U8WXXB4" .
+    jig:integrity "sha384-EWPC4wSvG3Sz4U0ONBgr4NdH3K8mBy1eBVBUSp1f6QUfUVmQnAybxgcJupfGp04p" .
 
 <#excitation>
     a lv2:InputPort , lv2:ControlPort ;

@@ -59,7 +59,7 @@
     jig:location <jigmeter-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigmeter" ;
-    jig:integrity "sha384-snd7G/feA7Gt1s/DLYesRS9m4bOSNm7LggYALZXTqcQX9NAmwT95BtTeeYJDzPK1" .
+    jig:integrity "sha384-SzX3ihwJ2dTCaFvVRGli+Egs6fOq9Qy8NbeucnzcrYlL/hWB+xnSqa5bNbhC0v8h" .
 
 <#ui>
     a jig:UserInterface ;

@@ -58,7 +58,7 @@
     jig:location <jigpitch-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigpitch" ;
-    jig:integrity "sha384-8TRdOpBZvc86dl8j4S06mnPmUNpmRw0Fqe30yXRva7s5gGyNAcLOCAI1LeX1dxCA" .
+    jig:integrity "sha384-hYWBte+akLwM5Ufu7wDX7KZXHBFZWP6hukVnD4CoN8kKLyafo+sB9ccf/WiR2uTp" .
 
 <#semitones>
     a lv2:InputPort , lv2:ControlPort ;

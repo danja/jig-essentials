@@ -61,7 +61,7 @@
     jig:location <jigeq-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigeq" ;
-    jig:integrity "sha384-j7QOToHY3tTBjwuX+uT8RtMKwYcqQrnXhnoI8uzO+HU3BhgKXmVxU/clSk6P9WIj" .
+    jig:integrity "sha384-KZNx+uTUwdqKDIs9D8I/jdsWEMPF4AN3eL44kNR6z+ARz9tBRxf9t8khYszFSYtK" .
 
 <#ui>
     a jig:UserInterface ;

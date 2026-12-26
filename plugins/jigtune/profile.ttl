@@ -62,7 +62,7 @@
     jig:location <jigtune-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigtune" ;
-    jig:integrity "sha384-eilz8Zo8BzaK0Cp73kB5eU3xwww7vN6ZT4JULqqicZmBINwyoDjMyYpRiSx2XqGY" .
+    jig:integrity "sha384-GYnocdsAu0oNHgRXfR+182L1S6WxOyo738GPfOBzzfJH+1MUW8qcFShRPyKRAtSO" .
 
 <#ui>
     a jig:UserInterface ;

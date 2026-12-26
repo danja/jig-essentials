@@ -58,7 +58,7 @@
     jig:location <jigvoc-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigvoc" ;
-    jig:integrity "sha384-xYBr0Q1xHBcIkDr7egUvQUdJm0ynV1JYg2EbDkyYXwl4xXfFZDqp3wrIY8wkiqRZ" .
+    jig:integrity "sha384-qZ1aF1w4YZRzik5HwkzLydSeLVsP1aVXVcRfI3ILEpZwDJhDt7zTySUzk+ZKcJvm" .
 
 <#ui>
     a jig:UserInterface ;

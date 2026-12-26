@@ -59,7 +59,7 @@
     jig:location <jigtuner-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigtuner" ;
-    jig:integrity "sha384-o0Sr0zE9kycHPtCKRoFYsMKCuf4lm4I1Fd7G/73LfegbuoyKnKRtPdCZoimI6hIL" .
+    jig:integrity "sha384-vSOms/g7jL5rYU7yO3fLkuSRNWpaDu0kO+/rkhPkVQQ00IYl/tBeTVbIk7p8UdGe" .
 
 <#ui>
     a jig:UserInterface ;

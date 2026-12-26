@@ -61,7 +61,7 @@
     jig:location <jigloop-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigloop" ;
-    jig:integrity "sha384-C7aMkWXjeXM1e+Ruspzywy59BCaJ1BG9UgkEpX7V/jDbJBi5oxn8kfjKKGjIGIUu" .
+    jig:integrity "sha384-r6C0UZ4jjywZ7SoQ/zm0y7s+t5gtWyUci82mdtIaHvCxhpGeBPFn5axFlzrvfXfk" .
 
 <#ui>
     a jig:UserInterface ;

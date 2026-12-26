@@ -61,7 +61,7 @@
     jig:location <jigskream-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigskream" ;
-    jig:integrity "sha384-EexVz9x4q3jD7sAGXBJygdvbBIyU5yqeSmnl/KBy6QI2/WMRmcaWuQRy/EPgODZr" .
+    jig:integrity "sha384-v71EfuM0brIwVHkc44N9lvQZ22rU7rLweynZVWKPwg5p2rEkl0Zm1i3UuTa/S7UB" .
 
 <#ui>
     a jig:UserInterface ;

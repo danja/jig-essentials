@@ -58,7 +58,7 @@
     jig:location <jigutil-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigutil" ;
-    jig:integrity "sha384-eJXWbg5RxIyEWd2Vh7KY5sRxJ0l9PWOxmqoWkh7lkhXhnnTRP9bX7DYOaRGO848A" .
+    jig:integrity "sha384-msJhnKojirBBy2FI2ybeOAEQ0ZGVY0z6d9DxOXBrAM58clmd3xr875yqhzZSbJ5J" .
 
 <#gain>
     a lv2:InputPort , lv2:ControlPort ;

@@ -60,7 +60,7 @@
     jig:location <jigsynth-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigsynth" ;
-    jig:integrity "sha384-aO76QMz77qKAL63xDRZWISwyd1scp2AJfhSTR97nuuisUPZCqVjXN/UtMdOF/MYR" .
+    jig:integrity "sha384-x2EMhg7sjhox+7qFyPUcYbSAUQ4UvBTvJCizY8B9ksgk4XW/VGZpvDhvH6gdHpad" .
 
 <#ui>
     a jig:UserInterface ;

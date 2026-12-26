@@ -59,7 +59,7 @@
     jig:location <jigglue-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigglue" ;
-    jig:integrity "sha384-tkH5RjuHjvpcp/jQLRef5Cb8sdvNezZpcW8xhEdMn+PpHWt58FsPNsBU4VInMI8i" .
+    jig:integrity "sha384-14rPs3JnIarDJM07gPMEDpWVcRwIek+aaT1+xNf9RhSZ28TD14OyJQGOdgm8RSqs" .
 
 <#ui>
     a jig:UserInterface ;

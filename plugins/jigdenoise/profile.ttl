@@ -58,7 +58,7 @@
     jig:location <jigdenoise-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigdenoise" ;
-    jig:integrity "sha384-br8eXvyLrMDQs9nUfK5/O6NsinrG1FX8EEMt+XmpgxiS20HPeYhT5kzhlB5c6N8Z" .
+    jig:integrity "sha384-VMNBZ9oJ/J7iT20v4JJL7b32EAdOWARYMwQOYYSepqxCn51AzxAANhN5qwM3atr9" .
 
 <#ui>
     a jig:UserInterface ;

@@ -59,7 +59,7 @@
     jig:location <jigverb-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigverb" ;
-    jig:integrity "sha384-A/6FiDRjM8utxx+WvieIZ1UimppRpiaJG5gxrWk/5j+3xBjukePCb1TpLTcWT+Iv" .
+    jig:integrity "sha384-Y0X3R4rDCmoR4sBWpKoq68xUFLF9ROHoEphj42Lg9pVpsckK8iIGRCZKrYCIdqbV" .
 
 <#ui>
     a jig:UserInterface ;

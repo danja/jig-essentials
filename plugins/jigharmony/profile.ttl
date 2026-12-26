@@ -60,7 +60,7 @@
     jig:location <jigharmony-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigharmony" ;
-    jig:integrity "sha384-4BmcXGgfRdjmFu3frdOHpUBZA3r0TOQSRk9Q8ygLQArcdpCPsWksAucyY3N2VVez" .
+    jig:integrity "sha384-l/rhpUwPJyrBoviTQCCEsaEDmQk6pVLdxrAXhRbLXjH6Tt9F6cqKB+dJXpY+N9zN" .
 
 <#ui>
     a jig:UserInterface ;

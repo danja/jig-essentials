@@ -59,7 +59,7 @@
     jig:location <jigfilter-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigfilter" ;
-    jig:integrity "sha384-+zXpFUgf9HCN/Fdpx1H8/WEBdUfQjReS/vuBusZBvLYf37BUFhQ3OwTM1N1WUNKX" .
+    jig:integrity "sha384-J3vuZROTaA4Zctbdfr24edyqwHQFN+ciaKsSaSBziI8XYCqUeTLJTCMV3IH+WVAb" .
 
 <#ui>
     a jig:UserInterface ;

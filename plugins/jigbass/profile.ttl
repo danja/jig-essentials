@@ -57,7 +57,7 @@
     jig:location <jigbass-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigbass" ;
-    jig:integrity "sha384-2EoEHXzC+B+ZsZbcxFrdu8//gVUhcfGF/HZ0I6YEa4xljC/yFO04ld8Ascgcy6kX" .
+    jig:integrity "sha384-Xrdcw7C9KsfEluxE+t6qEB8Qm1Vrudd08t8Zh8ZKlPrtksj5BVVv//kklLZmKBIH" .
 
 <#frequency>
     a lv2:InputPort , lv2:ControlPort ;

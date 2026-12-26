@@ -58,7 +58,7 @@
     jig:location <jigmelgen-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigmelgen" ;
-    jig:integrity "sha384-PK8hu2APttNzcyPLYFcnMHrhaLI/TJ5MA7Hu3KmMwL5rBmiL7Qso+9rHoZFkPBPn" .
+    jig:integrity "sha384-zxKk2+aHsC9OL7yv0FPJ27b4coR1XTMTXmIXTm8H+6aqszcihIo3QdGxQFyhQk4R" .
 
 <#key>
     a lv2:InputPort , lv2:ControlPort ;

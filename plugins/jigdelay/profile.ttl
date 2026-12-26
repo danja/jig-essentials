@@ -60,7 +60,7 @@
     jig:location <jigdelay-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigdelay" ;
-    jig:integrity "sha384-TXj5jD/Z6+y84stFC4eBWN5fSa92CNJLirgxaMu/Ad4GEpydHR5XQebiweCcMMCu" .
+    jig:integrity "sha384-atpxu1w+k3UUZt4h4N3M8X0QoSs9OhuNfz8n3LUrZXDj2l0onia279RDGrZEgSOB" .
 
 <#ui>
     a jig:UserInterface ;

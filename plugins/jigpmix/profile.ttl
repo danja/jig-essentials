@@ -58,7 +58,7 @@
     jig:location <jigpmix-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigpmix" ;
-    jig:integrity "sha384-zTVbCz1tpgaUd6QnHfFAfpuHsyBZr3I//grJiyNTYR7iYpnDufh4uJ9TxYItDtrp" .
+    jig:integrity "sha384-V7cBRU2sSfRAsZAkopQ2arXv3Pl6UluySRij25u0Ittx4UgwfWr6+KGryb6QTg3l" .
 
 <#probability>
     a lv2:InputPort , lv2:ControlPort ;

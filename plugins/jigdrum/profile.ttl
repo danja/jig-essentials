@@ -58,7 +58,7 @@
     jig:location <jigdrum-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigdrum" ;
-    jig:integrity "sha384-SUjp+/N2vyhLIae8rhJ3WBZOhLoU1G8v4CN5idgONKAOlG/OzVo2PEc3C8zWhNwb" .
+    jig:integrity "sha384-YN7zOkOrBNtyCiqoS3xJr/Tg6VEIqe9C4iXxaZH/bvVLRyohpfs/D2gGlqwrsoJ+" .
 
 <#ui>
     a jig:UserInterface ;

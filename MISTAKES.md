@@ -2,6 +2,13 @@
 
 Newest first. What happened, root cause, prevention.
 
+## 2026-12-25: A removed plugin kept its WebAssembly memory
+
+On `dispose` the processor went quiet and kept its module. Chrome gives a page about 125 memories of any size, so the 125th
+plugin loaded in a session failed, however many had been removed. A view of the memory in any one field is
+enough to hold it. The template now drops the exports, the views and the user's files, and `tests/release.test.js` looks for
+anything left in every plugin. Prevention: a view added to the template goes in `release ()` too, which that test checks.
+
 ## 2026-12-24: JigSkream howled at 10 kHz where Skream does not
 
 The first port matched Skream on most presets and rang as loud as full scale, or louder, on the ones

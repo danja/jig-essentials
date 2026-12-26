@@ -60,7 +60,7 @@
     jig:location <jigtapestop-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigtapestop" ;
-    jig:integrity "sha384-0OcANBYregrYF7Rn6NsLobb5c8vaabY6UmUP3szsU91ueQ1O7xILwlr7R9lrrdil" .
+    jig:integrity "sha384-H+zpQnDexeKL+bPx5yUB553k1woOy5tqPETr5Hi2EZcRGeB/hQ9pey3phBwT/mXQ" .
 
 <#ui>
     a jig:UserInterface ;

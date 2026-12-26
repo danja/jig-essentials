@@ -59,7 +59,7 @@
     jig:location <jigwind-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigwind" ;
-    jig:integrity "sha384-brxI4D/7krMuAN0Eg5mGZxbJXC9EPZeH7nkb0NoXlzuyPWmWVPuhWPv8WEsGbh3A" .
+    jig:integrity "sha384-h/NHAkKGRaZf7Y4efsnoYUXIN+UJviIuUmkMQVU7Myev7mVKfMiIBhFnkGbO8Hjp" .
 
 <#model>
     a lv2:InputPort , lv2:ControlPort ;

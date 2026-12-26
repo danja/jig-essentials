@@ -59,7 +59,7 @@
     jig:location <jigcomp-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigcomp" ;
-    jig:integrity "sha384-elxv21MX/rVfgQpuPc0KvkGAYOzSdty6nS1hkwBzyGr0eR4blbVmqhzIyzCXW25C" .
+    jig:integrity "sha384-pr8Gg28Bx5YF2FX+u1V3HjaFC18ce5TTjb8va0o+B3qwikboqsONXyqmLkSX6vTz" .
 
 <#ui>
     a jig:UserInterface ;

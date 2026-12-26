@@ -59,7 +59,7 @@
     jig:location <jiglimit-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jiglimit" ;
-    jig:integrity "sha384-vAJqjMZLlh5rnzMa3yABxqQSRYwsbYOIzXwkT8DVGIhzaOkzSEKCpv12wsGGBBnz" .
+    jig:integrity "sha384-obiz9E+He+c70+B0RduTmfvgfdSewBngDPfaZ4AgvEJIbXuueepQglS2LJv1eaLO" .
 
 <#ui>
     a jig:UserInterface ;
